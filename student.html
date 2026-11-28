@@ -1691,13 +1691,13 @@
     window.closeCertificateModal = closeCertificateModal;
     </script>
 
-    <script src="js/api_mock.js?v=20261127_student_cycle"></script>
-    <script src="js/student.js?v=20261127_student_cycle"></script>
-    <script src="js/student_ledger.js?v=20261023_open_v2"></script>
+    <script src="js/api_mock.js?v=20261129_classroom"></script>
+    <script src="js/student.js?v=20261129_classroom"></script>
+    <script src="js/student_ledger.js?v=20261129_estimate"></script>
 
     <!-- Confirm Classroom Entry Modal (توثيق دخول القاعة الذكية) -->
     <div id="confirmClassroomEntryModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs hidden transition-opacity">
-        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-100 overflow-hidden text-right p-6 transform transition-all">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-100 max-h-[calc(100dvh-2rem)] overflow-y-auto text-right p-4 sm:p-6 transform transition-all">
             <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
                 <div class="flex items-center gap-2">
                     <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
@@ -1715,17 +1715,19 @@
                     <div class="text-[11px] text-slate-500" id="confirmClassroomStudentName">الطالب: —</div>
                 </div>
                 
-                <p class="text-sm font-extrabold text-slate-700 leading-relaxed">
-                    هل تريد الدخول إلى حلقة اليوم الآن مع المعلم؟
-                </p>
-                <p class="text-xs text-slate-500 leading-normal">
-                    بالنقر على "نعم"، سيتم توجيهك فوراً إلى رابط البث المباشر المخصص لحصتك وتوثيق حضورك للإشراف وخصم حلقة من رصيدك.
-                </p>
+                <p id="confirmClassroomExplanation" class="text-sm text-slate-700">أكد تسجيل الحصة لعرض رابط القاعة. التسجيل لأول مرة اليوم يخصم حصة واحدة من رصيد المسار.</p>
+                <p id="classroomEntryStatus" class="text-sm font-bold" role="status"></p>
+                <div id="classroomJoinOptions" class="hidden grid gap-2">
+                    <a id="classroomJoinLink" target="_blank" rel="noopener noreferrer" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-center px-4 py-3">فتح رابط القاعة</a>
+                    <button type="button" onclick="copyConfirmedClassroomLink()" class="rounded-xl bg-slate-100 text-slate-800 font-bold px-4 py-2">نسخ رابط القاعة</button>
+                    <input id="classroomLinkFallback" class="hidden w-full border border-slate-300 p-2 text-sm" type="url" dir="ltr" readonly aria-label="رابط القاعة للنسخ">
+                    <p id="classroomMeetHelp" class="hidden text-xs text-slate-600">لو فتح تطبيق Meet على الشاشة الرئيسية، انسخ رابط القاعة والصقه في خيار الانضمام برابط أو رمز داخل Meet.</p>
+                </div>
             </div>
             
             <div class="flex items-center gap-2.5 pt-2">
                 <button type="button" id="confirmClassroomProceedBtn" onclick="proceedClassroomEntry()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black py-2.5 px-4 rounded-xl shadow-md transition cursor-pointer text-xs sm:text-sm flex items-center justify-center gap-2">
-                    <span>نعم، دخول الحلقة الآن</span>
+                    <span>تأكيد تسجيل الحصة</span>
                 </button>
                 <button type="button" onclick="closeConfirmClassroomEntryModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold py-2.5 px-4 rounded-xl transition cursor-pointer text-xs sm:text-sm">
                     إلغاء
