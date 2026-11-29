@@ -6,6 +6,7 @@ const confirmedClassroomPasses = new Map();
 let confirmedPassStudentId;
 let classroomEntryPending = false;
 let enrolledCoursesList = [];
+window.enrolledCoursesList = enrolledCoursesList;
 let activeQuizId = null;
 let activeQuizQuestions = [];
 let activeQuizAnswers = {};
@@ -454,6 +455,7 @@ async function loadStudentProfile() {
                     total_lectures_unlocked: (rem > 0) ? Math.max(c.total_lectures_unlocked || 0, rem) : 0
                 };
             });
+            window.enrolledCoursesList = enrolledCoursesList;
         } else {
             // No enrolled courses found — don't show fake data
             enrolledCoursesList = [];
@@ -3676,33 +3678,235 @@ function closeTopBanner() {
     document.getElementById('topNotificationBanner').classList.add('hidden');
 }
 
-// ---------------- Paymob & Renewal Packages ----------------
-const RENEWAL_PACKAGES = [
-    {
-        id: 'group_4',
-        type: 'group',
-        typeName: 'جروب (مجموعة)',
-        name: 'باقة الـ 4 محاضرات شهرياً',
-        subtitle: 'شهرياً (حصة أسبوعياً)',
-        credits: 4,
-        duration: '45-60 دقيقة',
-        price: 400,
-        badge: null
-    },
-    {
-        id: 'private_4_60',
-        type: 'private',
-        typeName: 'برايفت (فردي خاص)',
-        name: 'باقة 4 محاضرات (ساعة كاملة)',
-        subtitle: '60 دقيقة للحصة — متابعة فردية 1:1',
-        credits: 4,
-        duration: '60 دقيقة',
-        price: 1000,
-        badge: null
-    }
+// ---------------- Paymob & Dynamic Renewal Packages by Duration ----------------
+const RENEWAL_PACKAGES_MAP = {
+    '15min': [
+        {
+            id: 'pkg_15_1m',
+            type: 'group',
+            typeName: 'اشتراك شهري (15 دقيقة)',
+            name: 'باقة شهر (4 حصص)',
+            subtitle: '15 دقيقة للحصة — 4 حصص شهرياً',
+            credits: 4,
+            duration: '15 دقيقة',
+            price: 400,
+            badge: 'شهري'
+        },
+        {
+            id: 'pkg_15_2m',
+            type: 'group',
+            typeName: 'اشتراك شهرين (15 دقيقة)',
+            name: 'باقة شهرين (8 حصص)',
+            subtitle: '15 دقيقة للحصة — 8 حصص',
+            credits: 8,
+            duration: '15 دقيقة',
+            price: 750,
+            badge: 'توفير'
+        },
+        {
+            id: 'pkg_15_3m',
+            type: 'group',
+            typeName: 'اشتراك 3 أشهر (15 دقيقة)',
+            name: 'باقة 3 أشهر (12 حصة)',
+            subtitle: '15 دقيقة للحصة — 12 حصة',
+            credits: 12,
+            duration: '15 دقيقة',
+            price: 1100,
+            badge: 'الأكثر طلباً'
+        },
+        {
+            id: 'pkg_15_6m',
+            type: 'group',
+            typeName: 'اشتراك 6 أشهر (15 دقيقة)',
+            name: 'باقة 6 أشهر (24 حصة)',
+            subtitle: '15 دقيقة للحصة — 24 حصة',
+            credits: 24,
+            duration: '15 دقيقة',
+            price: 2200,
+            badge: 'نصف سنوي'
+        },
+        {
+            id: 'pkg_15_1y',
+            type: 'group',
+            typeName: 'اشتراك سنوي (15 دقيقة)',
+            name: 'باقة سنوية (48 حصة)',
+            subtitle: '15 دقيقة للحصة — 48 حصة كاملة',
+            credits: 48,
+            duration: '15 دقيقة',
+            price: 4200,
+            badge: 'أفضل قيمة'
+        }
+    ],
+    '20min': [
+        {
+            id: 'pkg_20_1m',
+            type: 'group',
+            typeName: 'اشتراك شهري (20 دقيقة)',
+            name: 'باقة شهر (4 حصص)',
+            subtitle: '20 دقيقة للحصة — 4 حصص شهرياً',
+            credits: 4,
+            duration: '20 دقيقة',
+            price: 500,
+            badge: 'شهري'
+        },
+        {
+            id: 'pkg_20_2m',
+            type: 'group',
+            typeName: 'اشتراك شهرين (20 دقيقة)',
+            name: 'باقة شهرين (8 حصص)',
+            subtitle: '20 دقيقة للحصة — 8 حصص',
+            credits: 8,
+            duration: '20 دقيقة',
+            price: 950,
+            badge: 'توفير'
+        },
+        {
+            id: 'pkg_20_3m',
+            type: 'group',
+            typeName: 'اشتراك 3 أشهر (20 دقيقة)',
+            name: 'باقة 3 أشهر (12 حصة)',
+            subtitle: '20 دقيقة للحصة — 12 حصة',
+            credits: 12,
+            duration: '20 دقيقة',
+            price: 1400,
+            badge: 'الأكثر طلباً'
+        },
+        {
+            id: 'pkg_20_6m',
+            type: 'group',
+            typeName: 'اشتراك 6 أشهر (20 دقيقة)',
+            name: 'باقة 6 أشهر (24 حصة)',
+            subtitle: '20 دقيقة للحصة — 24 حصة',
+            credits: 24,
+            duration: '20 دقيقة',
+            price: 2800,
+            badge: 'نصف سنوي'
+        },
+        {
+            id: 'pkg_20_1y',
+            type: 'group',
+            typeName: 'اشتراك سنوي (20 دقيقة)',
+            name: 'باقة سنوية (48 حصة)',
+            subtitle: '20 دقيقة للحصة — 48 حصة كاملة',
+            credits: 48,
+            duration: '20 دقيقة',
+            price: 5600,
+            badge: 'أفضل قيمة'
+        }
+    ],
+    'other': [
+        {
+            id: 'pkg_priv_1h',
+            type: 'private',
+            typeName: 'برايفت شهري (ساعة)',
+            name: 'اشتراك VIP فردي خاص (ساعة كاملة)',
+            subtitle: '60 دقيقة للحصة — 4 حصص خاصة شهرياً (1:1)',
+            credits: 4,
+            duration: '60 دقيقة',
+            price: 1000,
+            badge: 'VIP ساعة'
+        },
+        {
+            id: 'pkg_priv_30m',
+            type: 'private',
+            typeName: 'برايفت شهري (نصف ساعة)',
+            name: 'اشتراك VIP فردي خاص (نصف ساعة)',
+            subtitle: '30 دقيقة للحصة — 4 حصص خاصة شهرياً (1:1)',
+            credits: 4,
+            duration: '30 دقيقة',
+            price: 666,
+            badge: 'VIP نصف ساعة'
+        }
+    ]
+};
+
+const ALL_RENEWAL_PACKAGES = [
+    ...RENEWAL_PACKAGES_MAP['15min'],
+    ...RENEWAL_PACKAGES_MAP['20min'],
+    ...RENEWAL_PACKAGES_MAP['other']
 ];
 
-let selectedRenewalPackageId = 'group_4';
+// Compatibility alias for existing references
+const RENEWAL_PACKAGES = ALL_RENEWAL_PACKAGES;
+
+let currentRenewalCategory = '20min';
+let selectedRenewalPackageId = 'pkg_20_1m';
+
+function getStudentPackagesCategory(courseName) {
+    let dur = '';
+    const courses = (typeof window !== 'undefined' && Array.isArray(window.enrolledCoursesList) && window.enrolledCoursesList.length > 0)
+        ? window.enrolledCoursesList
+        : ((typeof enrolledCoursesList !== 'undefined' && Array.isArray(enrolledCoursesList) && enrolledCoursesList.length > 0)
+            ? enrolledCoursesList
+            : (window.currentStudentData?.enrolled_courses || []));
+    const matched = courses.find(c => (c.course_name === courseName || c.name === courseName));
+    if (matched && matched.session_duration) {
+        dur = String(matched.session_duration);
+    } else if (matched && matched.duration) {
+        dur = String(matched.duration);
+    } else if (courses.length > 0 && courses[0].session_duration) {
+        dur = String(courses[0].session_duration);
+    } else if (window.currentStudentData?.student?.session_duration) {
+        dur = String(window.currentStudentData.student.session_duration);
+    } else if (courseName) {
+        dur = String(courseName);
+    }
+    dur = dur.toLowerCase().trim();
+    if (dur.includes('15')) return '15min';
+    if (dur.includes('20')) return '20min';
+    return 'other';
+}
+
+function renderRenewalPackageCards(category) {
+    const container = document.getElementById('paymobPackageOptions');
+    if (!container) return;
+    currentRenewalCategory = category || '20min';
+    const pkgs = RENEWAL_PACKAGES_MAP[currentRenewalCategory] || RENEWAL_PACKAGES_MAP['other'];
+    
+    // Ensure active selected package belongs to current category
+    if (!pkgs.some(p => p.id === selectedRenewalPackageId)) {
+        selectedRenewalPackageId = pkgs[0].id;
+    }
+
+    container.className = (pkgs.length > 2)
+        ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-4 text-xs'
+        : 'grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4 text-xs';
+
+    container.innerHTML = pkgs.map(p => {
+        const isSelected = (p.id === selectedRenewalPackageId);
+        const isGroup = (p.type === 'group');
+        const badgeHtml = p.badge 
+            ? `<span class="absolute top-2.5 left-2.5 ${isGroup ? 'bg-indigo-600 text-white' : 'bg-amber-500 text-slate-950'} text-[9px] font-black px-2 py-0.5 rounded-full">${p.badge}</span>`
+            : '';
+        const borderClass = isSelected
+            ? (isGroup ? 'border-2 border-indigo-600 bg-indigo-50/70 shadow-2xs' : 'border-2 border-emerald-600 bg-emerald-50/70 shadow-2xs')
+            : 'border-2 border-slate-200 hover:border-slate-300 bg-white';
+        const indClass = isSelected
+            ? (isGroup ? 'pkg-indicator font-black text-indigo-700' : 'pkg-indicator font-black text-emerald-700')
+            : 'pkg-indicator font-bold text-slate-400';
+        const indText = isSelected ? 'مُحدد ◉' : 'اختيار ◯';
+        const perSession = (p.credits > 0) ? Math.round(p.price / p.credits) : p.price;
+
+        return `
+            <label id="pkgCard_${p.id}" class="pkg-card cursor-pointer ${borderClass} p-3.5 rounded-2xl flex flex-col justify-between transition relative text-right" onclick="selectRenewalPackage('${p.id}')">
+                <input type="radio" name="paymobPkg" value="${p.id}" ${isSelected ? 'checked' : ''} class="hidden" onchange="selectRenewalPackage('${p.id}')">
+                ${badgeHtml}
+                <div>
+                    <strong class="block text-slate-900 font-black text-sm pr-1">${p.name}</strong>
+                    <span class="text-slate-500 text-[11px] block mt-0.5 pr-1">${p.subtitle}</span>
+                </div>
+                <div class="mt-3 pt-2 border-t border-slate-100 flex justify-between items-baseline">
+                    <span class="text-slate-950 font-black text-base">${p.price.toFixed(2)} <small class="text-xs font-bold text-slate-600">ج.م</small></span>
+                    <span class="text-[10px] ${isGroup ? 'text-indigo-700' : 'text-purple-700'} font-bold">${perSession} ج.م / حصة</span>
+                </div>
+                <div class="mt-2 text-left pt-1 border-t border-slate-50 flex items-center justify-between text-[11px]">
+                    <span class="text-slate-400 font-medium">المدة: ${p.duration}</span>
+                    <span class="${indClass}">${indText}</span>
+                </div>
+            </label>
+        `;
+    }).join('');
+}
 
 function copyTransferText(text, btn) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -3742,7 +3946,7 @@ function showCopySuccess(btn) {
 }
 
 function updateWhatsAppTransferLink() {
-    const pkg = RENEWAL_PACKAGES.find(p => p.id === selectedRenewalPackageId) || RENEWAL_PACKAGES[0];
+    const pkg = ALL_RENEWAL_PACKAGES.find(p => p.id === selectedRenewalPackageId) || ALL_RENEWAL_PACKAGES[0];
     const sNameElem = document.getElementById('studentName');
     const sCodeElem = document.getElementById('studentCode');
     const sName = sNameElem ? sNameElem.innerText.trim() : 'طالب الأكاديمية';
@@ -3771,68 +3975,49 @@ function updateWhatsAppTransferLink() {
 }
 
 function selectPaymobPackage(pkgType, price, name) {
-    const pkgId = (pkgType === 'private') ? 'private_4_60' : 'group_4';
-    selectRenewalPackage(pkgId);
+    if (pkgType === 'private') {
+        selectRenewalPackage('pkg_priv_1h');
+    } else {
+        const defaultGroup = (currentRenewalCategory === '15min') ? 'pkg_15_1m' : 'pkg_20_1m';
+        selectRenewalPackage(defaultGroup);
+    }
 }
 window.selectPaymobPackage = selectPaymobPackage;
 
 function selectRenewalPackage(pkgId) {
-    if (pkgId === 'group') pkgId = 'group_4';
-    if (pkgId === 'private') pkgId = 'private_4_60';
-    const pkg = RENEWAL_PACKAGES.find(p => p.id === pkgId) || RENEWAL_PACKAGES[0];
+    if (pkgId === 'group') pkgId = (currentRenewalCategory === '15min' ? 'pkg_15_1m' : (currentRenewalCategory === '20min' ? 'pkg_20_1m' : 'pkg_priv_1h'));
+    if (pkgId === 'private') pkgId = 'pkg_priv_1h';
+    if (pkgId === 'group_4') pkgId = (currentRenewalCategory === '15min' ? 'pkg_15_1m' : 'pkg_20_1m');
+    if (pkgId === 'private_4_60') pkgId = 'pkg_priv_1h';
+
+    const pkg = ALL_RENEWAL_PACKAGES.find(p => p.id === pkgId) || ALL_RENEWAL_PACKAGES[0];
     selectedRenewalPackageId = pkg.id;
 
     // Update Visual State on Cards
-    const groupCard = document.getElementById('pkgCard_group') || document.getElementById('pkgCard_group_4');
-    const privCard = document.getElementById('pkgCard_private') || document.getElementById('pkgCard_private_4_60');
-
-    if (pkg.type === 'group') {
-        if (groupCard) {
-            groupCard.className = 'border-2 border-indigo-600 bg-indigo-50/70 p-3.5 rounded-2xl cursor-pointer flex flex-col justify-between transition shadow-2xs relative';
-            const rad = groupCard.querySelector('input[type="radio"]');
-            if (rad) rad.checked = true;
-        }
-        if (privCard) {
-            privCard.className = 'border-2 border-slate-200 hover:border-slate-300 p-3.5 rounded-2xl cursor-pointer flex flex-col justify-between transition relative';
-            const rad = privCard.querySelector('input[type="radio"]');
-            if (rad) rad.checked = false;
-        }
-    } else {
-        if (privCard) {
-            privCard.className = 'border-2 border-indigo-600 bg-indigo-50/70 p-3.5 rounded-2xl cursor-pointer flex flex-col justify-between transition shadow-2xs relative';
-            const rad = privCard.querySelector('input[type="radio"]');
-            if (rad) rad.checked = true;
-        }
-        if (groupCard) {
-            groupCard.className = 'border-2 border-slate-200 hover:border-slate-300 p-3.5 rounded-2xl cursor-pointer flex flex-col justify-between transition relative';
-            const rad = groupCard.querySelector('input[type="radio"]');
-            if (rad) rad.checked = false;
-        }
-    }
-
-    // Update Visual State on Cards
-    RENEWAL_PACKAGES.forEach(p => {
+    ALL_RENEWAL_PACKAGES.forEach(p => {
         const card = document.getElementById('pkgCard_' + p.id);
         if (!card) return;
         const ind = card.querySelector('.pkg-indicator');
-        const isSelected = (p.id === pkgId);
+        const rad = card.querySelector('input[type="radio"]');
+        const isSelected = (p.id === pkg.id);
+        if (rad) rad.checked = isSelected;
 
         if (isSelected) {
             if (p.type === 'group') {
-                card.className = 'pkg-card cursor-pointer border-2 border-blue-600 bg-blue-50/50 rounded-2xl p-3.5 transition relative flex flex-col justify-between shadow-sm';
+                card.className = 'pkg-card cursor-pointer border-2 border-indigo-600 bg-indigo-50/70 rounded-2xl p-3.5 transition relative flex flex-col justify-between shadow-2xs text-right';
                 if (ind) {
-                    ind.className = 'pkg-indicator font-black text-blue-700';
+                    ind.className = 'pkg-indicator font-black text-indigo-700';
                     ind.innerText = 'مُحدد ◉';
                 }
             } else {
-                card.className = 'pkg-card cursor-pointer border-2 border-emerald-600 bg-emerald-50/50 rounded-2xl p-3.5 transition relative flex flex-col justify-between shadow-sm';
+                card.className = 'pkg-card cursor-pointer border-2 border-emerald-600 bg-emerald-50/70 rounded-2xl p-3.5 transition relative flex flex-col justify-between shadow-2xs text-right';
                 if (ind) {
                     ind.className = 'pkg-indicator font-black text-emerald-700';
                     ind.innerText = 'مُحدد ◉';
                 }
             }
         } else {
-            card.className = 'pkg-card cursor-pointer border-2 border-slate-200 hover:border-slate-300 rounded-2xl p-3.5 transition bg-white relative flex flex-col justify-between';
+            card.className = 'pkg-card cursor-pointer border-2 border-slate-200 hover:border-slate-300 rounded-2xl p-3.5 transition bg-white relative flex flex-col justify-between text-right';
             if (ind) {
                 ind.className = 'pkg-indicator font-bold text-slate-400';
                 ind.innerText = 'اختيار ◯';
@@ -3864,6 +4049,9 @@ function selectRenewalPackage(pkgId) {
 
     updateWhatsAppTransferLink();
 }
+window.selectRenewalPackage = selectRenewalPackage;
+window.openPaymobModal = openPaymobModal;
+
 
 function updatePayMethodVisual(radioInput) {
     const val = radioInput ? radioInput.value : 'instapay';
@@ -3907,7 +4095,9 @@ function openPaymobModal(courseName = selectedCourseName) {
         sInfo.innerText = sNameElem.innerText + (sCodeElem ? ' (' + sCodeElem.textContent + ')' : '');
     }
 
-    selectRenewalPackage(selectedRenewalPackageId || 'group_4');
+    const cat = getStudentPackagesCategory(renewalCourseName);
+    renderRenewalPackageCards(cat);
+    selectRenewalPackage(selectedRenewalPackageId);
     updateWhatsAppTransferLink();
     document.getElementById('paymobModal').classList.remove('hidden');
 }
@@ -3955,7 +4145,7 @@ function closeReceiptModal() {
 }
 
 async function submitPaymobPayment() {
-    const pkg = RENEWAL_PACKAGES.find(p => p.id === selectedRenewalPackageId) || RENEWAL_PACKAGES[1];
+    const pkg = ALL_RENEWAL_PACKAGES.find(p => p.id === selectedRenewalPackageId) || ALL_RENEWAL_PACKAGES[0];
     const btn = document.getElementById('btnPaymobSubmit');
     if (btn.disabled) return;
     const oldTxt = btn.innerHTML;

@@ -1716,12 +1716,26 @@
                 </div>
                 
                 <p id="confirmClassroomExplanation" class="text-sm text-slate-700">أكد تسجيل الحصة لعرض رابط القاعة. التسجيل لأول مرة اليوم يخصم حصة واحدة من رصيد المسار.</p>
+                
+                <div id="classroomMeetSafetyTip" class="bg-amber-50 border border-amber-200/90 rounded-xl p-3 text-right text-xs text-amber-950 space-y-1">
+                    <div class="font-black flex items-center gap-1.5 text-amber-900">
+                        <svg class="w-4 h-4 shrink-0 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <span>تنبيه هام عند فتح Google Meet:</span>
+                    </div>
+                    <p class="text-[11px] leading-relaxed text-amber-800">
+                        إذا ظهرت رسالة تمنع الدخول بسبب إعدادات المؤسسة <strong>(organization's safety settings)</strong>، فالسبب هو تسجيل دخول المتصفح بإيميل مدرسة أو عمل. 
+                        <strong>الحل الفوري:</strong> سجّل الدخول بحساب Gmail شخصي عادي، أو انسخ الرابط وافتحه في نافذة تصفح متخفي (Incognito).
+                    </p>
+                </div>
+
                 <p id="classroomEntryStatus" class="text-sm font-bold" role="status"></p>
                 <div id="classroomJoinOptions" class="hidden grid gap-2">
                     <a id="classroomJoinLink" target="_blank" rel="noopener noreferrer" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-center px-4 py-3">فتح رابط القاعة</a>
                     <button type="button" onclick="copyConfirmedClassroomLink()" class="rounded-xl bg-slate-100 text-slate-800 font-bold px-4 py-2">نسخ رابط القاعة</button>
                     <input id="classroomLinkFallback" class="hidden w-full border border-slate-300 p-2 text-sm" type="url" dir="ltr" readonly aria-label="رابط القاعة للنسخ">
-                    <p id="classroomMeetHelp" class="hidden text-xs text-slate-600">لو فتح تطبيق Meet على الشاشة الرئيسية، انسخ رابط القاعة والصقه في خيار الانضمام برابط أو رمز داخل Meet.</p>
+                    <p id="classroomMeetHelp" class="hidden text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                        لو ظهرت رسالة حظر الحساب المؤسسي (organization's safety settings): انسخ رابط القاعة أعلاه وافتحه بحساب Gmail شخصي عادي أو الصقه في خيار الانضمام برابط داخل تطبيق Meet.
+                    </p>
                 </div>
             </div>
             
