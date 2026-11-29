@@ -313,306 +313,6 @@
         </section>
 
         <!-- General Academy Lectures, Leaderboard & Quizzes System (منظومة المحاضرات العامة ولوحة شرف المتفوقين) -->
-        <section class="bg-white rounded-2xl sm:rounded-3xl border-2 border-indigo-200 p-4 sm:p-6 shadow-sm space-y-4" id="sectionGeneralLecturesAdmin">
-            <!-- Collapsible Dropdown Header -->
-            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-100 cursor-pointer select-none group" onclick="toggleDashboardSection('generalLecturesAdminContent', 'generalLecturesAdminToggleBtn', 'generalLecturesAdminStateBadge')">
-                <div class="flex items-center gap-3">
-                    <button type="button" id="generalLecturesAdminToggleBtn" class="w-9 h-9 rounded-xl bg-slate-100 group-hover:bg-amber-50 group-hover:text-amber-600 text-slate-600 flex items-center justify-center transition shadow-sm shrink-0">
-                        <svg class="w-4 h-4 transform transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
-                    </button>
-                    <div>
-                        <div class="flex items-center flex-wrap gap-2 mb-1">
-                            <span class="bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 text-[10px] sm:text-[11px] font-black px-2.5 py-0.5 rounded-full shadow-xs">
-                                 منظومة الأوائل والمحاضرات العامة
-                            </span>
-                            <h2 class="text-base sm:text-lg font-black text-slate-900 group-hover:text-amber-900 transition">لوحة شرف الأوائل ورصد درجات المحاضرات الأسبوعية</h2>
-                            <span class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full" id="generalLecturesAdminStateBadge">قائمة قابلة للطي (اضغط للفتح)</span>
-                        </div>
-                        <p class="text-[11px] sm:text-xs text-slate-500">
-                            بديل Google Forms الأوتوماتيكي: متابعة الطلاب المتفوقين في التجويد، التفسير، والحديث مع تصدير الدرجات Excel وطباعة الكشوف
-                        </p>
-                    </div>
-                </div>
-                <div class="flex items-center gap-2 w-full sm:w-auto justify-end" onclick="event.stopPropagation()">
-                    
-                    <button type="button" onclick="openUploadQuranGradesModal()" class="w-full sm:w-auto text-xs bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white font-black px-3.5 py-2 rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm cursor-pointer" title="رفع شيت درجات اختبار القرآن الشهري (Excel)">
-                        <span>رفع درجات القرآن (Excel)</span>
-                    </button>
-
-                    <button onclick="openCreateGeneralQuizModal()" class="w-full sm:w-auto text-xs bg-emerald-700 hover:bg-emerald-600 text-white font-black px-3.5 py-2 rounded-xl transition flex items-center justify-center gap-1 shadow-sm">
-                        <span></span>
-                        <span>إضافة محاضرة واختبار</span>
-                    </button>
-                    <button onclick="ensureOpenAndLoadGeneralLecturesAdmin()" class="w-full sm:w-auto text-xs bg-[#1F274B] hover:bg-[#2D396E] text-white font-bold px-3.5 py-2 rounded-xl transition flex items-center justify-center gap-1 shadow-sm">
-                        <span></span>
-                        <span>تحديث البيانات</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Content Container -->
-            <div id="generalLecturesAdminContent" class="hidden space-y-4 transition-all duration-300 pt-1">
-                <!-- Summary KPI Chips -->
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 text-center text-xs">
-                    <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 sm:p-3">
-                        <div class="text-base sm:text-xl font-black text-amber-900" id="adminQuizStatLeaderCount">0</div>
-                        <div class="text-slate-500 font-bold text-[10px] sm:text-[11px]">أوائل لوحة الشرف (100%)</div>
-                    </div>
-                    <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-2.5 sm:p-3">
-                        <div class="text-base sm:text-xl font-black text-indigo-900" id="adminQuizStatTotalSubs">0</div>
-                        <div class="text-slate-500 font-bold text-[10px] sm:text-[11px]">إجمالي الاختبارات المقدمة</div>
-                    </div>
-                    <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 sm:p-3">
-                        <div class="text-base sm:text-xl font-black text-emerald-900" id="adminQuizStatAvgScore">0%</div>
-                        <div class="text-slate-500 font-bold text-[10px] sm:text-[11px]">متوسط نسبة الإتقان</div>
-                    </div>
-                    <div class="bg-blue-50 border border-blue-200 rounded-xl p-2.5 sm:p-3">
-                        <div class="text-base sm:text-xl font-black text-blue-900" id="adminQuizStatActiveTracks">3 مسارات</div>
-                        <div class="text-slate-500 font-bold text-[10px] sm:text-[11px]">تجويد • تفسير • حديث</div>
-                    </div>
-                </div>
-
-                <!-- Sub-tabs Navigation -->
-                <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-2 flex-wrap">
-                    <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-bold">
-                        <button type="button" onclick="switchAdminQuizSubTab('leaderboard')" id="btnAdminQuizSubTabLeaderboard" class="px-3 py-1.5 rounded-lg transition bg-white text-slate-900 font-black shadow-xs cursor-pointer">
-                            <span>لوحة شرف الأوائل</span>
-                        </button>
-                        <button type="button" onclick="switchAdminQuizSubTab('submissions')" id="btnAdminQuizSubTabSubmissions" class="px-3 py-1.5 rounded-lg transition text-slate-600 hover:text-slate-900 cursor-pointer">
-                            <span>جدول رصد الدرجات الشامل</span>
-                        </button>
-                        <button type="button" onclick="switchAdminQuizSubTab('manage')" id="btnAdminQuizSubTabManage" class="px-3 py-1.5 rounded-lg transition text-slate-600 hover:text-slate-900 cursor-pointer">
-                            <span>إدارة المحاضرات والأسئلة</span>
-                        </button>
-                    </div>
-
-                    <!-- Actions Toolbar for Gradebook -->
-                    <div class="flex items-center gap-2" id="adminQuizActionsBar">
-                        <button onclick="exportQuizSubmissionsExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black px-3 py-1.5 rounded-xl transition shadow-xs cursor-pointer">
-                            <span>تصدير Excel / CSV</span>
-                        </button>
-                        <button onclick="printQuizGradebookReport()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-black px-3 py-1.5 rounded-xl transition shadow-xs cursor-pointer">
-                            <span>طباعة الكشف</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- View 1: Leaderboard View (لوحة الشرف) -->
-                <div id="adminQuizViewLeaderboard" class="space-y-4">
-                    <!-- Filter by Track as Dropdown Menu (دروب منيو تصفية المسار) -->
-                    <div class="flex items-center gap-2.5 text-xs bg-slate-50 p-2 rounded-xl border border-slate-200 w-full sm:w-auto">
-                        <span class="text-slate-600 font-black whitespace-nowrap">تصفية المسار:</span>
-                        <select id="selectAdminLeaderboardTrack" onchange="filterLeaderboardByTrack(this.value)" class="bg-white border border-slate-300 text-slate-900 font-extrabold text-xs rounded-lg px-3 py-1.5 outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer shadow-xs">
-                            <option value="all">الكل (جميع المسارات المجمعة)</option>
-                            <option value="tajweed">مسار أحكام التجويد ومخارج الحروف</option>
-                            <option value="tafsir">مسار التفسير وتدبر القرآن</option>
-                            <option value="hadith">مسار الحديث الشريف والسنة</option>
-                        </select>
-                    </div>
-
-                    <!-- Leaderboard Cards Container -->
-                    <div id="adminLeaderboardCardsContainer" class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                        <!-- Injected via JS -->
-                    </div>
-                </div>
-
-                <!-- View 2: Submissions Table View (جدول رصد الدرجات الشامل) -->
-                <div id="adminQuizViewSubmissions" class="hidden space-y-3">
-                    <!-- Search & Filter Controls -->
-                    <div class="flex flex-col sm:flex-row items-center gap-2">
-                        <div class="relative flex-1 w-full">
-                            <input type="text" id="inputQuizSearch" oninput="filterQuizSubmissionsTable()" placeholder="ابحث باسم الطالب، الكود، أو عنوان الاختبار..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 pr-8 outline-none focus:border-indigo-500 focus:bg-white">
-                            <span class="absolute right-2.5 top-2 text-slate-400 text-xs"></span>
-                        </div>
-                        <select id="selectQuizFilterTrack" onchange="filterQuizSubmissionsTable()" class="bg-slate-50 border border-slate-200 text-slate-700 rounded-xl px-3 py-2 text-xs font-bold outline-none cursor-pointer w-full sm:w-auto">
-                            <option value="">جميع المسارات</option>
-                            <option value="quran">مسار حفظ القرآن الكريم (اختبار الحفاظ)</option>
-                            <option value="tajweed">أحكام التجويد</option>
-                            <option value="tafsir">التفسير وتدبر القرآن</option>
-                            <option value="hadith">الحديث الشريف</option>
-                        </select>
-                    </div>
-
-                    <!-- Submissions Table -->
-                    <div class="overflow-x-auto border border-slate-200 rounded-2xl" tabindex="0" role="region" aria-label="جدول البيانات، يمكن تمريره أفقياً">
-                        <table class="w-full text-right text-xs min-w-[700px]">
-                            <thead class="bg-slate-50 text-slate-700 font-black border-b border-slate-200">
-                                <tr>
-                                    <th class="p-3">#</th>
-                                    <th class="p-3">كود الطالب</th>
-                                    <th class="p-3">اسم الطالب</th>
-                                    <th class="p-3">المسار</th>
-                                    <th class="p-3">الاختبار والمحاضرة</th>
-                                    <th class="p-3">الدرجة</th>
-                                    <th class="p-3">النسبة</th>
-                                    <th class="p-3">تاريخ ووقت الحل</th>
-                                </tr>
-                            </thead>
-                            <tbody id="adminQuizSubmissionsTableBody" class="divide-y divide-slate-100 bg-white">
-                                <!-- Injected via JS -->
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- View 3: Manage Lectures & Quizzes -->
-                <div id="adminQuizViewManage" class="hidden space-y-3">
-                    <div id="adminQuizLecturesListContainer" class="space-y-3">
-                        <!-- Injected via JS -->
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- 3. Teacher Accountability & Performance Scorecard (تقرير أداء والتزام المعلمين) -->
-        <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4" id="sectionTeacherPerformance">
-            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-100 cursor-pointer select-none group" onclick="toggleDashboardSection('teacherPerformanceContent', 'teacherPerformanceToggleBtn', 'teacherPerformanceStateBadge')">
-                <div class="flex items-center gap-3">
-                    <button type="button" id="teacherPerformanceToggleBtn" class="w-9 h-9 rounded-xl bg-slate-100 group-hover:bg-blue-50 group-hover:text-blue-600 text-slate-600 flex items-center justify-center transition shadow-sm shrink-0">
-                        <svg class="w-4 h-4 transform transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
-                    </button>
-                    <div>
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <h2 class="text-base sm:text-lg font-extrabold text-slate-900 group-hover:text-blue-900 transition">تقرير التزام وأداء المعلمين ومعدلات تسرب الطلاب</h2>
-                            <span class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full" id="teacherPerformanceStateBadge">قائمة قابلة للطي (اضغط للفتح)</span>
-                        </div>
-                        <p class="text-[11px] sm:text-xs text-slate-500">رصد الحصص المؤجلة، مرات التأخير، الطلاب المتوقفين تحت كل معلم، ومؤشر الجودة الكلي</p>
-                    </div>
-                </div>
-                <div class="flex items-center gap-2 w-full sm:w-auto justify-end" onclick="event.stopPropagation()">
-                    <button type="button" onclick="openAddTeacherModal()" class="w-full sm:w-auto text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-2 sm:py-1.5 rounded-lg transition shadow-xs flex items-center justify-center gap-1.5 cursor-pointer"><span>+ إضافة معلم جديد</span></button>
-                    <button onclick="ensureOpenAndLoadPerformance()" class="w-full sm:w-auto text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-2 sm:py-1.5 rounded-lg transition">تحديث التقرير</button>
-                </div>
-            </div>
-
-            <!-- Performance Table (Collapsible Dropdown Content) -->
-            <div id="teacherPerformanceContent" class="hidden overflow-x-auto transition-all duration-300 pt-1" tabindex="0" role="region" aria-label="جدول البيانات، يمكن تمريره أفقياً">
-                <table class="w-full text-right text-xs min-w-[650px]">
-                    <thead>
-                        <tr class="bg-slate-50 text-slate-600 font-extrabold border-b border-slate-200">
-                            <th class="p-3">المعلم</th>
-                            <th class="p-3">الطلاب المسندين</th>
-                            <th class="p-3">الحصص المؤجلة</th>
-                            <th class="p-3">مرات التأخير</th>
-                            <th class="p-3">تسرب الطلاب</th>
-                            <th class="p-3">معدل التسرب</th>
-                            <th class="p-3">مؤشر الالتزام والجودة</th>
-                        </tr>
-                    </thead>
-                    <tbody id="performanceTableBody" class="divide-y divide-slate-100">
-                        <!-- Injected via JS -->
-                    </tbody>
-                </table>
-            </div>
-        </section>
-
-        <!-- Supervisor Teachers Payroll & Payouts Engine (كشف مستحقات ورواتب المعلمين - خاص بالإشراف) -->
-        <section class="bg-white rounded-2xl sm:rounded-3xl border-2 border-amber-300 p-4 sm:p-6 shadow-sm space-y-4" id="sectionSupervisorPayroll">
-            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-100 cursor-pointer select-none group" onclick="toggleDashboardSection('supervisorPayrollContent', 'supervisorPayrollToggleBtn', 'supervisorPayrollStateBadge')">
-                <div class="flex items-center gap-3">
-                    <button type="button" id="supervisorPayrollToggleBtn" aria-label="فتح أو طي المستحقات" aria-controls="supervisorPayrollContent" aria-expanded="true" class="w-9 h-9 rounded-xl bg-amber-50 group-hover:bg-amber-100 text-amber-700 flex items-center justify-center transition shadow-sm shrink-0">
-                        <svg class="w-4 h-4 transform transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
-                    </button>
-                    <div>
-                        <div class="flex items-center flex-wrap gap-2 mb-1">
-                            <h2 class="text-base sm:text-lg font-black text-slate-900 group-hover:text-amber-900 transition">مستحقات المعلمين</h2>
-                            <span class="text-[10px] font-black text-amber-900 bg-amber-100 border border-amber-300 px-2.5 py-0.5 rounded-full">خاص بالإشراف فقط</span>
-                            <span class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full" id="supervisorPayrollStateBadge">قائمة قابلة للطي (اضغط للفتح)</span>
-                        </div>
-                        <p class="text-[11px] sm:text-xs text-slate-500">مراجعة الحصص المحتسبة والدفعات والرصيد المتبقي.</p>
-                    </div>
-                </div>
-                <div class="flex items-center gap-2 w-full sm:w-auto justify-end flex-wrap" onclick="event.stopPropagation()">
-                    <button type="button" onclick="exportPayrollExcel()" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-black px-3.5 py-2 rounded-xl transition shadow-xs flex items-center gap-1.5 cursor-pointer">
-                        <span>تصدير كشف الرواتب (Excel)</span>
-                    </button>
-                    <button type="button" onclick="ensureOpenAndLoadPayroll()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-2 rounded-xl transition cursor-pointer">
-                        تحديث الحسابات
-                    </button>
-                </div>
-            </div>
-
-            <!-- Payroll Content (Collapsible) -->
-            <div id="supervisorPayrollContent" class="space-y-4 pt-1">
-                <!-- Rates Legend Banner -->
-                <div class="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-3 sm:p-4 text-xs">
-                    <div class="font-black text-amber-950 mb-1.5 text-xs sm:text-sm">تعرفة الحصص المعتمدة للإشراف:</div>
-                    <div class="grid supervisor-rates gap-2 text-center">
-                        <div class="bg-white/90 border border-amber-200/80 rounded-xl p-2 shadow-2xs">
-                            <span class="block text-slate-500 text-[11px] font-bold">حصة 15 دقيقة</span>
-                            <strong class="text-sm font-black text-slate-900">25 ج.م</strong>
-                        </div>
-                        <div class="bg-white/90 border border-amber-200/80 rounded-xl p-2 shadow-2xs">
-                            <span class="block text-slate-500 text-[11px] font-bold">حصة 20 دقيقة</span>
-                            <strong class="text-sm font-black text-slate-900">33 ج.م</strong>
-                        </div>
-                        <div class="bg-white/90 border border-amber-200/80 rounded-xl p-2 shadow-2xs">
-                            <span class="block text-slate-500 text-[11px] font-bold">حصة 30 دقيقة</span>
-                            <strong class="text-sm font-black text-slate-900">50 ج.م</strong>
-                        </div>
-                        <div class="bg-white/90 border border-amber-200/80 rounded-xl p-2 shadow-2xs">
-                            <span class="block text-slate-500 text-[11px] font-bold">حصة 45 دقيقة</span>
-                            <strong class="text-sm font-black text-slate-900">0 ج.م</strong>
-                        </div>
-                        <div class="bg-white/90 border border-amber-200/80 rounded-xl p-2 shadow-2xs">
-                            <span class="block text-slate-500 text-[11px] font-bold">حصة 60 دقيقة</span>
-                            <strong class="text-sm font-black text-slate-900">100 ج.م</strong>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- KPI Summary Chips -->
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
-                    <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-2.5">
-                        <div class="text-[11px] font-bold text-blue-900">إجمالي الحصص المنجزة</div>
-                        <div class="text-lg font-black text-blue-900 font-mono" id="payrollStatTotalSessions">0</div>
-                    </div>
-                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
-                        <div class="text-[11px] font-bold text-slate-700">إجمالي المستحقات</div>
-                        <div class="text-lg font-black text-slate-900 font-mono" id="payrollStatTotalEarned">0 ج.م</div>
-                    </div>
-                    <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-2.5">
-                        <div class="text-[11px] font-bold text-emerald-900">إجمالي المسدد</div>
-                        <div class="text-lg font-black text-emerald-800 font-mono" id="payrollStatTotalPaid">0 ج.م</div>
-                    </div>
-                    <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-2.5">
-                        <div class="text-[11px] font-bold text-amber-900">الرصيد المتبقي للمعلمين</div>
-                        <div class="text-lg font-black text-amber-900 font-mono" id="totalPayrollBalance">0 ج.م</div>
-                    </div>
-                </div>
-
-                <!-- Quick Search -->
-                <div>
-                    <input type="text" id="payrollSearchInput" aria-label="البحث في مستحقات المعلمين" oninput="filterPayrollTable()" placeholder="بحث سريع باسم المعلم أو رقم الهاتف..." class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none focus:ring-2 focus:ring-amber-500">
-                </div>
-
-                <!-- Payroll Table -->
-                <div class="supervisor-data-region overflow-x-auto rounded-xl border border-slate-200" tabindex="0" role="region" aria-label="كشف مستحقات المعلمين">
-                    <table role="table" class="w-full text-right text-xs min-w-[880px]">
-                        <thead role="rowgroup">
-                            <tr role="row" class="bg-slate-50 text-slate-700 font-black border-b border-slate-200 text-[11px]">
-                                <th scope="col" role="columnheader" class="p-3">#</th>
-                                <th scope="col" role="columnheader" class="p-3">المعلم</th>
-                                <th scope="col" role="columnheader" class="p-3 text-center">15 د (25ج)</th>
-                                <th scope="col" role="columnheader" class="p-3 text-center">20 د (33ج)</th>
-                                <th scope="col" role="columnheader" class="p-3 text-center">30 د (50ج)</th>
-                                <th scope="col" role="columnheader" class="p-3 text-center">60 د (100ج)</th>
-                                <th scope="col" role="columnheader" class="p-3 text-center">إجمالي الحصص</th>
-                                <th scope="col" role="columnheader" class="p-3 text-center">إجمالي المستحق</th>
-                                <th scope="col" role="columnheader" class="p-3 text-center">المسدد</th>
-                                <th scope="col" role="columnheader" class="p-3 text-center">المتبقي</th>
-                                <th scope="col" role="columnheader" class="p-3 text-center">الإجراء</th>
-                            </tr>
-                        </thead>
-                        <tbody role="rowgroup" id="payrollTableBody" class="divide-y divide-slate-100">
-                            <!-- Injected via JS -->
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
-
-        <!-- 3a-0. Daily Attendance Matching & Excel Export Tool (أداة مطابقة الحضور اليومي الفعلي واستخراج Excel للإشراف) -->
         <section class="bg-white rounded-2xl sm:rounded-3xl border-2 border-emerald-300 p-4 sm:p-6 shadow-sm space-y-4" id="sectionDailyAttendanceMatching">
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-100 cursor-pointer select-none group" onclick="toggleDashboardSection('dailyMatchingContent', 'dailyMatchingToggleBtn', 'dailyMatchingStateBadge')">
                 <div class="flex items-center gap-3">
@@ -928,7 +628,7 @@
             </div>
         </section>
 
-        <!-- 3a. Supervisor Live Daily Schedule & Groups Timetable (جدول متابعة المجموعات اليومي والأسبوعي للمشرفين) -->
+
         <section class="bg-white rounded-2xl sm:rounded-3xl border-2 border-indigo-200 p-4 sm:p-6 shadow-sm space-y-4" id="sectionSupervisorSchedule">
             <!-- Collapsible Dropdown Header -->
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-100 cursor-pointer select-none group" onclick="toggleDashboardSection('supervisorScheduleContent', 'supervisorScheduleToggleBtn', 'supervisorScheduleStateBadge')">
@@ -1123,7 +823,7 @@
             </div>
         </section>
 
-        <!-- 3b. Groups Management — All Groups with Full Student Data (Admin View - Collapsible Accordion Dropdown) -->
+
         <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4" id="sectionGroupsAdmin">
             <!-- Collapsible Dropdown Header -->
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-100 cursor-pointer select-none group" onclick="toggleAdminGroupsDropdown()">
@@ -1175,7 +875,396 @@
             </div>
         </section>
 
-        <!-- 4. Paused & Dropout Students Monitor (الطلاب المتوقفين والمراسلة الفورية) -->
+
+
+        <!-- 3c. جدول معلمين اليوم وأكواد ومواعيد المجموعات المقررة (خاص بالإشراف والإدارة) -->
+        <section class="bg-white rounded-2xl sm:rounded-3xl border-2 border-indigo-300 p-4 sm:p-6 shadow-sm space-y-4" id="sectionTodayTeachersSchedule">
+            <!-- Collapsible Dropdown Header -->
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-100 cursor-pointer select-none group" onclick="toggleDashboardSection('todayTeachersDropdownContent', 'todayTeachersToggleBtn', 'todayTeachersStateBadge')">
+                <div class="flex items-center gap-3">
+                    <button type="button" id="todayTeachersToggleBtn" aria-label="فتح أو طي جدول معلمين اليوم" aria-controls="todayTeachersDropdownContent" aria-expanded="true" class="w-9 h-9 rounded-xl bg-indigo-50 group-hover:bg-indigo-100 text-indigo-700 flex items-center justify-center transition shadow-sm shrink-0">
+                        <svg class="w-4 h-4 transform transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+                    </button>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap mb-1">
+                            <span class="bg-gradient-to-r from-indigo-700 to-purple-800 text-white text-[10px] sm:text-[11px] font-black px-2.5 py-0.5 rounded-full shadow-xs">
+                                كشف المعلمين اليومي
+                            </span>
+                            <h2 class="text-base sm:text-lg font-black text-slate-900 group-hover:text-indigo-950 transition">
+                                معلمو اليوم وتوزيع مواعيد وأكواد المجموعات
+                            </h2>
+                            <span id="todayTeachersDayBadge" class="text-[10px] sm:text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-md">
+                                اليوم: جاري التحديد...
+                            </span>
+                            <span class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full" id="todayTeachersStateBadge">قائمة قابلة للطي (اضغط للفتح)</span>
+                        </div>
+                        <p class="text-[11px] sm:text-xs text-slate-500">
+                            حصر شامل يوضح معلمي اليوم، عدد مجموعات كل معلم، ومواعيد وأكواد الحصص المقررة وعدد الطلاب مع روابط القاعات الذكية
+                        </p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 w-full sm:w-auto justify-end flex-wrap" onclick="event.stopPropagation()">
+                    <input type="text" id="todayTeachersSearch" oninput="filterTodayTeachersTable()" placeholder="بحث باسم المعلم أو كود المجموعة..." class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-900 outline-none focus:border-indigo-500 w-full sm:w-56 font-bold shadow-2xs">
+                    <button type="button" onclick="exportDailyTeachersScheduleExcel()" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs px-3 py-1.5 rounded-xl transition shadow-xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap" title="تصدير جدول معلمين اليوم Excel">
+                        <svg class="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        <span>تصدير Excel</span>
+                    </button>
+                    <button type="button" onclick="ensureOpenAndLoadTodayTeachers()" class="text-xs bg-[#1F274B] hover:bg-[#2D396E] text-white font-bold px-3.5 py-1.5 rounded-xl transition cursor-pointer">
+                        تحديث
+                    </button>
+                </div>
+            </div>
+
+            <!-- Content Container (Open by default) -->
+            <div id="todayTeachersDropdownContent" class="space-y-4 pt-1 transition-all duration-300">
+                <!-- Days Filter Bar -->
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-1" id="todayTeachersDaysTabsBar">
+                    <!-- Dynamic Day Buttons -->
+                </div>
+
+                <!-- 4 KPI Stat Summary Chips -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 text-center text-xs">
+                    <div class="bg-indigo-50/80 border border-indigo-200 rounded-2xl p-3 shadow-2xs">
+                        <div class="text-lg sm:text-2xl font-black text-indigo-950" id="todayTeachersStatTotal">0</div>
+                        <div class="text-slate-600 font-extrabold text-[11px] mt-0.5">معلمو هذا اليوم</div>
+                    </div>
+                    <div class="bg-blue-50/80 border border-blue-200 rounded-2xl p-3 shadow-2xs">
+                        <div class="text-lg sm:text-2xl font-black text-blue-900" id="todayTeachersStatGroups">0</div>
+                        <div class="text-slate-600 font-extrabold text-[11px] mt-0.5">إجمالي المجموعات المقررة</div>
+                    </div>
+                    <div class="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3 shadow-2xs">
+                        <div class="text-lg sm:text-2xl font-black text-emerald-900" id="todayTeachersStatStudents">0</div>
+                        <div class="text-slate-600 font-extrabold text-[11px] mt-0.5">إجمالي الطلاب اليوم</div>
+                    </div>
+                    <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-3 shadow-2xs">
+                        <div class="text-lg sm:text-2xl font-black text-amber-950" id="todayTeachersStatAvg">0</div>
+                        <div class="text-slate-600 font-extrabold text-[11px] mt-0.5">متوسط المجموعات / معلم</div>
+                    </div>
+                </div>
+
+                <!-- Responsive Table Wrapper -->
+                <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-2xs" tabindex="0" role="region" aria-label="جدول معلمين اليوم ومواعيد مجموعاتهم">
+                    <table class="w-full text-right text-xs min-w-[720px]">
+                        <thead class="bg-slate-50 text-slate-700 font-black border-b border-slate-200 text-[11px]">
+                            <tr>
+                                <th class="py-3 px-3 text-center w-12">#</th>
+                                <th class="py-3 px-3 min-w-[170px]">اسم المعلم</th>
+                                <th class="py-3 px-3 text-center min-w-[120px]">عدد مجموعات اليوم</th>
+                                <th class="py-3 px-3 min-w-[350px]">مواعيد وأكواد مجموعات اليوم</th>
+                                <th class="py-3 px-3 text-center min-w-[100px]">إجمالي الطلاب</th>
+                            </tr>
+                        </thead>
+                        <tbody id="todayTeachersTableBody" class="divide-y divide-slate-100">
+                            <tr>
+                                <td colspan="5" class="text-center py-8 text-slate-400 font-bold">جاري تحميل بيانات معلمين اليوم...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+
+        <section class="bg-white rounded-2xl sm:rounded-3xl border-2 border-amber-300 p-4 sm:p-6 shadow-sm space-y-4" id="sectionSupervisorPayroll">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-100 cursor-pointer select-none group" onclick="toggleDashboardSection('supervisorPayrollContent', 'supervisorPayrollToggleBtn', 'supervisorPayrollStateBadge')">
+                <div class="flex items-center gap-3">
+                    <button type="button" id="supervisorPayrollToggleBtn" aria-label="فتح أو طي المستحقات" aria-controls="supervisorPayrollContent" aria-expanded="true" class="w-9 h-9 rounded-xl bg-amber-50 group-hover:bg-amber-100 text-amber-700 flex items-center justify-center transition shadow-sm shrink-0">
+                        <svg class="w-4 h-4 transform transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+                    </button>
+                    <div>
+                        <div class="flex items-center flex-wrap gap-2 mb-1">
+                            <h2 class="text-base sm:text-lg font-black text-slate-900 group-hover:text-amber-900 transition">مستحقات المعلمين</h2>
+                            <span class="text-[10px] font-black text-amber-900 bg-amber-100 border border-amber-300 px-2.5 py-0.5 rounded-full">خاص بالإشراف فقط</span>
+                            <span class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full" id="supervisorPayrollStateBadge">قائمة قابلة للطي (اضغط للفتح)</span>
+                        </div>
+                        <p class="text-[11px] sm:text-xs text-slate-500">مراجعة الحصص المحتسبة والدفعات والرصيد المتبقي.</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 w-full sm:w-auto justify-end flex-wrap" onclick="event.stopPropagation()">
+                    <button type="button" onclick="exportPayrollExcel()" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-black px-3.5 py-2 rounded-xl transition shadow-xs flex items-center gap-1.5 cursor-pointer">
+                        <span>تصدير كشف الرواتب (Excel)</span>
+                    </button>
+                    <button type="button" onclick="ensureOpenAndLoadPayroll()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-2 rounded-xl transition cursor-pointer">
+                        تحديث الحسابات
+                    </button>
+                </div>
+            </div>
+
+            <!-- Payroll Content (Collapsible) -->
+            <div id="supervisorPayrollContent" class="space-y-4 pt-1">
+                <!-- Rates Legend Banner -->
+                <div class="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-3 sm:p-4 text-xs">
+                    <div class="font-black text-amber-950 mb-1.5 text-xs sm:text-sm">تعرفة الحصص المعتمدة للإشراف:</div>
+                    <div class="grid supervisor-rates gap-2 text-center">
+                        <div class="bg-white/90 border border-amber-200/80 rounded-xl p-2 shadow-2xs">
+                            <span class="block text-slate-500 text-[11px] font-bold">حصة 15 دقيقة</span>
+                            <strong class="text-sm font-black text-slate-900">25 ج.م</strong>
+                        </div>
+                        <div class="bg-white/90 border border-amber-200/80 rounded-xl p-2 shadow-2xs">
+                            <span class="block text-slate-500 text-[11px] font-bold">حصة 20 دقيقة</span>
+                            <strong class="text-sm font-black text-slate-900">33 ج.م</strong>
+                        </div>
+                        <div class="bg-white/90 border border-amber-200/80 rounded-xl p-2 shadow-2xs">
+                            <span class="block text-slate-500 text-[11px] font-bold">حصة 30 دقيقة</span>
+                            <strong class="text-sm font-black text-slate-900">50 ج.م</strong>
+                        </div>
+                        <div class="bg-white/90 border border-amber-200/80 rounded-xl p-2 shadow-2xs">
+                            <span class="block text-slate-500 text-[11px] font-bold">حصة 45 دقيقة</span>
+                            <strong class="text-sm font-black text-slate-900">0 ج.م</strong>
+                        </div>
+                        <div class="bg-white/90 border border-amber-200/80 rounded-xl p-2 shadow-2xs">
+                            <span class="block text-slate-500 text-[11px] font-bold">حصة 60 دقيقة</span>
+                            <strong class="text-sm font-black text-slate-900">100 ج.م</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KPI Summary Chips -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
+                    <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-2.5">
+                        <div class="text-[11px] font-bold text-blue-900">إجمالي الحصص المنجزة</div>
+                        <div class="text-lg font-black text-blue-900 font-mono" id="payrollStatTotalSessions">0</div>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                        <div class="text-[11px] font-bold text-slate-700">إجمالي المستحقات</div>
+                        <div class="text-lg font-black text-slate-900 font-mono" id="payrollStatTotalEarned">0 ج.م</div>
+                    </div>
+                    <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-2.5">
+                        <div class="text-[11px] font-bold text-emerald-900">إجمالي المسدد</div>
+                        <div class="text-lg font-black text-emerald-800 font-mono" id="payrollStatTotalPaid">0 ج.م</div>
+                    </div>
+                    <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-2.5">
+                        <div class="text-[11px] font-bold text-amber-900">الرصيد المتبقي للمعلمين</div>
+                        <div class="text-lg font-black text-amber-900 font-mono" id="totalPayrollBalance">0 ج.م</div>
+                    </div>
+                </div>
+
+                <!-- Quick Search -->
+                <div>
+                    <input type="text" id="payrollSearchInput" aria-label="البحث في مستحقات المعلمين" oninput="filterPayrollTable()" placeholder="بحث سريع باسم المعلم أو رقم الهاتف..." class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+
+                <!-- Payroll Table -->
+                <div class="supervisor-data-region overflow-x-auto rounded-xl border border-slate-200" tabindex="0" role="region" aria-label="كشف مستحقات المعلمين">
+                    <table role="table" class="w-full text-right text-xs min-w-[880px]">
+                        <thead role="rowgroup">
+                            <tr role="row" class="bg-slate-50 text-slate-700 font-black border-b border-slate-200 text-[11px]">
+                                <th scope="col" role="columnheader" class="p-3">#</th>
+                                <th scope="col" role="columnheader" class="p-3">المعلم</th>
+                                <th scope="col" role="columnheader" class="p-3 text-center">15 د (25ج)</th>
+                                <th scope="col" role="columnheader" class="p-3 text-center">20 د (33ج)</th>
+                                <th scope="col" role="columnheader" class="p-3 text-center">30 د (50ج)</th>
+                                <th scope="col" role="columnheader" class="p-3 text-center">60 د (100ج)</th>
+                                <th scope="col" role="columnheader" class="p-3 text-center">إجمالي الحصص</th>
+                                <th scope="col" role="columnheader" class="p-3 text-center">إجمالي المستحق</th>
+                                <th scope="col" role="columnheader" class="p-3 text-center">المسدد</th>
+                                <th scope="col" role="columnheader" class="p-3 text-center">المتبقي</th>
+                                <th scope="col" role="columnheader" class="p-3 text-center">الإجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody role="rowgroup" id="payrollTableBody" class="divide-y divide-slate-100">
+                            <!-- Injected via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+
+        <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4" id="sectionTeacherPerformance">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-100 cursor-pointer select-none group" onclick="toggleDashboardSection('teacherPerformanceContent', 'teacherPerformanceToggleBtn', 'teacherPerformanceStateBadge')">
+                <div class="flex items-center gap-3">
+                    <button type="button" id="teacherPerformanceToggleBtn" class="w-9 h-9 rounded-xl bg-slate-100 group-hover:bg-blue-50 group-hover:text-blue-600 text-slate-600 flex items-center justify-center transition shadow-sm shrink-0">
+                        <svg class="w-4 h-4 transform transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+                    </button>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h2 class="text-base sm:text-lg font-extrabold text-slate-900 group-hover:text-blue-900 transition">تقرير التزام وأداء المعلمين ومعدلات تسرب الطلاب</h2>
+                            <span class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full" id="teacherPerformanceStateBadge">قائمة قابلة للطي (اضغط للفتح)</span>
+                        </div>
+                        <p class="text-[11px] sm:text-xs text-slate-500">رصد الحصص المؤجلة، مرات التأخير، الطلاب المتوقفين تحت كل معلم، ومؤشر الجودة الكلي</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 w-full sm:w-auto justify-end" onclick="event.stopPropagation()">
+                    <button type="button" onclick="openAddTeacherModal()" class="w-full sm:w-auto text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-2 sm:py-1.5 rounded-lg transition shadow-xs flex items-center justify-center gap-1.5 cursor-pointer"><span>+ إضافة معلم جديد</span></button>
+                    <button onclick="ensureOpenAndLoadPerformance()" class="w-full sm:w-auto text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-2 sm:py-1.5 rounded-lg transition">تحديث التقرير</button>
+                </div>
+            </div>
+
+            <!-- Performance Table (Collapsible Dropdown Content) -->
+            <div id="teacherPerformanceContent" class="hidden overflow-x-auto transition-all duration-300 pt-1" tabindex="0" role="region" aria-label="جدول البيانات، يمكن تمريره أفقياً">
+                <table class="w-full text-right text-xs min-w-[650px]">
+                    <thead>
+                        <tr class="bg-slate-50 text-slate-600 font-extrabold border-b border-slate-200">
+                            <th class="p-3">المعلم</th>
+                            <th class="p-3">الطلاب المسندين</th>
+                            <th class="p-3">الحصص المؤجلة</th>
+                            <th class="p-3">مرات التأخير</th>
+                            <th class="p-3">تسرب الطلاب</th>
+                            <th class="p-3">معدل التسرب</th>
+                            <th class="p-3">مؤشر الالتزام والجودة</th>
+                        </tr>
+                    </thead>
+                    <tbody id="performanceTableBody" class="divide-y divide-slate-100">
+                        <!-- Injected via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+
+        <section class="bg-white rounded-2xl sm:rounded-3xl border-2 border-indigo-200 p-4 sm:p-6 shadow-sm space-y-4" id="sectionGeneralLecturesAdmin">
+            <!-- Collapsible Dropdown Header -->
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-100 cursor-pointer select-none group" onclick="toggleDashboardSection('generalLecturesAdminContent', 'generalLecturesAdminToggleBtn', 'generalLecturesAdminStateBadge')">
+                <div class="flex items-center gap-3">
+                    <button type="button" id="generalLecturesAdminToggleBtn" class="w-9 h-9 rounded-xl bg-slate-100 group-hover:bg-amber-50 group-hover:text-amber-600 text-slate-600 flex items-center justify-center transition shadow-sm shrink-0">
+                        <svg class="w-4 h-4 transform transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+                    </button>
+                    <div>
+                        <div class="flex items-center flex-wrap gap-2 mb-1">
+                            <span class="bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 text-[10px] sm:text-[11px] font-black px-2.5 py-0.5 rounded-full shadow-xs">
+                                 منظومة الأوائل والمحاضرات العامة
+                            </span>
+                            <h2 class="text-base sm:text-lg font-black text-slate-900 group-hover:text-amber-900 transition">لوحة شرف الأوائل ورصد درجات المحاضرات الأسبوعية</h2>
+                            <span class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full" id="generalLecturesAdminStateBadge">قائمة قابلة للطي (اضغط للفتح)</span>
+                        </div>
+                        <p class="text-[11px] sm:text-xs text-slate-500">
+                            بديل Google Forms الأوتوماتيكي: متابعة الطلاب المتفوقين في التجويد، التفسير، والحديث مع تصدير الدرجات Excel وطباعة الكشوف
+                        </p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 w-full sm:w-auto justify-end" onclick="event.stopPropagation()">
+                    
+                    <button type="button" onclick="openUploadQuranGradesModal()" class="w-full sm:w-auto text-xs bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white font-black px-3.5 py-2 rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm cursor-pointer" title="رفع شيت درجات اختبار القرآن الشهري (Excel)">
+                        <span>رفع درجات القرآن (Excel)</span>
+                    </button>
+
+                    <button onclick="openCreateGeneralQuizModal()" class="w-full sm:w-auto text-xs bg-emerald-700 hover:bg-emerald-600 text-white font-black px-3.5 py-2 rounded-xl transition flex items-center justify-center gap-1 shadow-sm">
+                        <span></span>
+                        <span>إضافة محاضرة واختبار</span>
+                    </button>
+                    <button onclick="ensureOpenAndLoadGeneralLecturesAdmin()" class="w-full sm:w-auto text-xs bg-[#1F274B] hover:bg-[#2D396E] text-white font-bold px-3.5 py-2 rounded-xl transition flex items-center justify-center gap-1 shadow-sm">
+                        <span></span>
+                        <span>تحديث البيانات</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Content Container -->
+            <div id="generalLecturesAdminContent" class="hidden space-y-4 transition-all duration-300 pt-1">
+                <!-- Summary KPI Chips -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 text-center text-xs">
+                    <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 sm:p-3">
+                        <div class="text-base sm:text-xl font-black text-amber-900" id="adminQuizStatLeaderCount">0</div>
+                        <div class="text-slate-500 font-bold text-[10px] sm:text-[11px]">أوائل لوحة الشرف (100%)</div>
+                    </div>
+                    <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-2.5 sm:p-3">
+                        <div class="text-base sm:text-xl font-black text-indigo-900" id="adminQuizStatTotalSubs">0</div>
+                        <div class="text-slate-500 font-bold text-[10px] sm:text-[11px]">إجمالي الاختبارات المقدمة</div>
+                    </div>
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 sm:p-3">
+                        <div class="text-base sm:text-xl font-black text-emerald-900" id="adminQuizStatAvgScore">0%</div>
+                        <div class="text-slate-500 font-bold text-[10px] sm:text-[11px]">متوسط نسبة الإتقان</div>
+                    </div>
+                    <div class="bg-blue-50 border border-blue-200 rounded-xl p-2.5 sm:p-3">
+                        <div class="text-base sm:text-xl font-black text-blue-900" id="adminQuizStatActiveTracks">3 مسارات</div>
+                        <div class="text-slate-500 font-bold text-[10px] sm:text-[11px]">تجويد • تفسير • حديث</div>
+                    </div>
+                </div>
+
+                <!-- Sub-tabs Navigation -->
+                <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-2 flex-wrap">
+                    <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-bold">
+                        <button type="button" onclick="switchAdminQuizSubTab('leaderboard')" id="btnAdminQuizSubTabLeaderboard" class="px-3 py-1.5 rounded-lg transition bg-white text-slate-900 font-black shadow-xs cursor-pointer">
+                            <span>لوحة شرف الأوائل</span>
+                        </button>
+                        <button type="button" onclick="switchAdminQuizSubTab('submissions')" id="btnAdminQuizSubTabSubmissions" class="px-3 py-1.5 rounded-lg transition text-slate-600 hover:text-slate-900 cursor-pointer">
+                            <span>جدول رصد الدرجات الشامل</span>
+                        </button>
+                        <button type="button" onclick="switchAdminQuizSubTab('manage')" id="btnAdminQuizSubTabManage" class="px-3 py-1.5 rounded-lg transition text-slate-600 hover:text-slate-900 cursor-pointer">
+                            <span>إدارة المحاضرات والأسئلة</span>
+                        </button>
+                    </div>
+
+                    <!-- Actions Toolbar for Gradebook -->
+                    <div class="flex items-center gap-2" id="adminQuizActionsBar">
+                        <button onclick="exportQuizSubmissionsExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black px-3 py-1.5 rounded-xl transition shadow-xs cursor-pointer">
+                            <span>تصدير Excel / CSV</span>
+                        </button>
+                        <button onclick="printQuizGradebookReport()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-black px-3 py-1.5 rounded-xl transition shadow-xs cursor-pointer">
+                            <span>طباعة الكشف</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- View 1: Leaderboard View (لوحة الشرف) -->
+                <div id="adminQuizViewLeaderboard" class="space-y-4">
+                    <!-- Filter by Track as Dropdown Menu (دروب منيو تصفية المسار) -->
+                    <div class="flex items-center gap-2.5 text-xs bg-slate-50 p-2 rounded-xl border border-slate-200 w-full sm:w-auto">
+                        <span class="text-slate-600 font-black whitespace-nowrap">تصفية المسار:</span>
+                        <select id="selectAdminLeaderboardTrack" onchange="filterLeaderboardByTrack(this.value)" class="bg-white border border-slate-300 text-slate-900 font-extrabold text-xs rounded-lg px-3 py-1.5 outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer shadow-xs">
+                            <option value="all">الكل (جميع المسارات المجمعة)</option>
+                            <option value="tajweed">مسار أحكام التجويد ومخارج الحروف</option>
+                            <option value="tafsir">مسار التفسير وتدبر القرآن</option>
+                            <option value="hadith">مسار الحديث الشريف والسنة</option>
+                        </select>
+                    </div>
+
+                    <!-- Leaderboard Cards Container -->
+                    <div id="adminLeaderboardCardsContainer" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <!-- Injected via JS -->
+                    </div>
+                </div>
+
+                <!-- View 2: Submissions Table View (جدول رصد الدرجات الشامل) -->
+                <div id="adminQuizViewSubmissions" class="hidden space-y-3">
+                    <!-- Search & Filter Controls -->
+                    <div class="flex flex-col sm:flex-row items-center gap-2">
+                        <div class="relative flex-1 w-full">
+                            <input type="text" id="inputQuizSearch" oninput="filterQuizSubmissionsTable()" placeholder="ابحث باسم الطالب، الكود، أو عنوان الاختبار..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 pr-8 outline-none focus:border-indigo-500 focus:bg-white">
+                            <span class="absolute right-2.5 top-2 text-slate-400 text-xs"></span>
+                        </div>
+                        <select id="selectQuizFilterTrack" onchange="filterQuizSubmissionsTable()" class="bg-slate-50 border border-slate-200 text-slate-700 rounded-xl px-3 py-2 text-xs font-bold outline-none cursor-pointer w-full sm:w-auto">
+                            <option value="">جميع المسارات</option>
+                            <option value="quran">مسار حفظ القرآن الكريم (اختبار الحفاظ)</option>
+                            <option value="tajweed">أحكام التجويد</option>
+                            <option value="tafsir">التفسير وتدبر القرآن</option>
+                            <option value="hadith">الحديث الشريف</option>
+                        </select>
+                    </div>
+
+                    <!-- Submissions Table -->
+                    <div class="overflow-x-auto border border-slate-200 rounded-2xl" tabindex="0" role="region" aria-label="جدول البيانات، يمكن تمريره أفقياً">
+                        <table class="w-full text-right text-xs min-w-[700px]">
+                            <thead class="bg-slate-50 text-slate-700 font-black border-b border-slate-200">
+                                <tr>
+                                    <th class="p-3">#</th>
+                                    <th class="p-3">كود الطالب</th>
+                                    <th class="p-3">اسم الطالب</th>
+                                    <th class="p-3">المسار</th>
+                                    <th class="p-3">الاختبار والمحاضرة</th>
+                                    <th class="p-3">الدرجة</th>
+                                    <th class="p-3">النسبة</th>
+                                    <th class="p-3">تاريخ ووقت الحل</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminQuizSubmissionsTableBody" class="divide-y divide-slate-100 bg-white">
+                                <!-- Injected via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- View 3: Manage Lectures & Quizzes -->
+                <div id="adminQuizViewManage" class="hidden space-y-3">
+                    <div id="adminQuizLecturesListContainer" class="space-y-3">
+                        <!-- Injected via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
         <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4" id="sectionPausedStudents">
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-100 cursor-pointer select-none group" onclick="toggleDashboardSection('pausedStudentsContent', 'pausedStudentsToggleBtn', 'pausedStudentsStateBadge')">
                 <div class="flex items-center gap-3">
@@ -13184,26 +13273,49 @@ async function submitCompensationAttendance() {
             if (statStd) statStd.innerText = `${totalStudents} طالب`;
             if (statAvg) statAvg.innerText = `${avgGroups} مجموعة/معلم`;
 
+            // Sync with Standalone Today Teachers Section
+            const statTot2 = document.getElementById('todayTeachersStatTotal');
+            const statGrp2 = document.getElementById('todayTeachersStatGroups');
+            const statStd2 = document.getElementById('todayTeachersStatStudents');
+            const statAvg2 = document.getElementById('todayTeachersStatAvg');
+            const badge2 = document.getElementById('todayTeachersDayBadge');
+
+            if (statTot2) statTot2.innerText = `${totalTeachers} معلماً`;
+            if (statGrp2) statGrp2.innerText = `${totalGroups} مجموعة`;
+            if (statStd2) statStd2.innerText = `${totalStudents} طالب`;
+            if (statAvg2) statAvg2.innerText = `${avgGroups} مجموعة/معلم`;
+            if (badge2) {
+                if (dayKey === 'today') badge2.innerText = `اليوم (${dayName})`;
+                else if (dayKey === 'tomorrow') badge2.innerText = `غداً (${dayName})`;
+                else if (dayKey === 'all') badge2.innerText = 'كافة الأيام';
+                else badge2.innerText = dayName;
+            }
+            if (typeof renderTodayTeachersDaysTabs === 'function') renderTodayTeachersDaysTabs();
+
             // Render table rows
             renderSchedTeachersRows(list, dayName);
         }
 
         function renderSchedTeachersRows(teachersList, dayName = '') {
-            const tbody = document.getElementById('schedDailyTeachersTableBody');
-            if (!tbody) return;
+            const targets = [
+                document.getElementById('schedDailyTeachersTableBody'),
+                document.getElementById('todayTeachersTableBody')
+            ].filter(Boolean);
+            if (targets.length === 0) return;
 
             if (!teachersList || teachersList.length === 0) {
-                tbody.innerHTML = `
+                const emptyHtml = `
                     <tr>
                         <td colspan="5" class="text-center py-8 text-slate-400 font-bold">
                             لا توجد مجموعات أو معلمين مجدولين لهذا اليوم ${dayName ? `(${dayName})` : ''}
                         </td>
                     </tr>
                 `;
+                targets.forEach(tb => { tb.innerHTML = emptyHtml; });
                 return;
             }
 
-            tbody.innerHTML = teachersList.map((t, idx) => {
+            const rowsHtml = teachersList.map((t, idx) => {
                 const groupCountText = (t.groups.length === 1) ? 'مجموعة واحدة' :
                                        (t.groups.length === 2) ? 'مجموعتان' :
                                        (t.groups.length <= 10) ? `${t.groups.length} مجموعات` : `${t.groups.length} مجموعة`;
@@ -13213,12 +13325,12 @@ async function submitCompensationAttendance() {
                         <td class="py-2.5 px-3 text-center font-bold text-slate-400 text-xs">${idx + 1}</td>
                         <td class="py-2.5 px-3">
                             <div class="flex items-center gap-2">
-                                <div class="w-7 h-7 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-900 font-black flex items-center justify-center text-xs flex-shrink-0">
+                                <div class="w-8 h-8 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-900 font-black flex items-center justify-center text-xs flex-shrink-0 shadow-2xs">
                                     ${t.teacher_name.charAt(0)}
                                 </div>
                                 <div>
-                                    <strong class="font-black text-slate-900 block text-xs">${t.teacher_name}</strong>
-                                    <span class="text-[10px] text-slate-400 font-medium">${t.total_students} طلاب مسجلين اليوم</span>
+                                    <strong class="font-black text-slate-900 block text-xs sm:text-sm">${t.teacher_name}</strong>
+                                    <span class="text-[10px] text-slate-500 font-bold">${t.total_students} طلاب مسجلين اليوم</span>
                                 </div>
                             </div>
                         </td>
@@ -13229,14 +13341,23 @@ async function submitCompensationAttendance() {
                         </td>
                         <td class="py-2.5 px-3">
                             <div class="flex items-center gap-1.5 flex-wrap">
-                                ${t.groups.map(g => `
-                                    <div class="inline-flex items-center gap-1.5 bg-white hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 rounded-lg px-2.5 py-1 text-[11px] shadow-2xs transition">
+                                ${t.groups.map(g => {
+                                    const meetUrl = (typeof window !== 'undefined' && window.getGroupMeetUrl)
+                                        ? window.getGroupMeetUrl(g.group_id, t.teacher_name || t.teacher_id)
+                                        : ('https://meet.google.com/mnr-' + (g.group_id || '').toLowerCase().replace(/[^a-z0-9]/g, ''));
+                                    return `
+                                    <div class="inline-flex items-center gap-1.5 bg-white hover:bg-indigo-50/80 border border-slate-200 hover:border-indigo-300 rounded-xl px-2.5 py-1 text-[11px] shadow-2xs transition">
                                         <span class="font-mono font-black text-indigo-950">${g.group_id}</span>
                                         <span class="text-slate-300">•</span>
-                                        <span class="text-emerald-800 font-extrabold">${g.timeInfo.display}</span>
-                                        <span class="text-slate-400 text-[10px]">(${g.students_count} طلاب)</span>
+                                        <span class="text-emerald-800 font-extrabold flex items-center gap-1">
+                                            <svg class="w-3 h-3 text-emerald-600 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                            <span>${g.timeInfo.display}</span>
+                                        </span>
+                                        <span class="text-slate-400 text-[10px] font-bold">(${g.students_count} طلاب)</span>
+                                        <a href="${meetUrl}" target="_blank" class="text-[10px] bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-black px-1.5 py-0.5 rounded transition inline-block mr-1" title="دخول القاعة">دخول</a>
                                     </div>
-                                `).join('')}
+                                    `;
+                                }).join('')}
                             </div>
                         </td>
                         <td class="py-2.5 px-3 text-center">
@@ -13247,6 +13368,8 @@ async function submitCompensationAttendance() {
                     </tr>
                 `;
             }).join('');
+
+            targets.forEach(tb => { tb.innerHTML = rowsHtml; });
         }
 
         function filterSchedTeachersTable() {
@@ -13271,7 +13394,95 @@ async function submitCompensationAttendance() {
             renderSchedTeachersRows(filtered);
         }
 
-        function exportDailyTeachersScheduleExcel() {
+        
+        // ═══════════════════════════════════════════════════════════════════
+        // TODAY TEACHERS SECTION CONTROLLER & DAYS TABS
+        // ═══════════════════════════════════════════════════════════════════
+        let todayTeachersActiveDay = 'today';
+
+        function renderTodayTeachersDaysTabs() {
+            const bar = document.getElementById('todayTeachersDaysTabsBar');
+            if (!bar) return;
+
+            const actualTodayKey = getSchedActualTodayKey();
+            const actualTomorrowKey = getSchedActualTomorrowKey();
+            const todayName = SCHED_DAYS.find(d => d.key === actualTodayKey)?.name || 'اليوم';
+            const tomorrowName = SCHED_DAYS.find(d => d.key === actualTomorrowKey)?.name || 'غداً';
+
+            const counts = {};
+            counts['today'] = (schedAllGroups || []).filter(g => groupMatchesDayKey(g, 'today')).length;
+            counts['tomorrow'] = (schedAllGroups || []).filter(g => groupMatchesDayKey(g, 'tomorrow')).length;
+            counts['all'] = (schedAllGroups || []).length;
+            SCHED_DAYS.forEach(d => {
+                counts[d.key] = (schedAllGroups || []).filter(g => groupMatchesDayKey(g, d.key)).length;
+            });
+
+            const tabs = [
+                { key: 'today', label: `اليوم (${todayName})`, badge: counts['today'], isSpecial: true },
+                { key: 'tomorrow', label: `غداً (${tomorrowName})`, badge: counts['tomorrow'], isSpecial: true },
+                ...SCHED_DAYS.map(d => ({
+                    key: d.key,
+                    label: d.name,
+                    badge: counts[d.key],
+                    isToday: d.key === actualTodayKey
+                })),
+                { key: 'all', label: 'كافة الأيام', badge: counts['all'], isSpecial: false }
+            ];
+
+            bar.innerHTML = tabs.map(t => {
+                const isActive = (todayTeachersActiveDay === t.key);
+                let btnClasses = '';
+                if (isActive) {
+                    btnClasses = 'bg-[#1F274B] text-white shadow-md font-black border-[#1F274B] ring-2 ring-indigo-400/40';
+                } else if (t.isSpecial) {
+                    btnClasses = 'bg-indigo-50 text-indigo-950 hover:bg-indigo-100 font-bold border-indigo-200';
+                } else {
+                    btnClasses = 'bg-white text-slate-700 hover:bg-slate-100 font-bold border-slate-200';
+                }
+                return `
+                    <button type="button" onclick="setTodayTeachersActiveDay('${t.key}')" 
+                        class="px-3 py-1.5 rounded-xl border text-xs whitespace-nowrap transition flex items-center gap-1.5 shrink-0 cursor-pointer ${btnClasses}">
+                        <span>${t.label}</span>
+                        <span class="text-[10px] font-black px-1.5 py-0.5 rounded-full ${isActive ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-600'}">
+                            ${t.badge}
+                        </span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function setTodayTeachersActiveDay(dayKey) {
+            todayTeachersActiveDay = dayKey;
+            renderTodayTeachersDaysTabs();
+            renderSchedDailyTeachersTable(dayKey);
+        }
+
+        function filterTodayTeachersTable() {
+            const q = (document.getElementById('todayTeachersSearch')?.value || '').trim().toLowerCase();
+            const list = window._schedDailyTeachersData || [];
+            if (!q) {
+                renderSchedTeachersRows(list);
+                return;
+            }
+            const filtered = list.filter(t =>
+                t.teacher_name.toLowerCase().includes(q) ||
+                t.groups.some(g =>
+                    g.group_id.toLowerCase().includes(q) ||
+                    (g.timeInfo && g.timeInfo.display && g.timeInfo.display.toLowerCase().includes(q))
+                )
+            );
+            renderSchedTeachersRows(filtered);
+        }
+
+        function ensureOpenAndLoadTodayTeachers() {
+            const content = document.getElementById('todayTeachersDropdownContent');
+            if (content && content.classList.contains('hidden')) {
+                toggleDashboardSection('todayTeachersDropdownContent', 'todayTeachersToggleBtn', 'todayTeachersStateBadge');
+            }
+            loadSupervisorSchedule(true);
+        }
+
+function exportDailyTeachersScheduleExcel() {
             const list = window._schedDailyTeachersData || [];
             if (list.length === 0) {
                 alert('لا توجد بيانات معلمين لتصديرها في هذا اليوم');

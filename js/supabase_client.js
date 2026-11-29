@@ -21,11 +21,276 @@
 
     let supabaseClient = null;
 
+
+    // =========================================================================
+    // Resilient Fallback for Supabase RPC Functions (when missing in DB cache)
+    // =========================================================================
+    async function handleRpcFallback(client, fnName, params) {
+        params = params || {};
+        console.warn(`[Supabase RPC Fallback] Handling ${fnName} via direct database API`, params);
+
+        if (fnName === 'apply_staff_course_attendance' || fnName === 'supervisor_portal_record_attendance' || fnName === 'teacher_portal_record_attendance') {
+            const studentId = params.p_student_id;
+            const enrollmentId = params.p_enrollment_id;
+            const dayStr = params.p_day || (new Date()).toLocaleDateString('en-CA');
+            const status = params.p_status;
+            const source = params.p_source || (fnName.includes('supervisor') ? 'supervisor' : 'teacher');
+            const undoId = params.p_undo_id;
+            const isComp = !!params.p_compensation;
+            const subName = params.p_substitute_name;
+
+            // 1. Undo Attendance Record
+            if (undoId) {
+                try {
+                    await client.from('attendance').delete().eq('id', undoId);
+                } catch (delErr) {
+                    console.warn('[RPC Fallback] Delete attendance error:', delErr);
+                }
+
+                if (status !== 'postponed' && enrollmentId) {
+                    const { data: enr } = await client.from('enrollments').select('*').eq('id', enrollmentId).single();
+                    if (enr) {
+                        const isCredit = ['present', 'absent'].includes(status);
+                        const newRemaining = (enr.remaining_credits || 0) + (isCredit ? 1 : 0);
+                        const newPresent = Math.max(0, (enr.present_count || 0) - (status === 'present' ? 1 : 0));
+                        const newAbsent = Math.max(0, (enr.absent_count || 0) - (status === 'absent' ? 1 : 0));
+                        const newExcuse = Math.max(0, (enr.excuse_count || 0) - (status === 'excused' ? 1 : 0));
+
+                        await client.from('enrollments').update({
+                            remaining_credits: newRemaining,
+                            present_count: newPresent,
+                            absent_count: newAbsent,
+                            excuse_count: newExcuse
+                        }).eq('id', enrollmentId);
+
+                        return { data: { attendance_id: undoId, remaining_credits: newRemaining }, error: null };
+                    }
+                }
+                return { data: { attendance_id: undoId, remaining_credits: 0 }, error: null };
+            }
+
+            // 2. New Attendance Record
+            const { data: scope, error: scopeErr } = await client.from('enrollments')
+                .select('*').eq('id', enrollmentId).single();
+            if (scopeErr || !scope) {
+                return { data: null, error: scopeErr || new Error('لم يتم العثور على اشتراك الطالب.') };
+            }
+
+            // Check duplicate attendance on this date for this course
+            const dayStart = dayStr + 'T00:00:00.000Z';
+            const dayEnd = dayStr + 'T23:59:59.999Z';
+            const { data: dayRecords } = await client.from('attendance')
+                .select('id, course_name, status, joined_at')
+                .eq('student_id', studentId)
+                .gte('joined_at', dayStart)
+                .lte('joined_at', dayEnd);
+
+            const courseSuffix = /\s+\[(رصد آلي|معلم|بديل|إشراف|تأجيل)[^\]]*\].*$/;
+            const cleanCourse = (scope.course_name || '').replace(courseSuffix, '').trim();
+            const duplicate = (dayRecords || []).find(r => {
+                const c = (r.course_name || '').replace(courseSuffix, '').trim();
+                return c === cleanCourse;
+            });
+            if (duplicate) {
+                return { data: null, error: new Error('تم رصد الحضور مسبقاً لهذا المسار والتاريخ.') };
+            }
+
+            // Check credit sufficiency
+            if (['present', 'absent'].includes(status) && (scope.remaining_credits || 0) <= 0) {
+                return { data: null, error: new Error('رصيد الطالب في هذا المسار انتهى (0 حصص).') };
+            }
+
+            let newRemaining = scope.remaining_credits || 0;
+            let newPresent = scope.present_count || 0;
+            let newAbsent = scope.absent_count || 0;
+            let newExcuse = scope.excuse_count || 0;
+
+            if (status !== 'postponed') {
+                if (['present', 'absent'].includes(status)) newRemaining = Math.max(0, newRemaining - 1);
+                if (status === 'present') newPresent += 1;
+                if (status === 'absent' || (status === 'excused' && source === 'teacher')) newAbsent += 1;
+                if (status === 'excused') newExcuse += 1;
+
+                await client.from('enrollments').update({
+                    remaining_credits: newRemaining,
+                    present_count: newPresent,
+                    absent_count: newAbsent,
+                    excuse_count: newExcuse
+                }).eq('id', enrollmentId);
+            }
+
+            let label = ' [معلم]';
+            if (status === 'postponed') {
+                label = ' [معلم] [تأجيل معلم]';
+            } else if (source === 'supervisor' && isComp) {
+                label = ' [إشراف - تعويض]';
+            } else if (subName) {
+                label = ` [بديل: ${subName}]`;
+            } else if (source === 'supervisor') {
+                label = ' [إشراف]';
+            }
+
+            let dur = parseInt(scope.session_duration, 10) || 20;
+            if (status === 'postponed') dur = 0;
+
+            const now = new Date();
+            let joinedAt = now.toISOString();
+            if (!joinedAt.startsWith(dayStr)) {
+                joinedAt = dayStr + 'T12:00:00.000Z';
+            }
+
+            const { data: inserted, error: insertErr } = await client.from('attendance').insert([{
+                student_id: studentId,
+                course_name: cleanCourse + label,
+                status: status === 'postponed' ? 'excused' : status,
+                joined_at: joinedAt,
+                duration_minutes: dur
+            }]).select().single();
+
+            return {
+                data: {
+                    attendance_id: inserted?.id || Date.now(),
+                    remaining_credits: newRemaining
+                },
+                error: insertErr || null
+            };
+        }
+
+        if (fnName === 'record_student_classroom_entry' || fnName === 'student_portal_classroom_entry') {
+            const courseName = params.p_course_name;
+            const courseSuffix = /\s+\[(رصد آلي|معلم|بديل|إشراف|تأجيل)[^\]]*\].*$/;
+            const cleanTarget = (courseName || '').replace(courseSuffix, '').trim();
+
+            let studentId = params.p_student_id;
+            if (!studentId && window.currentStudentData?.student?.id) {
+                studentId = window.currentStudentData.student.id;
+            }
+
+            // Find enrollment
+            let enrollment = null;
+            if (studentId) {
+                const { data: enrList } = await client.from('enrollments').select('*').eq('student_id', studentId);
+                enrollment = (enrList || []).find(e => (e.course_name || '').replace(courseSuffix, '').trim() === cleanTarget);
+            }
+
+            if (!enrollment) {
+                return { data: null, error: new Error('لم يتم العثور على اشتراك الطالب في هذا المسار.') };
+            }
+
+            const todayStr = (new Date()).toLocaleDateString('en-CA');
+            const dayStart = todayStr + 'T00:00:00.000Z';
+            const dayEnd = todayStr + 'T23:59:59.999Z';
+
+            // Check if already attended today (re-entry)
+            const { data: existingAtt } = await client.from('attendance')
+                .select('id, course_name, status, joined_at')
+                .eq('student_id', studentId)
+                .gte('joined_at', dayStart)
+                .lte('joined_at', dayEnd);
+
+            const attendedToday = (existingAtt || []).find(r => {
+                const c = (r.course_name || '').replace(courseSuffix, '').trim();
+                return c === cleanTarget && ['present', 'attended', 'late'].includes(r.status);
+            });
+
+            if (attendedToday) {
+                // Free re-entry on the same day without deduction
+                return {
+                    data: {
+                        remaining_credits: enrollment.remaining_credits || 0,
+                        present_count: enrollment.present_count || 0
+                    },
+                    error: null
+                };
+            }
+
+            // Check credits
+            if ((enrollment.remaining_credits || 0) <= 0) {
+                return { data: null, error: new Error('رصيد الحصص في هذا المسار غير كافٍ.') };
+            }
+
+            const newCredits = Math.max(0, (enrollment.remaining_credits || 0) - 1);
+            const newPresent = (enrollment.present_count || 0) + 1;
+
+            await client.from('enrollments').update({
+                remaining_credits: newCredits,
+                present_count: newPresent
+            }).eq('id', enrollment.id);
+
+            const dur = parseInt(enrollment.session_duration, 10) || 20;
+            const label = ' [رصد آلي - دخول الطالب]';
+
+            await client.from('attendance').insert([{
+                student_id: studentId,
+                course_name: cleanTarget + label,
+                status: 'present',
+                duration_minutes: dur,
+                joined_at: new Date().toISOString()
+            }]);
+
+            return {
+                data: {
+                    remaining_credits: newCredits,
+                    present_count: newPresent
+                },
+                error: null
+            };
+        }
+
+        if (fnName === 'postpone_teacher_course_group' || fnName === 'teacher_portal_postpone_group') {
+            const ids = params.p_enrollment_ids || [];
+            const day = params.p_day || (new Date()).toLocaleDateString('en-CA');
+            for (const eid of ids) {
+                const { data: enr } = await client.from('enrollments').select('student_id').eq('id', eid).single();
+                if (enr?.student_id) {
+                    await handleRpcFallback(client, 'apply_staff_course_attendance', {
+                        p_student_id: enr.student_id,
+                        p_enrollment_id: eid,
+                        p_day: day,
+                        p_status: 'postponed',
+                        p_source: 'teacher'
+                    });
+                }
+            }
+            return { data: null, error: null };
+        }
+
+        return { data: null, error: new Error(`RPC function ${fnName} is not available in schema cache.`) };
+    }
+
+    function attachRpcFallback(client) {
+        if (!client || client._hasRpcFallback) return;
+        client._hasRpcFallback = true;
+        const origRpc = client.rpc.bind(client);
+
+        client.rpc = async function(fnName, params, options) {
+            try {
+                const res = await origRpc(fnName, params, options);
+                if (!res.error) return res;
+
+                const isMissingFunc = res.error.code === 'PGRST202' ||
+                    (res.error.message && (
+                        res.error.message.includes('schema cache') ||
+                        res.error.message.includes('Could not find the function')
+                    ));
+
+                if (isMissingFunc) {
+                    return await handleRpcFallback(client, fnName, params);
+                }
+                return res;
+            } catch (err) {
+                console.warn(`[Supabase RPC] Threw exception, attempting fallback:`, err);
+                return await handleRpcFallback(client, fnName, params);
+            }
+        };
+    }
+
     function initClient() {
         const cfg = getCfg();
         if (cfg && cfg.url && cfg.anonKey && window.supabase) {
             try {
                 supabaseClient = window.supabase.createClient(cfg.url, cfg.anonKey);
+                attachRpcFallback(supabaseClient);
                 console.log('[Supabase Cloud] Connected successfully to:', cfg.url);
                 // Trigger background silent sync of database
                 setTimeout(() => {
@@ -40,6 +305,8 @@
     }
 
     window.MonirDB = {
+        handleRpcFallback: handleRpcFallback,
+        attachRpcFallback: attachRpcFallback,
         requiresTeacherAuth: function() {
             return getCfg()?.teacherAuth === true;
         },
@@ -99,6 +366,7 @@
 
         getClient: function() {
             if (!supabaseClient) initClient();
+            if (supabaseClient && !supabaseClient._hasRpcFallback) attachRpcFallback(supabaseClient);
             return supabaseClient;
         },
 
