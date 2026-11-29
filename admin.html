@@ -629,6 +629,94 @@
         </section>
 
 
+        <!-- 3c. جدول معلمين اليوم وأكواد ومواعيد المجموعات المقررة (خاص بالإشراف والإدارة) -->
+        <section class="bg-white rounded-2xl sm:rounded-3xl border-2 border-indigo-300 p-4 sm:p-6 shadow-sm space-y-4" id="sectionTodayTeachersSchedule">
+            <!-- Collapsible Dropdown Header -->
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-100 cursor-pointer select-none group" onclick="toggleDashboardSection('todayTeachersDropdownContent', 'todayTeachersToggleBtn', 'todayTeachersStateBadge')">
+                <div class="flex items-center gap-3">
+                    <button type="button" id="todayTeachersToggleBtn" aria-label="فتح أو طي جدول معلمين اليوم" aria-controls="todayTeachersDropdownContent" aria-expanded="true" class="w-9 h-9 rounded-xl bg-indigo-50 group-hover:bg-indigo-100 text-indigo-700 flex items-center justify-center transition shadow-sm shrink-0">
+                        <svg class="w-4 h-4 transform transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+                    </button>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap mb-1">
+                            <span class="bg-gradient-to-r from-indigo-700 to-purple-800 text-white text-[10px] sm:text-[11px] font-black px-2.5 py-0.5 rounded-full shadow-xs">
+                                كشف المعلمين اليومي
+                            </span>
+                            <h2 class="text-base sm:text-lg font-black text-slate-900 group-hover:text-indigo-950 transition">
+                                معلمو اليوم وتوزيع مواعيد وأكواد المجموعات
+                            </h2>
+                            <span id="todayTeachersDayBadge" class="text-[10px] sm:text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-md">
+                                اليوم: جاري التحديد...
+                            </span>
+                            <span class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full" id="todayTeachersStateBadge">قائمة قابلة للطي (اضغط للفتح)</span>
+                        </div>
+                        <p class="text-[11px] sm:text-xs text-slate-500">
+                            حصر شامل يوضح معلمي اليوم، عدد مجموعات كل معلم، ومواعيد وأكواد الحصص المقررة وعدد الطلاب مع روابط القاعات الذكية
+                        </p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 w-full sm:w-auto justify-end flex-wrap" onclick="event.stopPropagation()">
+                    <input type="text" id="todayTeachersSearch" oninput="filterTodayTeachersTable()" placeholder="بحث باسم المعلم أو كود المجموعة..." class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-900 outline-none focus:border-indigo-500 w-full sm:w-56 font-bold shadow-2xs">
+                    <button type="button" onclick="exportDailyTeachersScheduleExcel()" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs px-3 py-1.5 rounded-xl transition shadow-xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap" title="تصدير جدول معلمين اليوم Excel">
+                        <svg class="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        <span>تصدير Excel</span>
+                    </button>
+                    <button type="button" onclick="ensureOpenAndLoadTodayTeachers()" class="text-xs bg-[#1F274B] hover:bg-[#2D396E] text-white font-bold px-3.5 py-1.5 rounded-xl transition cursor-pointer">
+                        تحديث
+                    </button>
+                </div>
+            </div>
+
+            <!-- Content Container (Open by default) -->
+            <div id="todayTeachersDropdownContent" class="space-y-4 pt-1 transition-all duration-300">
+                <!-- Days Filter Bar -->
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-1" id="todayTeachersDaysTabsBar">
+                    <!-- Dynamic Day Buttons -->
+                </div>
+
+                <!-- 4 KPI Stat Summary Chips -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 text-center text-xs">
+                    <div class="bg-indigo-50/80 border border-indigo-200 rounded-2xl p-3 shadow-2xs">
+                        <div class="text-lg sm:text-2xl font-black text-indigo-950" id="todayTeachersStatTotal">0</div>
+                        <div class="text-slate-600 font-extrabold text-[11px] mt-0.5">معلمو هذا اليوم</div>
+                    </div>
+                    <div class="bg-blue-50/80 border border-blue-200 rounded-2xl p-3 shadow-2xs">
+                        <div class="text-lg sm:text-2xl font-black text-blue-900" id="todayTeachersStatGroups">0</div>
+                        <div class="text-slate-600 font-extrabold text-[11px] mt-0.5">إجمالي المجموعات المقررة</div>
+                    </div>
+                    <div class="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3 shadow-2xs">
+                        <div class="text-lg sm:text-2xl font-black text-emerald-900" id="todayTeachersStatStudents">0</div>
+                        <div class="text-slate-600 font-extrabold text-[11px] mt-0.5">إجمالي الطلاب اليوم</div>
+                    </div>
+                    <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-3 shadow-2xs">
+                        <div class="text-lg sm:text-2xl font-black text-amber-950" id="todayTeachersStatAvg">0</div>
+                        <div class="text-slate-600 font-extrabold text-[11px] mt-0.5">متوسط المجموعات / معلم</div>
+                    </div>
+                </div>
+
+                <!-- Responsive Table Wrapper -->
+                <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-2xs" tabindex="0" role="region" aria-label="جدول معلمين اليوم ومواعيد مجموعاتهم">
+                    <table class="w-full text-right text-xs min-w-[720px]">
+                        <thead class="bg-slate-50 text-slate-700 font-black border-b border-slate-200 text-[11px]">
+                            <tr>
+                                <th class="py-3 px-3 text-center w-12">#</th>
+                                <th class="py-3 px-3 min-w-[170px]">اسم المعلم</th>
+                                <th class="py-3 px-3 text-center min-w-[120px]">عدد مجموعات اليوم</th>
+                                <th class="py-3 px-3 min-w-[350px]">مواعيد وأكواد مجموعات اليوم</th>
+                                <th class="py-3 px-3 text-center min-w-[100px]">إجمالي الطلاب</th>
+                            </tr>
+                        </thead>
+                        <tbody id="todayTeachersTableBody" class="divide-y divide-slate-100">
+                            <tr>
+                                <td colspan="5" class="text-center py-8 text-slate-400 font-bold">جاري تحميل بيانات معلمين اليوم...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+
         <section class="bg-white rounded-2xl sm:rounded-3xl border-2 border-indigo-200 p-4 sm:p-6 shadow-sm space-y-4" id="sectionSupervisorSchedule">
             <!-- Collapsible Dropdown Header -->
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-100 cursor-pointer select-none group" onclick="toggleDashboardSection('supervisorScheduleContent', 'supervisorScheduleToggleBtn', 'supervisorScheduleStateBadge')">
@@ -871,95 +959,6 @@
                         <div class="text-4xl mb-2">️</div>
                         <p class="font-bold text-sm">اضغط "تحديث" لتحميل المجموعات من قاعدة البيانات</p>
                     </div>
-                </div>
-            </div>
-        </section>
-
-
-
-        <!-- 3c. جدول معلمين اليوم وأكواد ومواعيد المجموعات المقررة (خاص بالإشراف والإدارة) -->
-        <section class="bg-white rounded-2xl sm:rounded-3xl border-2 border-indigo-300 p-4 sm:p-6 shadow-sm space-y-4" id="sectionTodayTeachersSchedule">
-            <!-- Collapsible Dropdown Header -->
-            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-100 cursor-pointer select-none group" onclick="toggleDashboardSection('todayTeachersDropdownContent', 'todayTeachersToggleBtn', 'todayTeachersStateBadge')">
-                <div class="flex items-center gap-3">
-                    <button type="button" id="todayTeachersToggleBtn" aria-label="فتح أو طي جدول معلمين اليوم" aria-controls="todayTeachersDropdownContent" aria-expanded="true" class="w-9 h-9 rounded-xl bg-indigo-50 group-hover:bg-indigo-100 text-indigo-700 flex items-center justify-center transition shadow-sm shrink-0">
-                        <svg class="w-4 h-4 transform transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
-                    </button>
-                    <div>
-                        <div class="flex items-center gap-2 flex-wrap mb-1">
-                            <span class="bg-gradient-to-r from-indigo-700 to-purple-800 text-white text-[10px] sm:text-[11px] font-black px-2.5 py-0.5 rounded-full shadow-xs">
-                                كشف المعلمين اليومي
-                            </span>
-                            <h2 class="text-base sm:text-lg font-black text-slate-900 group-hover:text-indigo-950 transition">
-                                معلمو اليوم وتوزيع مواعيد وأكواد المجموعات
-                            </h2>
-                            <span id="todayTeachersDayBadge" class="text-[10px] sm:text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-md">
-                                اليوم: جاري التحديد...
-                            </span>
-                            <span class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full" id="todayTeachersStateBadge">قائمة قابلة للطي (اضغط للفتح)</span>
-                        </div>
-                        <p class="text-[11px] sm:text-xs text-slate-500">
-                            حصر شامل يوضح معلمي اليوم، عدد مجموعات كل معلم، ومواعيد وأكواد الحصص المقررة وعدد الطلاب مع روابط القاعات الذكية
-                        </p>
-                    </div>
-                </div>
-                <div class="flex items-center gap-2 w-full sm:w-auto justify-end flex-wrap" onclick="event.stopPropagation()">
-                    <input type="text" id="todayTeachersSearch" oninput="filterTodayTeachersTable()" placeholder="بحث باسم المعلم أو كود المجموعة..." class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-900 outline-none focus:border-indigo-500 w-full sm:w-56 font-bold shadow-2xs">
-                    <button type="button" onclick="exportDailyTeachersScheduleExcel()" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs px-3 py-1.5 rounded-xl transition shadow-xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap" title="تصدير جدول معلمين اليوم Excel">
-                        <svg class="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                        <span>تصدير Excel</span>
-                    </button>
-                    <button type="button" onclick="ensureOpenAndLoadTodayTeachers()" class="text-xs bg-[#1F274B] hover:bg-[#2D396E] text-white font-bold px-3.5 py-1.5 rounded-xl transition cursor-pointer">
-                        تحديث
-                    </button>
-                </div>
-            </div>
-
-            <!-- Content Container (Open by default) -->
-            <div id="todayTeachersDropdownContent" class="space-y-4 pt-1 transition-all duration-300">
-                <!-- Days Filter Bar -->
-                <div class="flex items-center gap-1.5 overflow-x-auto pb-1" id="todayTeachersDaysTabsBar">
-                    <!-- Dynamic Day Buttons -->
-                </div>
-
-                <!-- 4 KPI Stat Summary Chips -->
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 text-center text-xs">
-                    <div class="bg-indigo-50/80 border border-indigo-200 rounded-2xl p-3 shadow-2xs">
-                        <div class="text-lg sm:text-2xl font-black text-indigo-950" id="todayTeachersStatTotal">0</div>
-                        <div class="text-slate-600 font-extrabold text-[11px] mt-0.5">معلمو هذا اليوم</div>
-                    </div>
-                    <div class="bg-blue-50/80 border border-blue-200 rounded-2xl p-3 shadow-2xs">
-                        <div class="text-lg sm:text-2xl font-black text-blue-900" id="todayTeachersStatGroups">0</div>
-                        <div class="text-slate-600 font-extrabold text-[11px] mt-0.5">إجمالي المجموعات المقررة</div>
-                    </div>
-                    <div class="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3 shadow-2xs">
-                        <div class="text-lg sm:text-2xl font-black text-emerald-900" id="todayTeachersStatStudents">0</div>
-                        <div class="text-slate-600 font-extrabold text-[11px] mt-0.5">إجمالي الطلاب اليوم</div>
-                    </div>
-                    <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-3 shadow-2xs">
-                        <div class="text-lg sm:text-2xl font-black text-amber-950" id="todayTeachersStatAvg">0</div>
-                        <div class="text-slate-600 font-extrabold text-[11px] mt-0.5">متوسط المجموعات / معلم</div>
-                    </div>
-                </div>
-
-                <!-- Responsive Table Wrapper -->
-                <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-2xs" tabindex="0" role="region" aria-label="جدول معلمين اليوم ومواعيد مجموعاتهم">
-                    <table class="w-full text-right text-xs min-w-[720px]">
-                        <thead class="bg-slate-50 text-slate-700 font-black border-b border-slate-200 text-[11px]">
-                            <tr>
-                                <th class="py-3 px-3 text-center w-12">#</th>
-                                <th class="py-3 px-3 min-w-[170px]">اسم المعلم</th>
-                                <th class="py-3 px-3 text-center min-w-[120px]">عدد مجموعات اليوم</th>
-                                <th class="py-3 px-3 min-w-[350px]">مواعيد وأكواد مجموعات اليوم</th>
-                                <th class="py-3 px-3 text-center min-w-[100px]">إجمالي الطلاب</th>
-                            </tr>
-                        </thead>
-                        <tbody id="todayTeachersTableBody" class="divide-y divide-slate-100">
-                            <tr>
-                                <td colspan="5" class="text-center py-8 text-slate-400 font-bold">جاري تحميل بيانات معلمين اليوم...</td>
-                            </tr>
-                        </tbody>
-                    </table>
                 </div>
             </div>
         </section>
