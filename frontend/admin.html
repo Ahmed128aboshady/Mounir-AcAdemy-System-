@@ -9,13 +9,15 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="css/custom.css">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="js/attendance_scope.js?v=20261127"></script>
+    <script src="js/teacher_earnings.js?v=20261128_payroll"></script>
     <script src="js/popup.js"></script>
     <script src="js/meet_manager.js?v=20261012_v4"></script>
     <script src="js/student_genders.js?v=20260922_age1"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/supabase_client.js?v=20260918_v3"></script>
-    <script src="js/api_mock.js?v=20261023_open_v2"></script>
-<script src="js/student_ledger.js?v=20261020_v4"></script>
+    <script src="js/supabase_client.js?v=20261128_scoped"></script>
+    <script src="js/api_mock.js?v=20261127_access"></script>
+<script src="js/student_ledger.js?v=20261129_estimate"></script>
     <script src="js/teacher_notifications.js?v=20261003_v2"></script>
     <style>
         /* View-Only Supervisor Mode */
@@ -164,6 +166,7 @@
     </script>
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <link rel="stylesheet" href="css/monir-ui.css?v=20261119">
+    <link rel="stylesheet" href="css/supervisor-attendance.css?v=20261128">
 </head>
 <body data-monir-page="admin" class="bg-slate-100 text-slate-800 pb-20 overflow-x-hidden min-h-screen">
 
@@ -209,7 +212,7 @@
                 <button type="button" onclick="ensureOpenAndLoadGeneralLecturesAdmin()" class="bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-black px-3 py-1 rounded-lg transition shadow-xs whitespace-nowrap flex items-center gap-1 cursor-pointer flex-shrink-0" title="لوحة شرف الأوائل ورصد المحاضرات العامة">
                     <span>المحاضرات والأوائل</span>
                 </button>
-                <button type="button" onclick="ensureOpenAndLoadPayroll()" class="bg-amber-700 hover:bg-amber-600 text-white text-[11px] font-black px-3 py-1 rounded-lg transition shadow-xs whitespace-nowrap flex items-center gap-1 cursor-pointer flex-shrink-0" title="مستحقات ورواتب المعلمين (حسابات الإشراف)">
+                <button type="button" onclick="ensureOpenAndLoadPayroll()" class="bg-amber-700 hover:bg-amber-600 text-white text-[11px] font-black px-3 py-1 rounded-lg transition shadow-xs whitespace-nowrap flex items-center gap-1 cursor-pointer flex-shrink-0" title="مستحقات المعلمين">
                     <span>رواتب المعلمين</span>
                 </button>
                 <button type="button" onclick="exportAllStudentBalancesExcel()" class="bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-black px-3 py-1 rounded-lg transition shadow-xs whitespace-nowrap flex items-center gap-1.5 cursor-pointer flex-shrink-0" title="تصدير كشف شامل بأرصدة جميع الطلاب Excel">
@@ -507,16 +510,16 @@
         <section class="bg-white rounded-2xl sm:rounded-3xl border-2 border-amber-300 p-4 sm:p-6 shadow-sm space-y-4" id="sectionSupervisorPayroll">
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-100 cursor-pointer select-none group" onclick="toggleDashboardSection('supervisorPayrollContent', 'supervisorPayrollToggleBtn', 'supervisorPayrollStateBadge')">
                 <div class="flex items-center gap-3">
-                    <button type="button" id="supervisorPayrollToggleBtn" class="w-9 h-9 rounded-xl bg-amber-50 group-hover:bg-amber-100 text-amber-700 flex items-center justify-center transition shadow-sm shrink-0">
+                    <button type="button" id="supervisorPayrollToggleBtn" aria-label="فتح أو طي المستحقات" aria-controls="supervisorPayrollContent" aria-expanded="true" class="w-9 h-9 rounded-xl bg-amber-50 group-hover:bg-amber-100 text-amber-700 flex items-center justify-center transition shadow-sm shrink-0">
                         <svg class="w-4 h-4 transform transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
                     </button>
                     <div>
                         <div class="flex items-center flex-wrap gap-2 mb-1">
-                            <h2 class="text-base sm:text-lg font-black text-slate-900 group-hover:text-amber-900 transition">مستحقات ورواتب المعلمين (حسابات الإشراف)</h2>
+                            <h2 class="text-base sm:text-lg font-black text-slate-900 group-hover:text-amber-900 transition">مستحقات المعلمين</h2>
                             <span class="text-[10px] font-black text-amber-900 bg-amber-100 border border-amber-300 px-2.5 py-0.5 rounded-full">خاص بالإشراف فقط</span>
                             <span class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full" id="supervisorPayrollStateBadge">قائمة قابلة للطي (اضغط للفتح)</span>
                         </div>
-                        <p class="text-[11px] sm:text-xs text-slate-500">احتساب مالي آلي للحصص المنجزة حسب مدة كل حصة: 15د=25ج | 20د=33ج | 30د=50ج | 60د=100ج</p>
+                        <p class="text-[11px] sm:text-xs text-slate-500">مراجعة الحصص المحتسبة والدفعات والرصيد المتبقي.</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-2 w-full sm:w-auto justify-end flex-wrap" onclick="event.stopPropagation()">
@@ -534,7 +537,7 @@
                 <!-- Rates Legend Banner -->
                 <div class="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-3 sm:p-4 text-xs">
                     <div class="font-black text-amber-950 mb-1.5 text-xs sm:text-sm">تعرفة الحصص المعتمدة للإشراف:</div>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+                    <div class="grid supervisor-rates gap-2 text-center">
                         <div class="bg-white/90 border border-amber-200/80 rounded-xl p-2 shadow-2xs">
                             <span class="block text-slate-500 text-[11px] font-bold">حصة 15 دقيقة</span>
                             <strong class="text-sm font-black text-slate-900">25 ج.م</strong>
@@ -546,6 +549,10 @@
                         <div class="bg-white/90 border border-amber-200/80 rounded-xl p-2 shadow-2xs">
                             <span class="block text-slate-500 text-[11px] font-bold">حصة 30 دقيقة</span>
                             <strong class="text-sm font-black text-slate-900">50 ج.م</strong>
+                        </div>
+                        <div class="bg-white/90 border border-amber-200/80 rounded-xl p-2 shadow-2xs">
+                            <span class="block text-slate-500 text-[11px] font-bold">حصة 45 دقيقة</span>
+                            <strong class="text-sm font-black text-slate-900">0 ج.م</strong>
                         </div>
                         <div class="bg-white/90 border border-amber-200/80 rounded-xl p-2 shadow-2xs">
                             <span class="block text-slate-500 text-[11px] font-bold">حصة 60 دقيقة</span>
@@ -576,28 +583,28 @@
 
                 <!-- Quick Search -->
                 <div>
-                    <input type="text" id="payrollSearchInput" oninput="filterPayrollTable()" placeholder="بحث سريع باسم المعلم أو رقم الهاتف..." class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none focus:ring-2 focus:ring-amber-500">
+                    <input type="text" id="payrollSearchInput" aria-label="البحث في مستحقات المعلمين" oninput="filterPayrollTable()" placeholder="بحث سريع باسم المعلم أو رقم الهاتف..." class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none focus:ring-2 focus:ring-amber-500">
                 </div>
 
                 <!-- Payroll Table -->
-                <div class="overflow-x-auto rounded-xl border border-slate-200" tabindex="0" role="region" aria-label="جدول البيانات، يمكن تمريره أفقياً">
-                    <table class="w-full text-right text-xs min-w-[880px]">
-                        <thead>
-                            <tr class="bg-slate-50 text-slate-700 font-black border-b border-slate-200 text-[11px]">
-                                <th class="p-3">#</th>
-                                <th class="p-3">المعلم</th>
-                                <th class="p-3 text-center">15 د (25ج)</th>
-                                <th class="p-3 text-center">20 د (33ج)</th>
-                                <th class="p-3 text-center">30 د (50ج)</th>
-                                <th class="p-3 text-center">60 د (100ج)</th>
-                                <th class="p-3 text-center">إجمالي الحصص</th>
-                                <th class="p-3 text-center">إجمالي المستحق</th>
-                                <th class="p-3 text-center">المسدد</th>
-                                <th class="p-3 text-center">المتبقي</th>
-                                <th class="p-3 text-center">الإجراء</th>
+                <div class="supervisor-data-region overflow-x-auto rounded-xl border border-slate-200" tabindex="0" role="region" aria-label="كشف مستحقات المعلمين">
+                    <table role="table" class="w-full text-right text-xs min-w-[880px]">
+                        <thead role="rowgroup">
+                            <tr role="row" class="bg-slate-50 text-slate-700 font-black border-b border-slate-200 text-[11px]">
+                                <th scope="col" role="columnheader" class="p-3">#</th>
+                                <th scope="col" role="columnheader" class="p-3">المعلم</th>
+                                <th scope="col" role="columnheader" class="p-3 text-center">15 د (25ج)</th>
+                                <th scope="col" role="columnheader" class="p-3 text-center">20 د (33ج)</th>
+                                <th scope="col" role="columnheader" class="p-3 text-center">30 د (50ج)</th>
+                                <th scope="col" role="columnheader" class="p-3 text-center">60 د (100ج)</th>
+                                <th scope="col" role="columnheader" class="p-3 text-center">إجمالي الحصص</th>
+                                <th scope="col" role="columnheader" class="p-3 text-center">إجمالي المستحق</th>
+                                <th scope="col" role="columnheader" class="p-3 text-center">المسدد</th>
+                                <th scope="col" role="columnheader" class="p-3 text-center">المتبقي</th>
+                                <th scope="col" role="columnheader" class="p-3 text-center">الإجراء</th>
                             </tr>
                         </thead>
-                        <tbody id="payrollTableBody" class="divide-y divide-slate-100">
+                        <tbody role="rowgroup" id="payrollTableBody" class="divide-y divide-slate-100">
                             <!-- Injected via JS -->
                         </tbody>
                     </table>
@@ -609,16 +616,13 @@
         <section class="bg-white rounded-2xl sm:rounded-3xl border-2 border-emerald-300 p-4 sm:p-6 shadow-sm space-y-4" id="sectionDailyAttendanceMatching">
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-100 cursor-pointer select-none group" onclick="toggleDashboardSection('dailyMatchingContent', 'dailyMatchingToggleBtn', 'dailyMatchingStateBadge')">
                 <div class="flex items-center gap-3">
-                    <button type="button" id="dailyMatchingToggleBtn" class="w-9 h-9 rounded-xl bg-emerald-50 group-hover:bg-emerald-100 text-emerald-700 flex items-center justify-center transition shadow-sm shrink-0">
+                    <button type="button" id="dailyMatchingToggleBtn" aria-label="فتح أو طي الحضور اليومي" aria-controls="dailyMatchingContent" aria-expanded="true" class="w-9 h-9 rounded-xl bg-emerald-50 group-hover:bg-emerald-100 text-emerald-700 flex items-center justify-center transition shadow-sm shrink-0">
                         <svg class="w-4 h-4 transform transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
                     </button>
                     <div>
                         <div class="flex items-center flex-wrap gap-2 mb-1">
-                            <span class="bg-gradient-to-r from-emerald-700 to-teal-800 text-white text-[10px] sm:text-[11px] font-black px-2.5 py-0.5 rounded-full shadow-xs">
-                                مطابقة الحضور اليومي الفعلي
-                            </span>
                             <h2 class="text-base sm:text-lg font-black text-slate-900 group-hover:text-emerald-900 transition">
-                                استخراج ومطابقة كشوف الحضور اليومية (Excel)
+                                الحضور اليومي
                             </h2>
                             <span class="text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md" id="dailyMatchingDateBadge">
                                 اليوم: جاري التحميل...
@@ -629,9 +633,6 @@
                             </span>
                             <span class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full" id="dailyMatchingStateBadge">قائمة قابلة للطي (اضغط للفتح)</span>
                         </div>
-                        <p class="text-[11px] sm:text-xs text-slate-500">
-                            تقرير يومي تلقائي لمطابقة حضور المنصة بالحضور الفعلي حتى نهاية الشهر، مع تصدير فوري لملف Excel كامل بنقرة واحدة
-                        </p>
                     </div>
                 </div>
                 <div class="flex items-center gap-2 w-full sm:w-auto justify-end flex-wrap" onclick="event.stopPropagation()">
@@ -655,11 +656,11 @@
                 <div class="flex items-center gap-2 border-b border-slate-200 pb-2 flex-wrap">
                     <button type="button" id="tabBtnDailyMatching" onclick="switchDailyAttendanceTab('matching')" class="px-3.5 sm:px-4 py-2 rounded-xl text-xs font-black transition cursor-pointer flex items-center gap-1.5 bg-emerald-600 text-white shadow-xs">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-                        <span>كشف الحضور اليومي والمطابقة</span>
+                        <span>كشف الحضور</span>
                     </button>
                     <button type="button" id="tabBtnFrequentAbsence" onclick="switchDailyAttendanceTab('frequent')" class="px-3.5 sm:px-4 py-2 rounded-xl text-xs font-black transition cursor-pointer flex items-center gap-1.5 bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-700">
                         <span></span>
-                        <span>رادار الغيابات المتكررة (إنذار المتابعة)</span>
+                        <span>الغياب المتكرر</span>
                         <span id="tabFrequentAbsenceBadge" class="bg-red-600 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full">0</span>
                     </button>
                 </div>
@@ -673,7 +674,7 @@
                             <div class="lg:col-span-2">
                                 <label class="block font-bold text-slate-700 mb-1 text-[11px]">اختر اليوم أو تاريخ الكشف:</label>
                                 <div class="flex items-center gap-1.5 flex-wrap">
-                                    <input type="date" id="dailyMatchingDatePicker" onchange="loadDailyAttendanceMatchingData()" class="bg-white border border-slate-300 rounded-xl px-2.5 py-1 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500 w-36">
+                                    <input type="date" id="dailyMatchingDatePicker" aria-label="تاريخ الحضور" onchange="loadDailyAttendanceMatchingData()" class="bg-white border border-slate-300 rounded-xl px-2.5 py-1 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500 w-36">
                                     <div class="flex items-center gap-1 flex-wrap" id="dailyMatchingDayPills">
                                         <button type="button" onclick="setDailyMatchingDay('today')" data-day="today" class="day-pill bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold px-2 py-1 rounded-lg text-[10px] cursor-pointer">اليوم</button>
                                         <button type="button" onclick="setDailyMatchingDay('yesterday')" data-day="yesterday" class="day-pill bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold px-2 py-1 rounded-lg text-[10px] cursor-pointer">أمس</button>
@@ -691,7 +692,7 @@
                             <!-- Teacher Filter -->
                             <div>
                                 <label class="block font-bold text-slate-700 mb-1 text-[11px]">تصفية بالمعلم:</label>
-                                <select id="dailyMatchingTeacherFilter" onchange="renderDailyAttendanceMatchingTable()" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500">
+                                <select id="dailyMatchingTeacherFilter" aria-label="المعلم" onchange="renderDailyAttendanceMatchingTable()" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500">
                                     <option value="">جميع المعلمين (الكل)</option>
                                 </select>
                             </div>
@@ -699,8 +700,8 @@
                             <!-- Status Filter -->
                             <div>
                                 <label class="block font-bold text-slate-700 mb-1 text-[11px]">حالة الحضور:</label>
-                                <select id="dailyMatchingStatusFilter" onchange="renderDailyAttendanceMatchingTable()" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500">
-                                    <option value="">الكل (حاضر + غائب + بعذر + مؤجلة + لم يُرصد)</option>
+                                <select id="dailyMatchingStatusFilter" aria-label="حالة الحضور" onchange="renderDailyAttendanceMatchingTable()" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500">
+                                    <option value="">جميع الحالات</option>
                                     <option value="entered_unrecorded">تنبيهات: دخل القاعة ولم يرصده المعلم بعد</option>
                                     <option value="entered_all">الطلاب الذين دخلوا القاعة اليوم (الكل)</option>
                                     <option value="present">حاضر فقط</option>
@@ -715,17 +716,17 @@
                         <!-- Quick Search Row -->
                         <div class="flex flex-col sm:flex-row items-center gap-2">
                             <div class="flex-1 w-full">
-                                <input type="text" id="dailyMatchingSearchInput" oninput="renderDailyAttendanceMatchingTable()" placeholder=" بحث سريع باسم الطالب، الكود (ST..)، رقم الهاتف، المعلم، أو المجموعة..." class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500 font-bold">
+                                <input type="text" id="dailyMatchingSearchInput" aria-label="البحث في الحضور" oninput="renderDailyAttendanceMatchingTable()" placeholder="اسم الطالب، الكود أو المجموعة" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500 font-bold">
                             </div>
                             <button type="button" onclick="openCompensationModal()" class="w-full sm:w-auto bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white font-black px-3.5 py-1.5 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition cursor-pointer flex-shrink-0">
                                 <span class="text-sm font-black">+</span>
-                                <span>تسجيل جلسة تعويضية</span>
+                                <span>تسجيل حصة تعويضية</span>
                             </button>
                         </div>
                     </div>
 
                     <!-- KPI Summary Chips (مع رادار الدخول الفعلي وتنبيهات المعلمين) -->
-                    <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-center text-xs">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2 text-center text-xs">
                         <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-2 sm:p-2.5">
                             <div class="text-sm sm:text-lg font-black text-emerald-900" id="dailyMatchingStatPresent">0</div>
                             <div class="text-slate-500 font-bold text-[10px]">الحاضرون بالمنصة</div>
@@ -753,24 +754,24 @@
                     </div>
 
                     <!-- Matching Table Area -->
-                    <div class="overflow-x-auto rounded-2xl border border-slate-200" tabindex="0" role="region" aria-label="جدول البيانات، يمكن تمريره أفقياً">
-                        <table class="w-full text-right text-xs">
-                            <thead class="bg-slate-50 text-slate-700 font-black border-b border-slate-200 text-[10px]">
-                                <tr>
-                                    <th class="p-2.5 text-center">#</th>
-                                    <th class="p-2.5 whitespace-nowrap">كود الطالب</th>
-                                    <th class="p-2.5 whitespace-nowrap">اسم الطالب</th>
-                                    <th class="p-2.5 whitespace-nowrap">رقم ولي الأمر</th>
-                                    <th class="p-2.5 whitespace-nowrap">المعلم</th>
-                                    <th class="p-2.5 whitespace-nowrap">المجموعة والموعد</th>
-                                    <th class="p-2.5 whitespace-nowrap text-center">حالة المنصة</th>
-                                    <th class="p-2.5 whitespace-nowrap">وقت التسجيل</th>
-                                    <th class="p-2.5">الورد القرآني والتقييم</th>
-                                    <th class="p-2.5 whitespace-nowrap text-center">المطابقة الفعلية للإشراف</th>
-                                    <th class="p-2.5 text-center whitespace-nowrap">إجراءات</th>
+                    <div class="supervisor-data-region overflow-x-auto rounded-2xl border border-slate-200" tabindex="0" role="region" aria-label="كشف الحضور اليومي">
+                        <table role="table" class="w-full text-right text-xs">
+                            <thead role="rowgroup" class="bg-slate-50 text-slate-700 font-black border-b border-slate-200 text-[10px]">
+                                <tr role="row">
+                                    <th scope="col" role="columnheader" class="p-2.5 text-center">#</th>
+                                    <th scope="col" role="columnheader" class="p-2.5 whitespace-nowrap">كود الطالب</th>
+                                    <th scope="col" role="columnheader" class="p-2.5 whitespace-nowrap">اسم الطالب</th>
+                                    <th scope="col" role="columnheader" class="p-2.5 whitespace-nowrap">رقم ولي الأمر</th>
+                                    <th scope="col" role="columnheader" class="p-2.5 whitespace-nowrap">المعلم</th>
+                                    <th scope="col" role="columnheader" class="p-2.5 whitespace-nowrap">المجموعة والموعد</th>
+                                    <th scope="col" role="columnheader" class="p-2.5 whitespace-nowrap text-center">حالة المنصة</th>
+                                    <th scope="col" role="columnheader" class="p-2.5 whitespace-nowrap">وقت التسجيل</th>
+                                    <th scope="col" role="columnheader" class="p-2.5">الورد القرآني والتقييم</th>
+                                    <th scope="col" role="columnheader" class="p-2.5 whitespace-nowrap text-center">المطابقة الفعلية للإشراف</th>
+                                    <th scope="col" role="columnheader" class="p-2.5 text-center whitespace-nowrap">إجراءات</th>
                                 </tr>
                             </thead>
-                            <tbody id="dailyMatchingTableBody" class="divide-y divide-slate-100">
+                            <tbody role="rowgroup" id="dailyMatchingTableBody" class="divide-y divide-slate-100">
                                 <tr>
                                     <td colspan="12" class="text-center py-8 text-slate-400 font-bold">
                                         جاري تحميل بيانات المطابقة...
@@ -780,23 +781,10 @@
                         </table>
                     </div>
 
-                    <!-- Action Footer -->
-                    <div class="flex flex-col sm:flex-row items-center justify-between gap-2.5 pt-2 text-xs">
-                        <span class="text-[11px] text-slate-500">
-                            ملاحظة للإشراف: يمكنك الضغط على "تصدير Excel (.xls)" لتنزيل الملف مباشرة بتنسيق Microsoft Excel بالألوان والبيانات الكاملة، أو تصدير CSV.
-                        </span>
-                        <div class="flex items-center gap-2">
-                            <button type="button" onclick="printDailyAttendanceMatchingReport()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-3.5 py-1.5 rounded-xl text-xs transition cursor-pointer">
-                                طباعة الكشف
-                            </button>
-                            <button type="button" onclick="exportDailyAttendanceMatchingExcel('xls')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-black px-4 py-1.5 rounded-xl text-xs transition shadow-xs cursor-pointer flex items-center gap-1">
-                                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                                <span>تصدير Excel (.xls)</span>
-                            </button>
-                            <button type="button" onclick="exportDailyAttendanceMatchingExcel('csv')" class="bg-slate-700 hover:bg-slate-800 text-white font-bold px-3 py-1.5 rounded-xl text-xs transition shadow-xs cursor-pointer">
-                                تصدير CSV
-                            </button>
-                        </div>
+                    <div class="flex justify-end">
+                        <button type="button" onclick="printDailyAttendanceMatchingReport()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-3.5 py-1.5 rounded-xl text-xs transition cursor-pointer">
+                            طباعة الكشف
+                        </button>
                     </div>
                 </div>
 
@@ -3284,6 +3272,7 @@
 
         function renderCoursesAnalytics(courses) {
             const container = document.getElementById('coursesAnalyticsGrid');
+            if (!container) return;
             container.innerHTML = '';
 
             const filtered = (activeFilterCapacity === 'incomplete') 
@@ -3346,9 +3335,11 @@
 
         function filterCourseAnalytics(type) {
             activeFilterCapacity = type;
-            document.getElementById('btnCapacityAll').className = (type === 'all') ? 'bg-slate-900 text-white font-bold text-xs px-3 py-1.5 rounded-lg' : 'bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold text-xs px-3 py-1.5 rounded-lg';
-            document.getElementById('btnCapacityIncomplete').className = (type === 'incomplete') ? 'bg-slate-900 text-white font-bold text-xs px-3 py-1.5 rounded-lg' : 'bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold text-xs px-3 py-1.5 rounded-lg';
-            renderCoursesAnalytics(allCoursesAnalytics);
+            const bAll = document.getElementById('btnCapacityAll');
+            if (bAll) bAll.className = (type === 'all') ? 'bg-slate-900 text-white font-bold text-xs px-3 py-1.5 rounded-lg' : 'bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold text-xs px-3 py-1.5 rounded-lg';
+            const bInc = document.getElementById('btnCapacityIncomplete');
+            if (bInc) bInc.className = (type === 'incomplete') ? 'bg-slate-900 text-white font-bold text-xs px-3 py-1.5 rounded-lg' : 'bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold text-xs px-3 py-1.5 rounded-lg';
+            if (typeof allCoursesAnalytics !== 'undefined') renderCoursesAnalytics(allCoursesAnalytics);
         }
 
         function openEditLimitsModal(courseName, minAge, maxAge, maxCap, duration) {
@@ -3643,17 +3634,18 @@
             try {
                 let payrollData = null;
 
-                // 1. Try Python live server API first if running on this host
-                try {
-                    const res = await fetch('/api/admin/teachers/payroll');
-                    if (res.ok) {
-                        const json = await res.json();
-                        if (json && json.teachers_payroll) {
-                            payrollData = json;
+                // The legacy API uses a flat session rate. Cloud attendance has the duration for each record.
+                if (!window.MonirDB?.isConfigured()) {
+                    try {
+                        const request = window.fetchStudentPortalApi || window.fetch.bind(window);
+                        const res = await request('/api/admin/teachers/payroll');
+                        if (res.ok) {
+                            const json = await res.json();
+                            if (json && json.teachers_payroll) payrollData = json;
                         }
+                    } catch (e) {
+                        // Continue with the cloud data source if the legacy server is unavailable.
                     }
-                } catch(e) {
-                    // Python server not running locally, proceed to direct cloud fetch
                 }
 
                 // 2. Direct client-side calculation from Supabase Cloud
@@ -3662,7 +3654,11 @@
                         ? window.MONIR_SUPABASE_CONFIG
                         : { url: 'https://chwhrxquvaiskdsthips.supabase.co', anonKey: 'sb_publishable_EEpE3k9qqqWSpACYFD0wLw_77C-fYYP' };
                     
-                    const headers = { 'apikey': cfg.anonKey, 'Authorization': 'Bearer ' + cfg.anonKey };
+                    const scopedAttendance = cfg.scopedAttendanceAuth === true;
+                    const session = scopedAttendance ? await MonirDB.getClient().auth.getSession() : null;
+                    const token = scopedAttendance ? session?.data?.session?.access_token : cfg.anonKey;
+                    if (!token) throw new Error('سجّل الدخول بحساب الإشراف لعرض المستحقات.');
+                    const headers = { 'apikey': cfg.anonKey, 'Authorization': 'Bearer ' + token };
 
                     async function fetchSupabaseDirect(table, select, extra = '') {
                         let rows = [];
@@ -3684,45 +3680,31 @@
 
                     const [teachers, enrollments, attendance, payouts] = await Promise.all([
                         fetchSupabaseDirect('teachers', 'id,name,phone'),
-                        fetchSupabaseDirect('enrollments', 'student_id,teacher_id,session_duration'),
-                        fetchSupabaseDirect('attendance', 'student_id,duration_minutes', 'status=eq.present'),
-                        fetchSupabaseDirect('teacher_payouts', 'teacher_id,amount').catch(() => [])
+                        fetchSupabaseDirect('enrollments', 'student_id,teacher_id,course_name', 'order=id'),
+                        fetchSupabaseDirect('attendance', 'student_id,course_name,joined_at,duration_minutes,status', 'status=in.(present,attended,late)&order=id'),
+                        fetchSupabaseDirect('teacher_payouts', 'teacher_id,amount', 'order=id')
+                            .catch(error => { if (scopedAttendance) throw error; return []; })
                     ]);
 
-                    const RATES = { 15: 25.0, 20: 33.0, 30: 50.0, 60: 100.0, 45: 75.0 };
-                    
-                    // Map student to teacher and standard duration
-                    const stToTeacher = {};
-                    const stDuration = {};
-                    for (const e of enrollments) {
-                        if (e.student_id && e.teacher_id) {
-                            stToTeacher[e.student_id] = e.teacher_id;
-                        }
-                        const durStr = String(e.session_duration || '');
-                        let d = 20;
-                        for (const cand of [60, 45, 30, 20, 15]) {
-                            if (durStr.includes(String(cand))) {
-                                d = cand;
-                                break;
-                            }
-                        }
-                        stDuration[e.student_id] = d;
+                    const enrollmentsByTeacher = new Map();
+                    const scopes = new Set();
+                    const ambiguousScopes = new Set();
+                    for (const enrollment of enrollments) {
+                        const scope = MonirAttendance.key(enrollment.student_id, enrollment.course_name);
+                        if (scopes.has(scope)) ambiguousScopes.add(scope);
+                        scopes.add(scope);
+                        if (!enrollment.teacher_id) continue;
+                        const assigned = enrollmentsByTeacher.get(enrollment.teacher_id) || [];
+                        assigned.push(enrollment);
+                        enrollmentsByTeacher.set(enrollment.teacher_id, assigned);
                     }
 
-                    // Count attendance sessions per teacher
-                    const teacherAtt = {};
-                    for (const a of attendance) {
-                        const sid = a.student_id;
-                        const tid = stToTeacher[sid];
-                        if (!tid) continue;
-                        let dur = parseInt(a.duration_minutes) || stDuration[sid] || 20;
-                        if (!RATES[dur]) dur = 20;
-                        if (!teacherAtt[tid]) {
-                            teacherAtt[tid] = { 15: 0, 20: 0, 30: 0, 60: 0, 45: 0, total: 0, earned: 0.0 };
-                        }
-                        teacherAtt[tid][dur] = (teacherAtt[tid][dur] || 0) + 1;
-                        teacherAtt[tid].total++;
-                        teacherAtt[tid].earned += RATES[dur] || 33.0;
+                    const recordsByScope = new Map();
+                    for (const record of attendance) {
+                        const scope = MonirAttendance.key(record.student_id, record.course_name);
+                        const records = recordsByScope.get(scope) || [];
+                        records.push(record);
+                        recordsByScope.set(scope, records);
                     }
 
                     // Map payouts per teacher
@@ -3739,12 +3721,15 @@
 
                     for (const t of teachers) {
                         const tid = t.id;
-                        const stat = teacherAtt[tid] || { 15: 0, 20: 0, 30: 0, 60: 0, 45: 0, total: 0, earned: 0.0 };
+                        const assigned = enrollmentsByTeacher.get(tid) || [];
+                        const assignedScopes = new Set(assigned.map(row => MonirAttendance.key(row.student_id, row.course_name)));
+                        const records = [...assignedScopes].flatMap(scope => recordsByScope.get(scope) || []);
+                        const stat = MonirTeacherEarnings.summarize(assigned, records, { ambiguousScopes, includeDuration: true });
                         const paid = teacherPayouts[tid] || 0.0;
-                        const earned = stat.earned;
+                        const earned = stat.total;
                         const bal = earned - paid;
 
-                        totSessions += stat.total;
+                        totSessions += stat.counted;
                         totEarned += earned;
                         totPaid += paid;
                         totBal += bal;
@@ -3753,11 +3738,13 @@
                             teacher_id: tid,
                             name: t.name,
                             phone: t.phone,
-                            sessions_15: stat[15] || 0,
-                            sessions_20: stat[20] || 0,
-                            sessions_30: stat[30] || 0,
-                            sessions_60: stat[60] || 0,
-                            completed_sessions: stat.total,
+                            sessions_15: stat.byDuration[15] || 0,
+                            sessions_20: stat.byDuration[20] || 0,
+                            sessions_30: stat.byDuration[30] || 0,
+                            sessions_45: stat.byDuration[45] || 0,
+                            sessions_60: stat.byDuration[60] || 0,
+                            completed_sessions: stat.counted,
+                            needs_review: stat.needsReview,
                             total_earned: earned,
                             total_paid: paid,
                             balance_due: bal
@@ -3831,6 +3818,8 @@
                 const earned = t.total_earned || 0;
                 const paid = t.total_paid || 0;
                 const bal = t.balance_due || 0;
+                const zeroRateSessions = Number(t.sessions_45) || 0;
+                const needsReview = Number(t.needs_review) || 0;
 
                 const balBadgeClass = bal > 0 
                     ? 'bg-amber-100 text-amber-900 border border-amber-300 font-black' 
@@ -3839,25 +3828,29 @@
                 const safeName = (t.name || '').replace(/'/g, "\\'");
 
                 return `
-                    <tr class="hover:bg-slate-50 transition border-b border-slate-100">
-                        <td class="p-3 text-slate-400 font-mono font-bold text-center">${idx + 1}</td>
-                        <td class="p-3">
+                    <tr role="row" class="hover:bg-slate-50 transition border-b border-slate-100">
+                        <td role="cell" data-row-number class="p-3 text-slate-400 font-mono font-bold text-center">${idx + 1}</td>
+                        <td role="cell" data-label="المعلم" data-wide class="p-3">
                             <strong class="text-slate-900 block font-bold text-xs sm:text-sm">${t.name}</strong>
                             <span class="text-slate-400 font-mono text-[11px]">${t.phone || '—'}</span>
                         </td>
-                        <td class="p-3 text-center font-mono font-bold ${s15 > 0 ? 'text-slate-900 bg-slate-50/50' : 'text-slate-300'}">${s15}</td>
-                        <td class="p-3 text-center font-mono font-bold ${s20 > 0 ? 'text-slate-900 bg-slate-50/50' : 'text-slate-300'}">${s20}</td>
-                        <td class="p-3 text-center font-mono font-bold ${s30 > 0 ? 'text-slate-900 bg-slate-50/50' : 'text-slate-300'}">${s30}</td>
-                        <td class="p-3 text-center font-mono font-bold ${s60 > 0 ? 'text-slate-900 bg-slate-50/50' : 'text-slate-300'}">${s60}</td>
-                        <td class="p-3 text-center font-mono font-black text-blue-900 text-xs sm:text-sm">${totalSessions}</td>
-                        <td class="p-3 text-center font-mono font-bold text-slate-900">${earned.toLocaleString()} ج.م</td>
-                        <td class="p-3 text-center font-mono text-slate-600">${paid.toLocaleString()} ج.م</td>
-                        <td class="p-3 text-center">
+                        <td role="cell" data-label="١٥ دقيقة" class="p-3 text-center font-mono font-bold ${s15 > 0 ? 'text-slate-900 bg-slate-50/50' : 'text-slate-300'}">${s15}</td>
+                        <td role="cell" data-label="٢٠ دقيقة" class="p-3 text-center font-mono font-bold ${s20 > 0 ? 'text-slate-900 bg-slate-50/50' : 'text-slate-300'}">${s20}</td>
+                        <td role="cell" data-label="٣٠ دقيقة" class="p-3 text-center font-mono font-bold ${s30 > 0 ? 'text-slate-900 bg-slate-50/50' : 'text-slate-300'}">${s30}</td>
+                        <td role="cell" data-label="٦٠ دقيقة" class="p-3 text-center font-mono font-bold ${s60 > 0 ? 'text-slate-900 bg-slate-50/50' : 'text-slate-300'}">${s60}</td>
+                        <td role="cell" data-label="إجمالي الحصص" class="p-3 text-center font-mono font-black text-blue-900 text-xs sm:text-sm">
+                            ${totalSessions}
+                            ${zeroRateSessions ? `<small class="block text-slate-600">٤٥ دقيقة: ${zeroRateSessions} بسعر صفر</small>` : ''}
+                            ${needsReview ? `<small class="block text-amber-800">${needsReview} للمراجعة</small>` : ''}
+                        </td>
+                        <td role="cell" data-label="المستحق" class="p-3 text-center font-mono font-bold text-slate-900">${earned.toLocaleString()} ج.م</td>
+                        <td role="cell" data-label="المسدد" class="p-3 text-center font-mono text-slate-600">${paid.toLocaleString()} ج.م</td>
+                        <td role="cell" data-label="المتبقي" class="p-3 text-center">
                             <span class="px-2.5 py-0.5 rounded-full text-xs font-mono inline-block ${balBadgeClass}">
                                 ${bal.toLocaleString()} ج.م
                             </span>
                         </td>
-                        <td class="p-3 text-center">
+                        <td role="cell" data-wide class="p-3 text-center">
                             <button type="button" onclick="openSettleModal(${t.teacher_id}, '${safeName}', ${bal}, ${totalSessions})" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-black px-2.5 py-1 rounded-lg text-[11px] transition cursor-pointer shadow-2xs">
                                 تسوية دفعة
                             </button>
@@ -4029,7 +4022,7 @@
                 <body dir="rtl">
                     <table>
                         <tr>
-                            <td colspan="12" class="title-row" style="padding:14px;">أكاديمية منير — كشف مستحقات ورواتب المعلمين (حسابات الإشراف)</td>
+                            <td colspan="12" class="title-row" style="padding:14px;">أكاديمية منير — كشف مستحقات المعلمين</td>
                         </tr>
                         <tr>
                             <td colspan="12" class="subtitle-row" style="padding:8px;">تعرفة الحصص المعتمدة: 15 دقيقة = 25 ج.م | 20 دقيقة = 33 ج.م | 30 دقيقة = 50 ج.م | 60 دقيقة = 100 ج.م — تاريخ الاستخراج: ${todayStr}</td>
@@ -4119,6 +4112,7 @@
             const isHidden = content.classList.contains('hidden');
             const btn = btnId ? document.getElementById(btnId) : null;
             const badge = badgeId ? document.getElementById(badgeId) : null;
+            if (btn?.hasAttribute('aria-expanded')) btn.setAttribute('aria-expanded', String(isHidden));
             
             if (isHidden) {
                 content.classList.remove('hidden');
@@ -4160,8 +4154,9 @@
                 sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }
             const picker = document.getElementById('dailyMatchingDatePicker');
-            const now = new Date();
-            if (picker && (!picker.value || (now.getDay() === 2 && picker.value === getFormatDateLocal(now)))) {
+            const today = MonirAttendance.date();
+            const weekday = new Date(today + 'T00:00:00Z').getUTCDay();
+            if (picker && (!picker.value || (weekday === 2 && picker.value === today))) {
                 setDailyMatchingDay('mon');
                 return;
             }
@@ -4169,30 +4164,24 @@
         }
 
         function getFormatDateLocal(d) {
-            const yyyy = d.getFullYear();
-            const mm = String(d.getMonth() + 1).padStart(2, '0');
-            const dd = String(d.getDate()).padStart(2, '0');
-            return `${yyyy}-${mm}-${dd}`;
+            return MonirAttendance.date(d);
         }
 
         function setDailyMatchingDay(dayKey) {
-            const now = new Date();
-            let targetDate = new Date();
+            const targetDate = new Date(MonirAttendance.date() + 'T00:00:00Z');
             const DAY_MAP = { 'sun': 0, 'mon': 1, 'tue': 2, 'wed': 3, 'thu': 4, 'fri': 5, 'sat': 6 };
 
-            if (dayKey === 'today') {
-                targetDate = now;
-            } else if (dayKey === 'yesterday') {
-                targetDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+            if (dayKey === 'yesterday') {
+                targetDate.setUTCDate(targetDate.getUTCDate() - 1);
             } else if (DAY_MAP[dayKey] !== undefined) {
                 const targetIdx = DAY_MAP[dayKey];
-                const curIdx = now.getDay();
+                const curIdx = targetDate.getUTCDay();
                 let diff = curIdx - targetIdx;
                 if (diff < 0) diff += 7;
-                targetDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - diff);
+                targetDate.setUTCDate(targetDate.getUTCDate() - diff);
             }
 
-            const dateStr = getFormatDateLocal(targetDate);
+            const dateStr = targetDate.toISOString().slice(0, 10);
             const picker = document.getElementById('dailyMatchingDatePicker');
             if (picker) picker.value = dateStr;
 
@@ -4216,17 +4205,18 @@
         function initDailyAttendanceMatching() {
             const picker = document.getElementById('dailyMatchingDatePicker');
             if (!picker) return;
-            const now = new Date();
+            const today = MonirAttendance.date();
+            const weekday = new Date(today + 'T00:00:00Z').getUTCDay();
             // Default to previous session day for daily reconciliation (Sunday if Mon, Monday if Tue)
-            if (now.getDay() === 1) {
+            if (weekday === 1) {
                 setDailyMatchingDay('sun');
                 return;
-            } else if (now.getDay() === 2) {
+            } else if (weekday === 2) {
                 setDailyMatchingDay('mon');
                 return;
             }
             if (!picker.value) {
-                picker.value = getFormatDateLocal(now);
+                picker.value = today;
             }
             loadDailyAttendanceMatchingData();
         }
@@ -4271,12 +4261,13 @@
 
             const exportBtnLabel = document.getElementById('dailyMatchingExportBtnLabel');
             if (exportBtnLabel) {
-                exportBtnLabel.innerText = `تصدير كشف (${curDay.name} ${dailyMatchingSelectedDate}) Excel`;
+                exportBtnLabel.textContent = 'تصدير Excel';
             }
 
             // 1. Instant Cache retrieval
-            let studentsList = window._monirDailyStudentsCache || [];
-            let allTeachersList = window._monirAllTeachersCache || [];
+            const scopedAttendance = window.MonirDB?.requiresAttendanceAuth?.() === true;
+            let studentsList = scopedAttendance ? [] : window._monirDailyStudentsCache || [];
+            let allTeachersList = scopedAttendance ? [] : window._monirAllTeachersCache || [];
 
             // If not cached, fetch directly from Supabase in parallel (under 0.5s)
             if (studentsList.length === 0 && window.MonirDB && window.MonirDB.isConfigured()) {
@@ -4290,8 +4281,12 @@
                         while (true) {
                             const from = page * pageSize;
                             const to = from + pageSize - 1;
-                            const { data, error } = await client.from(tableName).select(selectFields).range(from, to);
-                            if (error || !data || data.length === 0) break;
+                            const request = tableName
+                                ? client.from(tableName).select(selectFields).order('id')
+                                : client.rpc('supervisor_portal_attendance_students').order('id');
+                            const { data, error } = await request.range(from, to);
+                            if (error) throw error;
+                            if (!data || data.length === 0) break;
                             all.push(...data);
                             if (data.length < pageSize) break;
                             page++;
@@ -4300,7 +4295,7 @@
                     }
 
                     const [sData, eData, tData] = await Promise.all([
-                        fetchAllRowsFromDb('students', '*'),
+                        scopedAttendance ? fetchAllRowsFromDb(null, null) : fetchAllRowsFromDb('students', '*'),
                         fetchAllRowsFromDb('enrollments', '*'),
                         fetchAllRowsFromDb('teachers', 'id, name')
                     ]);
@@ -4314,53 +4309,62 @@
                         const tMap = {};
                         (allTeachersList || []).forEach(t => { if (t.id) tMap[t.id] = t.name; });
 
-                        const eMap = {};
-                        (eData || []).forEach(e => {
-                            if (e.student_id) {
-                                if (!eMap[e.student_id] || e.status === 'active') {
-                                    eMap[e.student_id] = e;
-                                }
-                            }
-                        });
+                        const enrollmentsByStudent = new Map();
+                        for (const enrollment of eData || []) {
+                            const enrollments = enrollmentsByStudent.get(enrollment.student_id) || new Map();
+                            const course = MonirAttendance.courseName(enrollment.course_name);
+                            if (!enrollments.has(course) || enrollment.status === 'active') enrollments.set(course, enrollment);
+                            enrollmentsByStudent.set(enrollment.student_id, enrollments);
+                        }
 
-                        studentsList = sData.map(s => {
-                            const enr = eMap[s.id] || {};
-                            const assignedTeacherName = enr.teacher_id ? (tMap[enr.teacher_id] || s.teacher_name || 'غير محدد') : (s.teacher_name || 'غير محدد');
-                            const rawStatus = String(s.status || s.account_status || enr.status || '').toLowerCase().trim();
-                            const isInactive = ['inactive', 'موقوف', 'غير نشط', 'frozen', 'paused', 'stopped', 'expired'].includes(rawStatus);
-                            const remCredits = (enr.remaining_credits !== undefined) ? parseInt(enr.remaining_credits || 0, 10) : parseInt(s.remaining_credits || 0, 10);
-                            const absCount = parseInt(enr.absent_count !== undefined ? enr.absent_count : (s.absent_count || 0), 10);
-                            const presCount = parseInt(enr.present_count !== undefined ? enr.present_count : (s.present_count || 0), 10);
-                            const excCount = parseInt(enr.excuse_count !== undefined ? enr.excuse_count : (s.excuse_count || 0), 10);
-                            return {
-                                id: s.id,
-                                name: s.name || '',
-                                student_code: s.student_code || ('ST' + s.id),
-                                phone: s.phone || s.parent_phone || '—',
-                                parent_phone: s.parent_phone || s.phone || '—',
-                                group_id: enr.group_id || s.qr_code || '—',
-                                subscription_days: enr.subscription_days || '',
-                                lecture_time: enr.lecture_time || '',
-                                teacher_name: assignedTeacherName,
-                                teacher_id: enr.teacher_id || s.teacher_id,
-                                current_surah: enr.current_surah || s.current_surah || '—',
-                                status: s.status,
-                                is_inactive: isInactive,
-                                remaining_credits: remCredits,
-                                absent_count: absCount,
-                                present_count: presCount,
-                                excuse_count: excCount
-                            };
+                        studentsList = sData.flatMap(s => {
+                            const enrollments = [...(enrollmentsByStudent.get(s.id)?.values() || [])];
+                            return (enrollments.length ? enrollments : [{}]).map(enr => {
+                                const assignedTeacherName = enr.teacher_id ? (tMap[enr.teacher_id] || s.teacher_name || 'غير محدد') : (s.teacher_name || 'غير محدد');
+                                const rawStatus = String(s.status || s.account_status || enr.status || '').toLowerCase().trim();
+                                const isInactive = ['inactive', 'موقوف', 'غير نشط', 'frozen', 'paused', 'stopped', 'expired'].includes(rawStatus);
+                                const remCredits = (enr.remaining_credits !== undefined) ? parseInt(enr.remaining_credits || 0, 10) : parseInt(s.remaining_credits || 0, 10);
+                                const absCount = parseInt(enr.absent_count !== undefined ? enr.absent_count : (s.absent_count || 0), 10);
+                                const presCount = parseInt(enr.present_count !== undefined ? enr.present_count : (s.present_count || 0), 10);
+                                const excCount = parseInt(enr.excuse_count !== undefined ? enr.excuse_count : (s.excuse_count || 0), 10);
+                                return {
+                                    id: s.id,
+                                    name: s.name || '',
+                                    student_code: s.student_code || ('ST' + s.id),
+                                    phone: s.phone || s.parent_phone || '—',
+                                    parent_phone: s.parent_phone || s.phone || '—',
+                                    enrollment_id: enr.id || null,
+                                    course_name: enr.course_name || '',
+                                    group_id: enr.group_id || s.qr_code || '—',
+                                    subscription_days: enr.subscription_days || '',
+                                    lecture_time: enr.lecture_time || '',
+                                    teacher_name: assignedTeacherName,
+                                    teacher_id: enr.teacher_id || s.teacher_id,
+                                    current_surah: enr.current_surah || s.current_surah || '—',
+                                    status: s.status,
+                                    is_inactive: isInactive,
+                                    remaining_credits: remCredits,
+                                    absent_count: absCount,
+                                    present_count: presCount,
+                                    excuse_count: excCount
+                                };
+                            });
                         });
-                        window._monirDailyStudentsCache = studentsList;
-                        window.bsAllStudents = studentsList;
+                        if (!scopedAttendance) {
+                            window._monirDailyStudentsCache = studentsList;
+                            window.bsAllStudents = studentsList;
+                        }
                     }
                 } catch(e) {
                     console.error('[Attendance Match Loader]', e);
+                    if (scopedAttendance) {
+                        if (tbody) tbody.innerHTML = '<tr><td colspan="11" class="p-4 font-bold text-red-800">تعذّر تحميل الحضور. سجّل الدخول بحساب الإشراف وحاول مرة أخرى.</td></tr>';
+                        return;
+                    }
                 }
             }
 
-            if (studentsList.length === 0 && Array.isArray(window.schedAllGroups) && window.schedAllGroups.length > 0) {
+            if (!scopedAttendance && studentsList.length === 0 && Array.isArray(window.schedAllGroups) && window.schedAllGroups.length > 0) {
                 window.schedAllGroups.forEach(g => {
                     (g.students || []).forEach(s => {
                         studentsList.push({
@@ -4370,6 +4374,8 @@
                             phone: s.phone || '—',
                             parent_phone: s.phone || '—',
                             group_id: g.group_id,
+                            enrollment_id: s.enrollment_id || null,
+                            course_name: s.course_name || '',
                             subscription_days: g.days || '',
                             lecture_time: g.time || '',
                             teacher_name: g.teacher_name || 'غير محدد',
@@ -4380,14 +4386,14 @@
                 });
             }
 
-            let supabaseAttMap = {};
+            const supabaseAttMap = new Map();
+            const studentEnteredMeetMap = new Map();
             if (window.MonirDB && window.MonirDB.isConfigured()) {
                 try {
                     const client = window.MonirDB.getClient();
-                    // Query attendance within session window: from 4 hours before day start to 32 hours after day start
-                    const dObj = new Date(dailyMatchingSelectedDate + 'T00:00:00');
-                    const startIso = new Date(dObj.getTime() - 4 * 3600 * 1000).toISOString();
-                    const endIso = new Date(dObj.getTime() + 32 * 3600 * 1000).toISOString();
+                    const utcMidnight = Date.parse(dailyMatchingSelectedDate + 'T00:00:00Z');
+                    const startIso = new Date(utcMidnight - 4 * 3600000).toISOString();
+                    const endIso = new Date(utcMidnight + 24 * 3600000).toISOString();
                     const [{ data: attData }, { data: entryData }] = await Promise.all([
                         client.from('attendance')
                             .select('*')
@@ -4402,27 +4408,23 @@
                             .order('created_at', { ascending: false })
                     ]);
 
-                    if (Array.isArray(attData)) {
-                        attData.forEach(a => {
-                            if (a.student_id && !supabaseAttMap[a.student_id]) {
-                                supabaseAttMap[a.student_id] = a;
-                            }
-                        });
+                    for (const record of attData || []) {
+                        const key = MonirAttendance.key(record.student_id, record.course_name);
+                        if (MonirAttendance.date(record.joined_at) === dailyMatchingSelectedDate && !supabaseAttMap.has(key)) {
+                            supabaseAttMap.set(key, record);
+                        }
                     }
-
-                    const studentEnteredMeetMap = {};
-                    if (Array.isArray(entryData)) {
-                        entryData.forEach(e => {
-                            if (e.student_id && !studentEnteredMeetMap[e.student_id]) {
-                                studentEnteredMeetMap[e.student_id] = e;
-                            }
-                        });
+                    for (const entry of entryData || []) {
+                        const key = MonirAttendance.key(entry.student_id, entry.course_name);
+                        if (MonirAttendance.date(entry.created_at) === dailyMatchingSelectedDate && !studentEnteredMeetMap.has(key)) {
+                            studentEnteredMeetMap.set(key, entry);
+                        }
                     }
                 } catch(err) {}
             }
 
             const matchedRecords = [];
-            const seenStudentIds = new Set();
+            const seenEnrollments = new Set();
             const norm = str => (str || '').replace(/[أإآ]/g, 'ا').toLowerCase();
 
             studentsList.forEach(s => {
@@ -4430,30 +4432,20 @@
                 const daysStr = norm(s.subscription_days || s.qr_code || s.course_name || '');
                 const isScheduledToday = curDay.aliases.some(alias => daysStr.includes(norm(alias)));
 
-                const localKey = 'monir_att_' + sid + '_' + dailyMatchingSelectedDate;
-                const localStatus = localStorage.getItem(localKey);
-                const supaRec = supabaseAttMap[sid];
-
-                // Do not schedule inactive students with 0 balance unless they have actual attendance/logs today
+                const scope = MonirAttendance.key(sid, s.course_name);
+                const localStatus = !window.MonirDB?.isConfigured() && MonirAttendance.read(sid, s.course_name, dailyMatchingSelectedDate)?.status;
+                const supaRec = supabaseAttMap.get(scope);
                 const isInactiveAndZero = s.is_inactive && (s.remaining_credits <= 0);
-                const cloudEntry = (typeof studentEnteredMeetMap !== 'undefined') ? studentEnteredMeetMap[sid] : null;
-                const localEntryStr = localStorage.getItem('monir_classroom_entry_' + sid + '_' + dailyMatchingSelectedDate);
-                let studentEnteredAt = '';
-                if (cloudEntry && cloudEntry.created_at) {
-                    try {
-                        const dt = new Date(cloudEntry.created_at);
-                        studentEnteredAt = dt.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-                    } catch(e) {}
-                } else if (localEntryStr) {
-                    try {
-                        const p = JSON.parse(localEntryStr);
-                        studentEnteredAt = p.time || '';
-                    } catch(e) {}
-                }
+                const cloudEntry = studentEnteredMeetMap.get(scope);
+                const autoRecordTime = supaRec?.course_name?.includes(' [رصد آلي') ? supaRec.joined_at : null;
+                const enteredAt = cloudEntry?.created_at || autoRecordTime;
+                const studentEnteredAt = enteredAt ? new Date(enteredAt).toLocaleTimeString('ar-EG', {
+                    timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit'
+                }) : '';
                 const enteredMeet = !!studentEnteredAt;
 
                 if (((isScheduledToday && !isInactiveAndZero) || localStatus || supaRec || enteredMeet)) {
-                    seenStudentIds.add(sid);
+                    seenEnrollments.add(scope);
 
                     let status = 'not_recorded';
                     let recordedAt = '—';
@@ -4476,7 +4468,7 @@
                         recordedAt = 'رصد محلي';
                     }
 
-                    const manualMatchKey = 'monir_sup_match_' + sid + '_' + dailyMatchingSelectedDate;
+                    const manualMatchKey = 'monir_sup_match_' + scope + '_' + dailyMatchingSelectedDate;
                     const manualMatch = localStorage.getItem(manualMatchKey) || '';
 
                     let teacherName = s.teacher_name || 'غير محدد';
@@ -4493,6 +4485,8 @@
 
                     matchedRecords.push({
                         student_id: sid,
+                        enrollment_id: s.enrollment_id || null,
+                        course_name: s.course_name || '',
                         student_code: s.student_code || ('ST' + sid),
                         name: s.name || 'طالب الأكاديمية',
                         phone: s.phone || s.parent_phone || '—',
@@ -4521,11 +4515,10 @@
                 }
             });
 
-            Object.keys(supabaseAttMap).forEach(sidStr => {
-                const sid = parseInt(sidStr);
-                if (!seenStudentIds.has(sid)) {
-                    const supaRec = supabaseAttMap[sid];
-                    const s = studentsList.find(st => st.id === sid) || {};
+            supabaseAttMap.forEach((supaRec, scope) => {
+                if (!seenEnrollments.has(scope)) {
+                    const sid = supaRec.student_id;
+                    const s = studentsList.find(st => MonirAttendance.key(st.id, st.course_name) === scope) || {};
                     let recordedAt = '—';
                     const isAuto = !!(supaRec.course_name && (supaRec.course_name.includes('رصد آلي') || supaRec.course_name.includes('دخول القاعة') || supaRec.course_name.includes('دخول الطالب')));
                     const isSup = !!(supaRec.course_name && (supaRec.course_name.includes('إشراف') || supaRec.course_name.includes('بديل')));
@@ -4538,11 +4531,13 @@
                             recordedAt = dt.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) + ` (${extraRole})`;
                         } catch(e) {}
                     }
-                    const manualMatchKey = 'monir_sup_match_' + sid + '_' + dailyMatchingSelectedDate;
+                    const manualMatchKey = 'monir_sup_match_' + scope + '_' + dailyMatchingSelectedDate;
                     matchedRecords.push({
                         student_id: sid,
+                        enrollment_id: s.enrollment_id || null,
+                        course_name: s.course_name || MonirAttendance.courseName(supaRec.course_name),
                         student_code: s.student_code || ('ST' + sid),
-                        name: s.name || supaRec.student_name || 'طالب إضافي',
+                        name: s.name || studentsList.find(st => String(st.id) === String(sid))?.name || supaRec.student_name || 'طالب إضافي',
                         phone: s.phone || s.parent_phone || '—',
                         parent_phone: s.parent_phone || s.phone || '—',
                         teacher_name: s.teacher_name || 'غير محدد',
@@ -4626,10 +4621,11 @@
 
             // Dynamic search inclusion: If searching by code/name, include matching unscheduled students as compensation candidates
             if (searchInput && searchInput.length >= 2) {
-                const existingSids = new Set(dailyMatchingFilteredRecords.map(r => r.student_id));
+                const existingScopes = new Set(dailyMatchingFilteredRecords.map(r => MonirAttendance.key(r.student_id, r.course_name)));
                 const allPool = window.bsAllStudents || window._monirDailyStudentsCache || [];
                 allPool.forEach(s => {
-                    if (!existingSids.has(s.id)) {
+                    const scope = MonirAttendance.key(s.id, s.course_name);
+                    if (!existingScopes.has(scope)) {
                         const matchName = (s.name || '').toLowerCase().includes(searchInput);
                         const matchCode = (s.student_code || '').toLowerCase().includes(searchInput);
                         const matchPhone = (s.phone || '').includes(searchInput) || (s.parent_phone || '').includes(searchInput);
@@ -4637,7 +4633,7 @@
                         const matchGroup = (s.group_id || '').toLowerCase().includes(searchInput);
                         if (matchName || matchCode || matchPhone || matchTeacher || matchGroup) {
                             if (!teacherFilter || s.teacher_name === teacherFilter) {
-                                existingSids.add(s.id);
+                                existingScopes.add(scope);
                                 dailyMatchingFilteredRecords.push({
                                     student_id: s.id,
                                     name: s.name,
@@ -4645,7 +4641,8 @@
                                     phone: s.phone,
                                     parent_phone: s.parent_phone,
                                     group_id: s.group_id,
-                                    course_name: s.course_name || 'مسار القرآن الكريم والتدبر',
+                                    enrollment_id: s.enrollment_id || null,
+                                    course_name: s.course_name || '',
                                     subscription_days: s.subscription_days,
                                     lecture_time: s.lecture_time,
                                     teacher_name: s.teacher_name,
@@ -4737,9 +4734,9 @@
                         <div class="inline-flex flex-col items-center gap-1">
                             <span class="bg-amber-50 text-amber-900 border border-amber-300 font-extrabold px-2 py-0.5 rounded-full text-[10px]">غير مجدول اليوم (متاح تعويض)</span>
                             <div class="flex items-center gap-1">
-                                <button type="button" onclick="recordOfficialAttendanceFromAdmin(${r.student_id}, '${r.student_code}', '${encodeURIComponent(r.name)}', '${dailyMatchingSelectedDate}', 'present', ${r.remaining_credits || 0}, true)" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black px-2 py-0.5 rounded text-[10px] transition cursor-pointer shadow-xs" title="تسجيل حضور تعويضي وخصم حصة">حضور تعويضي</button>
-                                <button type="button" onclick="recordOfficialAttendanceFromAdmin(${r.student_id}, '${r.student_code}', '${encodeURIComponent(r.name)}', '${dailyMatchingSelectedDate}', 'absent', ${r.remaining_credits || 0}, true)" class="bg-red-50 hover:bg-red-100 text-red-800 border border-red-200 font-bold px-1.5 py-0.5 rounded text-[10px] transition cursor-pointer" title="تسجيل غياب">غياب</button>
-                                <button type="button" onclick="recordOfficialAttendanceFromAdmin(${r.student_id}, '${r.student_code}', '${encodeURIComponent(r.name)}', '${dailyMatchingSelectedDate}', 'excused', ${r.remaining_credits || 0}, true)" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold px-1.5 py-0.5 rounded text-[10px] transition cursor-pointer" title="تسجيل عذر">عذر</button>
+                                <button type="button" onclick="recordOfficialAttendanceFromAdmin(${r.student_id}, '${r.student_code}', '${encodeURIComponent(r.name)}', '${dailyMatchingSelectedDate}', 'present', ${r.enrollment_id || 'null'}, true)" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black px-2 py-0.5 rounded text-[10px] transition cursor-pointer shadow-xs" title="تسجيل حضور تعويضي وخصم حصة">حضور تعويضي</button>
+                                <button type="button" onclick="recordOfficialAttendanceFromAdmin(${r.student_id}, '${r.student_code}', '${encodeURIComponent(r.name)}', '${dailyMatchingSelectedDate}', 'absent', ${r.enrollment_id || 'null'}, true)" class="bg-red-50 hover:bg-red-100 text-red-800 border border-red-200 font-bold px-1.5 py-0.5 rounded text-[10px] transition cursor-pointer" title="تسجيل غياب">غياب</button>
+                                <button type="button" onclick="recordOfficialAttendanceFromAdmin(${r.student_id}, '${r.student_code}', '${encodeURIComponent(r.name)}', '${dailyMatchingSelectedDate}', 'excused', ${r.enrollment_id || 'null'}, true)" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold px-1.5 py-0.5 rounded text-[10px] transition cursor-pointer" title="تسجيل عذر">عذر</button>
                             </div>
                         </div>
                     `;
@@ -4753,7 +4750,7 @@
                         <div class="inline-flex flex-col items-center gap-1">
                             <span class="bg-blue-100 text-blue-900 border border-blue-300 font-black px-2 py-0.5 rounded-full text-[10px] inline-flex items-center gap-1 shadow-2xs">تم الرصد بالفعل (رصد آلي)</span>
                             <div class="flex items-center gap-1">
-                                <button type="button" onclick="recordOfficialAttendanceFromAdmin(${r.student_id}, '${r.student_code}', '${encodeURIComponent(r.name)}', '${dailyMatchingSelectedDate}', 'present', ${r.remaining_credits || 0})" class="bg-emerald-50 hover:bg-emerald-100 active:scale-95 text-emerald-800 border border-emerald-300 font-bold px-1.5 py-0.5 rounded text-[10px] transition cursor-pointer shadow-2xs" title="اعتماد رصد رسمي بالخصم نيابة عن المعلم">اعتماد رسمي</button>
+                                <button type="button" onclick="recordOfficialAttendanceFromAdmin(${r.student_id}, '${r.student_code}', '${encodeURIComponent(r.name)}', '${dailyMatchingSelectedDate}', 'present', ${r.enrollment_id || 'null'})" class="bg-emerald-50 hover:bg-emerald-100 active:scale-95 text-emerald-800 border border-emerald-300 font-bold px-1.5 py-0.5 rounded text-[10px] transition cursor-pointer shadow-2xs" title="اعتماد رصد رسمي بالخصم نيابة عن المعلم">اعتماد رسمي</button>
                                 <button type="button" onclick="showSupervisorAutoRecordedModal('${encodeURIComponent(r.name)}', '${r.student_code}', '${r.student_entered_at}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-1.5 py-0.5 rounded text-[10px] transition cursor-pointer" title="تفاصيل الرصد الآلي">تفاصيل</button>
                             </div>
                         </div>
@@ -4764,9 +4761,9 @@
                         <div class="inline-flex flex-col items-center gap-1">
                             <span class="bg-slate-100 text-slate-500 border border-slate-200 font-bold px-2 py-0.5 rounded-full text-[10px]">لم يُرصد</span>
                             <div class="flex items-center gap-1">
-                                <button type="button" onclick="recordOfficialAttendanceFromAdmin(${r.student_id}, '${r.student_code}', '${encodeURIComponent(r.name)}', '${dailyMatchingSelectedDate}', 'present', ${r.remaining_credits || 0})" class="bg-emerald-50 hover:bg-emerald-100 active:scale-95 text-emerald-800 border border-emerald-300 font-black px-1.5 py-0.5 rounded text-[10px] transition cursor-pointer shadow-2xs" title="رصد حضور رسمي نيابة عن المعلم وخصم حصة واحدة فقط">حضور</button>
-                                <button type="button" onclick="recordOfficialAttendanceFromAdmin(${r.student_id}, '${r.student_code}', '${encodeURIComponent(r.name)}', '${dailyMatchingSelectedDate}', 'absent', ${r.remaining_credits || 0})" class="bg-red-50 hover:bg-red-100 active:scale-95 text-red-800 border border-red-300 font-black px-1.5 py-0.5 rounded text-[10px] transition cursor-pointer shadow-2xs" title="رصد غياب رسمي نيابة عن المعلم وخصم حصة واحدة فقط">غياب</button>
-                                <button type="button" onclick="recordOfficialAttendanceFromAdmin(${r.student_id}, '${r.student_code}', '${encodeURIComponent(r.name)}', '${dailyMatchingSelectedDate}', 'excused', ${r.remaining_credits || 0})" class="bg-amber-50 hover:bg-amber-100 active:scale-95 text-amber-800 border border-amber-300 font-black px-1.5 py-0.5 rounded text-[10px] transition cursor-pointer shadow-2xs" title="رصد عذر رسمي نيابة عن المعلم دون خصم حصة">عذر</button>
+                                <button type="button" onclick="recordOfficialAttendanceFromAdmin(${r.student_id}, '${r.student_code}', '${encodeURIComponent(r.name)}', '${dailyMatchingSelectedDate}', 'present', ${r.enrollment_id || 'null'})" class="bg-emerald-50 hover:bg-emerald-100 active:scale-95 text-emerald-800 border border-emerald-300 font-black px-1.5 py-0.5 rounded text-[10px] transition cursor-pointer shadow-2xs" title="رصد حضور رسمي نيابة عن المعلم وخصم حصة واحدة فقط">حضور</button>
+                                <button type="button" onclick="recordOfficialAttendanceFromAdmin(${r.student_id}, '${r.student_code}', '${encodeURIComponent(r.name)}', '${dailyMatchingSelectedDate}', 'absent', ${r.enrollment_id || 'null'})" class="bg-red-50 hover:bg-red-100 active:scale-95 text-red-800 border border-red-300 font-black px-1.5 py-0.5 rounded text-[10px] transition cursor-pointer shadow-2xs" title="رصد غياب رسمي نيابة عن المعلم وخصم حصة واحدة فقط">غياب</button>
+                                <button type="button" onclick="recordOfficialAttendanceFromAdmin(${r.student_id}, '${r.student_code}', '${encodeURIComponent(r.name)}', '${dailyMatchingSelectedDate}', 'excused', ${r.enrollment_id || 'null'})" class="bg-amber-50 hover:bg-amber-100 active:scale-95 text-amber-800 border border-amber-300 font-black px-1.5 py-0.5 rounded text-[10px] transition cursor-pointer shadow-2xs" title="رصد عذر رسمي نيابة عن المعلم دون خصم حصة">عذر</button>
                             </div>
                         </div>
                     `;
@@ -4776,42 +4773,43 @@
                 const waLink = cleanPhone ? `https://wa.me/${cleanPhone.startsWith('0') ? '20' + cleanPhone.substring(1) : cleanPhone}` : null;
                 const matchSelected = r.manual_match || '';
 
-                const undoBtn = isRecorded ? `
-                    <button type="button" onclick="undoOfficialAttendanceFromAdmin(${r.student_id}, '${r.student_code}', '${encodeURIComponent(r.name)}', '${dailyMatchingSelectedDate}', '${r.status}', ${r.attendance_id || 'null'})" class="p-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 transition" title="إلغاء رصد الحضور لهذا التاريخ واستعادة الحصة"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg></button>
+                const undoBtn = isRecorded && r.attendance_id && r.enrollment_id ? `
+                    <button type="button" onclick="undoOfficialAttendanceFromAdmin(${r.student_id}, '${r.student_code}', '${encodeURIComponent(r.name)}', '${dailyMatchingSelectedDate}', '${r.status}', ${r.attendance_id || 'null'}, ${r.enrollment_id || 'null'})" class="p-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 transition" title="إلغاء رصد الحضور لهذا التاريخ واستعادة الحصة"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg></button>
                 ` : '';
 
                 return `
-                    <tr class="hover:bg-slate-50 transition border-b border-slate-100 text-xs">
-                        <td class="p-2.5 text-center text-slate-400 font-bold font-mono text-[11px]">${idx + 1}</td>
-                        <td class="p-2.5 font-mono font-bold text-slate-800 text-[11px]">${r.student_code}</td>
-                        <td class="p-2.5 font-bold text-slate-900">
+                    <tr role="row" class="hover:bg-slate-50 transition border-b border-slate-100 text-xs">
+                        <td role="cell" data-row-number class="p-2.5 text-center text-slate-400 font-bold font-mono text-[11px]">${idx + 1}</td>
+                        <td role="cell" data-label="كود الطالب" class="p-2.5 font-mono font-bold text-slate-800 text-[11px]">${r.student_code}</td>
+                        <td role="cell" data-label="الطالب" data-student-name class="p-2.5 font-bold text-slate-900">
                             <div class="flex items-center gap-1 flex-wrap">
                                 <span>${r.name}</span>
                                 ${(r.absent_count >= 2) ? `<span class="bg-red-100 text-red-800 border border-red-300 font-extrabold text-[9px] px-1.5 py-0.2 rounded inline-flex items-center gap-0.5" title="تنبيه: الطالب لديه ${r.absent_count} مرات غياب مسجلة">️ ${r.absent_count} غياب</span>` : ''}
                             </div>
                         </td>
-                        <td class="p-2.5 text-slate-600 font-mono text-[11px]">
+                        <td role="cell" data-label="ولي الأمر" class="p-2.5 text-slate-600 font-mono text-[11px]">
                             ${waLink ? `<a href="${waLink}" target="_blank" class="text-emerald-700 hover:text-emerald-900 font-bold hover:underline inline-flex items-center gap-1" title="فتح محادثة واتساب"><span></span><span>${r.phone}</span></a>` : r.phone}
                         </td>
-                        <td class="p-2.5 font-bold text-slate-800">
+                        <td role="cell" data-label="المعلم" class="p-2.5 font-bold text-slate-800">
                             <div>${r.teacher_name}</div>
                             ${(() => {
                                 const sub = (typeof getGroupSubstitution === 'function') ? getGroupSubstitution(r.group_id, dailyMatchingSelectedDate) : null;
                                 return sub ? `<span class="bg-amber-100 text-amber-900 border border-amber-300 font-bold px-1.5 py-0.2 rounded text-[10px] block mt-0.5">بديل اليوم: ${sub.substitute_teacher_name}</span>` : '';
                             })()}
                         </td>
-                        <td class="p-2.5">
+                        <td role="cell" data-label="المجموعة والموعد" class="p-2.5">
                             <div class="flex items-center gap-1 flex-wrap">
                                 <span class="bg-slate-100 text-slate-700 font-mono font-bold px-1.5 py-0.5 rounded text-[10px]">${r.group_id}</span>
                                 <span class="text-slate-500 text-[10px]">${r.lecture_time}</span>
+                                <span class="w-full text-slate-700 font-bold text-[10px]">${r.course_name || ''}</span>
                             </div>
                         </td>
-                        <td class="p-2.5 text-center">${statusBadge}</td>
-                        <td class="p-2.5 text-slate-500 text-[10px] font-mono">${r.recorded_at}</td>
-                        <td class="p-2.5 text-slate-700 text-[11px] max-w-[140px] truncate" title="${formatSurahForDisplay(r.surah, r.current_aya)}">
+                        <td role="cell" data-label="حالة الحضور" data-attendance-status class="p-2.5 text-center">${statusBadge}</td>
+                        <td role="cell" data-label="وقت التسجيل" class="p-2.5 text-slate-500 text-[10px] font-mono">${r.recorded_at}</td>
+                        <td role="cell" data-label="الورد والتقييم" class="p-2.5 text-slate-700 text-[11px] max-w-[140px] truncate" title="${formatSurahForDisplay(r.surah, r.current_aya)}">
                             <span class="bg-emerald-50/80 text-emerald-900 border border-emerald-200/60 px-1.5 py-0.5 rounded text-[10px] font-bold block truncate">${formatSurahForDisplay(r.surah, r.current_aya)}</span>
                         </td>
-                        <td class="p-2.5 text-center">
+                        <td role="cell" data-label="المراجعة" data-wide class="p-2.5 text-center">
                             ${(() => {
                                 let badge = '';
                                 if (r.entered_meet) {
@@ -4831,17 +4829,17 @@
                                 }
                                 return badge;
                             })()}
-                            <select onchange="updateSupervisorManualMatch(${r.student_id}, '${dailyMatchingSelectedDate}', this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-0.5 text-[10px] font-bold outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer">
+                            <select aria-label="مراجعة حالة الحضور" onchange="updateSupervisorManualMatch(${r.student_id}, '${dailyMatchingSelectedDate}', this.value, ${r.enrollment_id || 'null'})" class="bg-white border border-slate-300 rounded-lg px-2 py-0.5 text-[10px] font-bold outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer">
                                 <option value="" ${matchSelected === '' ? 'selected' : ''}>— تدقيق يدوي —</option>
                                 <option value="matched" ${matchSelected === 'matched' ? 'selected' : ''}>مطابق فعلياً</option>
                                 <option value="discrepant" ${matchSelected === 'discrepant' ? 'selected' : ''}>به اختلاف</option>
                                 <option value="manual_excused" ${matchSelected === 'manual_excused' ? 'selected' : ''}>عذر معتمد</option>
                             </select>
                         </td>
-                        <td class="p-2.5 text-center">
-                            <div class="flex items-center justify-center gap-1">
+                        <td role="cell" data-label="إجراءات" data-wide class="p-2.5 text-center">
+                            <div class="supervisor-actions flex items-center justify-center gap-1">
                                 ${waLink ? `<a href="${waLink}" target="_blank" class="p-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition" title="واتساب"><svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/></svg></a>` : ''}
-                                <button type="button" onclick="showStudentFullLedgerModal(${r.student_id})" class="p-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="سجل الطالب"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg></button>
+                                <button type="button" onclick="openStudentLedgerModal(${r.student_id})" class="p-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="سجل الطالب"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg></button>
                                 ${undoBtn}
                             </div>
                         </td>
@@ -4850,10 +4848,21 @@
             }).join('');
         }
 
-        async function recordOfficialAttendanceFromAdmin(studentId, studentCode, encodedName, dateStr, status, currentCredits, isCompensation = false) {
+        function saveSupervisorAttendance(client, params) {
+            if (window.MonirDB?.requiresAttendanceAuth?.()) {
+                return client.rpc('supervisor_portal_record_attendance', params);
+            }
+            return client.rpc('apply_staff_course_attendance', { ...params, p_source: 'supervisor' });
+        }
+
+        async function recordOfficialAttendanceFromAdmin(studentId, studentCode, encodedName, dateStr, status, enrollmentId, isCompensation = false) {
             const studentName = decodeURIComponent(encodedName);
             const statusLabels = { present: 'حضور رسمي وخصم حصة واحدة', absent: 'غياب رسمي وخصم حصة واحدة', excused: 'عذر رسمي دون خصم' };
             const statusLabel = statusLabels[status] || status;
+            if (!enrollmentId) {
+                alert('تعذّر تحديد اشتراك الطالب لهذا المسار.');
+                return;
+            }
 
             const confirmMsg = `تأكيد الرصد الرسمي بواسطة الإشراف:\n\n• الطالب: ${studentName} (${studentCode})\n• التاريخ المختار: ${dateStr}\n• الإجراء: ${statusLabel}\n\nسيتم تسجيل الحضور رسمياً في السحابة وتعديل الرصيد تلقائياً وقفل التسجيل المزدوج أمام المعلم.\nهل تود تأكيد العملية؟`;
 
@@ -4872,113 +4881,19 @@
                 }
                 const client = window.MonirDB.getClient();
 
-                // 1. Cloud Idempotency check: Make sure no attendance already exists for this student on or around this session (within 30 hours or same date)
-                const localAttKey = 'monir_att_' + studentId + '_' + dateStr;
-                const existingLocal = localStorage.getItem(localAttKey);
-                if (existingLocal) {
-                    const exStatus = existingLocal === 'present' ? 'حضور' : existingLocal === 'absent' ? 'غياب' : 'عذر';
-                    alert(`تنبيه أمان: تم رصد هذا الطالب مسبقاً لهذا التاريخ (${dateStr}) بحالة (${exStatus})!\n\nتم إلغاء العملية تلقائياً لمنع أي خصم مكرر.`);
-                    await loadDailyAttendanceMatchingData();
-                    return;
-                }
-
-                const { data: recentAtt } = await client
-                    .from('attendance')
-                    .select('id, status, joined_at, course_name')
-                    .eq('student_id', studentId)
-                    .order('joined_at', { ascending: false })
-                    .limit(5);
-
-                let isDuplicate = false;
-                let dupAtt = null;
-                if (recentAtt && recentAtt.length > 0) {
-                    const selMs = new Date(dateStr + 'T12:00:00').getTime();
-                    for (const att of recentAtt) {
-                        if (!att.joined_at) continue;
-                        const attDate = att.joined_at.split('T')[0];
-                        const attMs = new Date(att.joined_at).getTime();
-                        const hoursDiff = Math.abs(selMs - attMs) / (1000 * 3600);
-                        if (attDate === dateStr) {
-                            isDuplicate = true;
-                            dupAtt = att;
-                            break;
-                        } else if (!isCompensation && hoursDiff < 18) {
-                            isDuplicate = true;
-                            dupAtt = att;
-                            break;
-                        }
-                    }
-                }
-
-                if (isDuplicate && dupAtt) {
-                    const ex = dupAtt;
-                    const exStatus = ex.status === 'present' ? 'حضور' : ex.status === 'absent' ? 'غياب' : 'عذر';
-                    const isBySup = !!(ex.course_name && (ex.course_name.includes('إشراف') || ex.course_name.includes('بديل')));
-                    const roleTxt = isBySup ? 'بواسطة الإشراف' : 'بواسطة المعلم';
-                    alert(`تنبيه أمان قاطع: تم رصد هذا الطالب مسبقاً (${roleTxt}) بحالة (${exStatus}) في السحابة!\n\nتم إلغاء العملية تلقائياً لمنع أي خصم مكرر من رصيد الطالب.`);
-                    await loadDailyAttendanceMatchingData();
-                    return;
-                }
-
-                // 2. Fetch current enrollment
-                // Auto-detection check: If student entered smart classroom today
-                const enteredMeet = (typeof studentEnteredMeetMap !== 'undefined' && studentEnteredMeetMap[studentId]);
-                if (enteredMeet && status === 'present') {
-                    const noticeMsg = `تنبيه رصد آلي مسبق:\n\n• الطالب: ${studentName} (${studentCode})\n• دخل القاعة الذكية الساعة: ${enteredMeet.time}\n\nالنظام يُعلم المعلم بأن الطالب مرصود بالفعل لمنع التكرار.\nهل تود مع ذلك تأكيد الاعتماد الرسمي من الإشراف وخصم حصة واحدة من الرصيد؟`;
-                    let proceed = false;
-                    if (window.MonirPopup && typeof window.MonirPopup.confirm === 'function') {
-                        proceed = await window.MonirPopup.confirm(noticeMsg, 'تم الرصد بالفعل (رصد آلي)', 'question', 'تأكيد الاعتماد والخصم', 'إلغاء');
-                    } else {
-                        proceed = confirm(noticeMsg);
-                    }
-                    if (!proceed) return;
-                }
-
-                const { data: enrList } = await client
-                    .from('enrollments')
-                    .select('*')
-                    .eq('student_id', studentId)
-                    .limit(1);
-
-                if (!enrList || enrList.length === 0) {
-                    alert('لم يتم العثور على اشتراك (enrollment) لهذا الطالب!');
-                    return;
-                }
-
-                const enr = enrList[0];
-                const rc = enr.remaining_credits || 0;
-                let updates = {};
-
-                if (status === 'present') {
-                    updates.remaining_credits = Math.max(0, rc - 1);
-                    if ('present_count' in enr) updates.present_count = (enr.present_count || 0) + 1;
-                } else if (status === 'absent') {
-                    updates.remaining_credits = Math.max(0, rc - 1);
-                    if ('absent_count' in enr) updates.absent_count = (enr.absent_count || 0) + 1;
-                } else if (status === 'excused') {
-                    updates.excuse_count = (enr.excuse_count || 0) + 1;
-                }
-
-                // Update enrollments
-                await client.from('enrollments').update(updates).eq('id', enr.id);
-
-                // Check for substitute teacher on this session
+                const { data: enr, error: enrollmentError } = await client.from('enrollments')
+                    .select('id, group_id, course_name').eq('id', enrollmentId).eq('student_id', studentId).single();
+                if (enrollmentError || !enr?.course_name) throw enrollmentError || new Error('لم يتم العثور على الاشتراك المحدد.');
                 const activeSub = (typeof getGroupSubstitution === 'function') ? getGroupSubstitution(enr.group_id, dateStr) : null;
-                const effectiveTeacherName = activeSub ? activeSub.substitute_teacher_name : (enr.teachers ? enr.teachers.name : 'الإشراف');
-                const subTag = isCompensation ? ' [إشراف - تعويض]' : (activeSub ? ` [بديل: ${activeSub.substitute_teacher_name}]` : ' [إشراف]');
-
-                // Insert official attendance record with teacher/substitute attribution
-                const todayStr = (typeof getMonirLocalDateStr === 'function') ? getMonirLocalDateStr() : new Date().toISOString().split('T')[0];
-                const joinedAtTime = (dateStr === todayStr) ? new Date().toISOString() : (dateStr + 'T12:00:00.000Z');
-                await client.from('attendance').insert([{
-                    student_id: studentId,
-                    lecture_id: null,
-                    course_name: (enr.course_name || 'مسار القرآن الكريم والتدبر') + subTag,
-                    status: status,
-                    joined_at: joinedAtTime,
-                    duration_minutes: parseInt(enr.session_duration) || 20
-                }]);
-
+                const { data, error } = await saveSupervisorAttendance(client, {
+                    p_student_id: studentId,
+                    p_enrollment_id: enrollmentId,
+                    p_day: dateStr,
+                    p_status: status,
+                    p_compensation: isCompensation,
+                    p_substitute_name: activeSub?.substitute_teacher_name || null
+                });
+                if (error || !data) throw error || new Error('لم يتم تسجيل الحضور.');
                 if (activeSub) {
                     activeSub.completed = true;
                     saveActiveSubstitutions(getActiveSubstitutions());
@@ -4996,9 +4911,6 @@
                 } catch(pErr) {}
 
                 // Sync localStorage key
-                try {
-                    localStorage.setItem('monir_att_' + studentId + '_' + dateStr, status);
-                } catch(e) {}
 
                 // Clear caches
                 window._monirDailyStudentsCache = [];
@@ -5018,8 +4930,12 @@
             }
         }
 
-        async function undoOfficialAttendanceFromAdmin(studentId, studentCode, encodedName, dateStr, currentStatus, attendanceId = null) {
+        async function undoOfficialAttendanceFromAdmin(studentId, studentCode, encodedName, dateStr, currentStatus, attendanceId, enrollmentId) {
             const studentName = decodeURIComponent(encodedName);
+            if (!attendanceId || !enrollmentId) {
+                alert('تعذّر تحديد سجل الحضور والاشتراك المرتبط به.');
+                return;
+            }
             const statusLabel = currentStatus === 'present' ? 'حضور' : currentStatus === 'absent' ? 'غياب' : currentStatus === 'excused' ? 'عذر' : 'مؤجلة';
 
             const confirmMsg = (currentStatus === 'postponed')
@@ -5039,49 +4955,14 @@
                 if (!window.MonirDB || !window.MonirDB.isConfigured()) return;
                 const client = window.MonirDB.getClient();
 
-                // 1. Fetch enrollment
-                const { data: enrList } = await client
-                    .from('enrollments')
-                    .select('*')
-                    .eq('student_id', studentId)
-                    .limit(1);
-
-                if (enrList && enrList.length > 0) {
-                    const enr = enrList[0];
-                    let updates = {};
-                    if (currentStatus === 'present') {
-                        updates.remaining_credits = (enr.remaining_credits || 0) + 1;
-                        if ('present_count' in enr) updates.present_count = Math.max(0, (enr.present_count || 0) - 1);
-                    } else if (currentStatus === 'absent') {
-                        updates.remaining_credits = (enr.remaining_credits || 0) + 1;
-                        if ('absent_count' in enr) updates.absent_count = Math.max(0, (enr.absent_count || 0) - 1);
-                    } else if (currentStatus === 'excused') {
-                        if ('excuse_count' in enr) updates.excuse_count = Math.max(0, (enr.excuse_count || 0) - 1);
-                    }
-
-                    if (Object.keys(updates).length > 0) {
-                        await client.from('enrollments').update(updates).eq('id', enr.id);
-                    }
-                }
-
-                // 2. Delete attendance row for this date/session (exact ID first, then range fallback)
-                if (attendanceId) {
-                    await client
-                        .from('attendance')
-                        .delete()
-                        .eq('id', attendanceId);
-                } else {
-                    const dObj = new Date(dateStr + 'T12:00:00');
-                    const startWindow = new Date(dObj.getTime() - 20 * 3600 * 1000).toISOString();
-                    const endWindow = new Date(dObj.getTime() + 24 * 3600 * 1000).toISOString();
-
-                    await client
-                        .from('attendance')
-                        .delete()
-                        .eq('student_id', studentId)
-                        .gte('joined_at', startWindow)
-                        .lte('joined_at', endWindow);
-                }
+                const { data, error } = await saveSupervisorAttendance(client, {
+                    p_student_id: studentId,
+                    p_enrollment_id: enrollmentId,
+                    p_day: dateStr,
+                    p_status: currentStatus,
+                    p_undo_id: attendanceId
+                });
+                if (error || !data) throw error || new Error('تعذّر التراجع عن سجل الحضور.');
 
                 // 3. Payment audit trail (using whatsapp_message)
                 try {
@@ -5094,16 +4975,14 @@
                     }]);
                 } catch(pErr) {}
 
-                // Sync local storage
-                try {
-                    localStorage.removeItem('monir_att_' + studentId + '_' + dateStr);
-                } catch(e) {}
-
                 window._monirDailyStudentsCache = [];
                 window.bsAllStudents = [];
 
                 if (window.MonirPopup && typeof window.MonirPopup.toast === 'function') {
-                    window.MonirPopup.toast('تم التراجع عن الرصد واستعادة الحصة بنجاح ', 'success');
+                    window.MonirPopup.toast(
+                        ['present', 'absent'].includes(currentStatus) ? 'تم التراجع عن الرصد واستعادة الحصة.' : 'تم التراجع عن الرصد.',
+                        'success'
+                    );
                 } else {
                     alert('تم التراجع بنجاح');
                 }
@@ -5116,15 +4995,16 @@
             }
         }
 
-        function updateSupervisorManualMatch(studentId, dateStr, val) {
-            const key = 'monir_sup_match_' + studentId + '_' + dateStr;
+        function updateSupervisorManualMatch(studentId, dateStr, val, enrollmentId) {
+            const item = dailyMatchingRawRecords.find(r => r.student_id === studentId && r.enrollment_id === enrollmentId);
+            if (!item) return;
+            const key = 'monir_sup_match_' + MonirAttendance.key(studentId, item.course_name) + '_' + dateStr;
             if (val) {
                 localStorage.setItem(key, val);
             } else {
                 localStorage.removeItem(key);
             }
-            const item = dailyMatchingRawRecords.find(r => r.student_id === studentId);
-            if (item) item.manual_match = val;
+            item.manual_match = val;
         }
 
         function triggerBlobDownload(blob, filename) {
@@ -5335,7 +5215,7 @@
                             ` : '<span class="text-slate-400 text-[10px]">لا يوجد هاتف</span>'}
                         </td>
                         <td class="p-2.5 text-center">
-                            <button type="button" onclick="showStudentFullLedgerModal(${s.id})" class="p-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="عرض سجل الحضور الكامل للطالب">
+                            <button type="button" onclick="openStudentLedgerModal(${s.id})" class="p-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="عرض سجل الحضور الكامل للطالب">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                             </button>
                         </td>
@@ -7925,23 +7805,19 @@
             } catch(e) {}
         });
 
-        function handleAdminLogout() {
-            if (window.MonirPopup) {
-                window.MonirPopup.confirm('هل ترغب في تسجيل الخروج من لوحة الإدارة المركزية؟', 'تسجيل الخروج', 'question', 'نعم، تسجيل الخروج', 'إلغاء')
-                    .then(confirmed => {
-                        if (confirmed) {
-                            localStorage.removeItem('monir_current_user');
-                            localStorage.removeItem('monir_auth_token');
-                            localStorage.removeItem('monir_admin_session_epoch');
-                            window.location.href = 'admin-login.html';
-                        }
-                    });
-            } else if (confirm("هل ترغب في تسجيل الخروج من لوحة الإدارة؟")) {
-                localStorage.removeItem('monir_current_user');
-                localStorage.removeItem('monir_auth_token');
-                localStorage.removeItem('monir_admin_session_epoch');
-                window.location.href = 'admin-login.html';
+        async function handleAdminLogout() {
+            const confirmed = window.MonirPopup
+                ? await window.MonirPopup.confirm('هل ترغب في تسجيل الخروج من لوحة الإدارة المركزية؟', 'تسجيل الخروج', 'question', 'نعم، تسجيل الخروج', 'إلغاء')
+                : confirm('هل ترغب في تسجيل الخروج من لوحة الإدارة؟');
+            if (!confirmed) return;
+            if (window.MonirDB?.requiresAttendanceAuth?.()) {
+                const { error } = await window.MonirDB.getClient().auth.signOut();
+                if (error) return alert('تعذّر إنهاء جلسة الدخول. حاول مرة أخرى.');
             }
+            localStorage.removeItem('monir_current_user');
+            localStorage.removeItem('monir_auth_token');
+            localStorage.removeItem('monir_admin_session_epoch');
+            window.location.href = 'admin-login.html';
         }
 
         // ══════════════════════════════════════════════════════════════════
@@ -8093,9 +7969,9 @@
             return existing;
         };
 
-        window.onInlineGroupChanged = async function(groupVal) {
-            const hintEl = document.getElementById('inlineGroupAutoHint');
+        window.onInlineGroupChanged = async function(groupVal, eid) {
             const cleanG = (groupVal || '').trim();
+            const hintEl = eid ? document.getElementById('inlineGroupAutoHint_' + eid) : document.getElementById('inlineGroupAutoHint');
             if (!cleanG) {
                 if (hintEl) {
                     hintEl.classList.add('hidden');
@@ -8107,46 +7983,37 @@
             const applyMeta = (meta) => {
                 if (!meta) return false;
                 let appliedAny = false;
-                if (meta.teacher_id) {
-                    const tSelect = document.getElementById('inlineTeacher');
-                    if (tSelect) {
-                        tSelect.value = String(meta.teacher_id);
-                        appliedAny = true;
-                    }
+                const tSelect = eid ? document.getElementById('inlineEnrTeacher_' + eid) : document.getElementById('inlineTeacher');
+                if (tSelect && meta.teacher_id) {
+                    tSelect.value = String(meta.teacher_id);
+                    appliedAny = true;
                 }
-                if (meta.subscription_days) {
-                    const dayInput = document.getElementById('inlineDay');
-                    if (dayInput) {
-                        dayInput.value = meta.subscription_days;
-                        appliedAny = true;
-                    }
+                const dayInput = eid ? document.getElementById('inlineEnrDay_' + eid) : document.getElementById('inlineDay');
+                if (dayInput && meta.subscription_days) {
+                    dayInput.value = meta.subscription_days;
+                    appliedAny = true;
                 }
-                if (meta.lecture_time) {
-                    const timeInput = document.getElementById('inlineTime');
-                    if (timeInput) {
-                        timeInput.value = meta.lecture_time;
-                        appliedAny = true;
-                    }
+                const timeInput = eid ? document.getElementById('inlineEnrTime_' + eid) : document.getElementById('inlineTime');
+                if (timeInput && meta.lecture_time) {
+                    timeInput.value = meta.lecture_time;
+                    appliedAny = true;
                 }
-                if (meta.session_duration) {
-                    const durSelect = document.getElementById('inlineDuration');
-                    if (durSelect) {
-                        durSelect.value = meta.session_duration;
-                        appliedAny = true;
-                    }
+                const durSelect = eid ? document.getElementById('inlineEnrDuration_' + eid) : document.getElementById('inlineDuration');
+                if (durSelect && meta.session_duration) {
+                    durSelect.value = meta.session_duration;
+                    appliedAny = true;
                 }
 
                 if (hintEl) {
                     hintEl.classList.remove('hidden');
                     hintEl.innerHTML = `
                         <div class="flex items-start gap-1.5 text-emerald-800 bg-emerald-50 border border-emerald-300 px-3 py-2 rounded-xl text-xs font-bold mt-1.5 shadow-xs">
-                            <span class="text-emerald-600 text-sm mt-0.5"></span>
                             <div class="flex-1 leading-snug">
                                 <span class="text-emerald-900 font-black">تم التعرف على بيانات المجموعة (${meta.group_id || cleanG}):</span>
                                 <div class="text-[11px] text-slate-700 font-semibold mt-0.5">
-                                    ${meta.teacher_name ? ' <strong>المعلم:</strong> ' + meta.teacher_name : ''}
-                                    ${meta.subscription_days ? ' |  <strong>الأيام:</strong> ' + meta.subscription_days : ''}
-                                    ${meta.lecture_time ? ' |  <strong>الموعد:</strong> ' + meta.lecture_time : ''}
+                                    ${meta.teacher_name ? '<strong>المعلم:</strong> ' + meta.teacher_name : ''}
+                                    ${meta.subscription_days ? ' | <strong>الأيام:</strong> ' + meta.subscription_days : ''}
+                                    ${meta.lecture_time ? ' | <strong>الموعد:</strong> ' + meta.lecture_time : ''}
                                 </div>
                             </div>
                         </div>
@@ -8175,15 +8042,13 @@
                 const remote = await window.fetchGroupMetadataAsync(cleanG);
                 if (remote && (remote.teacher_id || remote.subscription_days)) {
                     applyMeta(remote);
-                } else {
-                    if (hintEl) {
-                        hintEl.classList.remove('hidden');
-                        hintEl.innerHTML = `
-                            <div class="text-amber-800 bg-amber-50 border border-amber-300 px-2.5 py-1.5 rounded-xl text-[11px] font-bold mt-1.5">
-                                ℹ️ مجموعة جديدة (${cleanG}) — يرجى تحديد المعلم والمواعيد يدوياً لحفظها مع المجموعة.
-                            </div>
-                        `;
-                    }
+                } else if (hintEl) {
+                    hintEl.classList.remove('hidden');
+                    hintEl.innerHTML = `
+                        <div class="text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1.5 rounded-xl text-[10px] font-bold mt-1.5">
+                            مجموعة جديدة (${cleanG}) — يرجى تحديد المعلم والمواعيد يدوياً لحفظها مع المجموعة.
+                        </div>
+                    `;
                 }
             } catch(e) {
                 if (hintEl) hintEl.classList.add('hidden');
@@ -9949,7 +9814,8 @@
                                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                                         <div>
                                             <label class="block font-bold text-slate-700 mb-1">المجموعة (Group ID)</label>
-                                            <input type="text" id="inlineEnrGroup_${e.id}" value="${e.group_id || ''}" placeholder="مثال: ${isCourse ? 'C01' : 'G182'}" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 font-mono font-bold text-xs outline-none focus:border-indigo-600">
+                                            <input type="text" id="inlineEnrGroup_${e.id}" value="${e.group_id || ''}" placeholder="مثال: ${isCourse ? 'C01' : 'G182'}" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 font-mono font-bold text-xs outline-none focus:border-indigo-600" oninput="onInlineGroupChanged(this.value, '${e.id}')">
+                                            <div id="inlineGroupAutoHint_${e.id}" class="hidden"></div>
                                         </div>
                                         <div>
                                             <label class="block font-bold text-slate-700 mb-1">المعلم</label>
@@ -10048,6 +9914,20 @@
                         if (durEl) enrollUpdate.session_duration = durEl.value.trim();
 
                         await client.from('enrollments').update(enrollUpdate).eq('id', eid);
+                    }
+
+                    const newPassword = (document.getElementById('inlinePassword')?.value || '').trim();
+                    const userUpdate = {};
+                    if (newPassword) userUpdate.password_hash = newPassword;
+                    if (name) userUpdate.full_name = name;
+                    if (phone) userUpdate.phone = phone;
+                    if (status) userUpdate.status = status;
+                    if (Object.keys(userUpdate).length > 0) {
+                        try {
+                            await client.from('users').update(userUpdate).eq('student_id', sid);
+                        } catch(uErr) {
+                            console.warn('[saveInlineEdit] users table sync warning:', uErr);
+                        }
                     }
                 }
 
@@ -13157,7 +13037,7 @@ function handleCompModalSearch() {
         <div onclick='selectCompModalStudent(${JSON.stringify(s).replace(/'/g, "&#39;")})' class="p-2.5 hover:bg-emerald-50 cursor-pointer flex items-center justify-between transition">
             <div>
                 <span class="font-black text-slate-900 block">${s.name}</span>
-                <span class="text-[10px] text-slate-500 font-mono">${s.student_code} • ${s.group_id || 'بدون مجموعة'} • مع: ${s.teacher_name || 'غير محدد'}</span>
+                <span class="text-[10px] text-slate-500 font-mono">${s.student_code} • ${s.course_name || s.group_id || 'بدون مجموعة'} • مع: ${s.teacher_name || 'غير محدد'}</span>
             </div>
             <div class="text-right">
                 <span class="text-emerald-700 font-extrabold text-[11px]">${s.remaining_credits || 0} حصة</span>
@@ -13206,7 +13086,7 @@ async function submitCompensationAttendance() {
     const student = selectedCompStudent;
 
     closeCompensationModal();
-    await recordOfficialAttendanceFromAdmin(student.id, student.student_code, encodeURIComponent(student.name), sessionDate, status, student.remaining_credits || 0, true);
+    await recordOfficialAttendanceFromAdmin(student.id, student.student_code, encodeURIComponent(student.name), sessionDate, status, student.enrollment_id, true);
 }
 
 

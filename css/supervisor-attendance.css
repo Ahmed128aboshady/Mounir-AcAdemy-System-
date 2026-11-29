@@ -1,0 +1,163 @@
+/* Supervisor Modern Responsive Styles - Mobile, Tablet, Desktop */
+
+body[data-monir-page="admin"] .supervisor-data-region {
+    max-inline-size: 100%;
+    scroll-margin-block-start: 1rem;
+}
+
+.supervisor-data-region :is(button, a[role="button"]) {
+    min-inline-size: 38px;
+    min-block-size: 38px;
+}
+
+.supervisor-data-region .supervisor-actions {
+    flex-wrap: wrap;
+    gap: 0.375rem;
+}
+
+.supervisor-rates {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+}
+
+/* Modal Responsive Improvements */
+#inlineEditModal > div,
+#addCreditsModal > div,
+#manageGroupStudentsModal > div {
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Accordion Headings Smooth Transitions */
+[onclick*="toggleDashboardSection"] {
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+[onclick*="toggleDashboardSection"]:hover {
+    background-color: rgba(248, 250, 252, 0.8);
+    border-radius: 1rem;
+}
+
+/* Card transform on Mobile & Tablet */
+@media (max-width: 1199px) {
+    body[data-monir-page="admin"] .supervisor-data-region {
+        overflow: visible;
+        border: 0;
+        border-radius: 0;
+    }
+
+    body[data-monir-page="admin"] .supervisor-data-region > table {
+        display: block;
+        min-inline-size: 0;
+    }
+
+    .supervisor-data-region thead {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .supervisor-data-region tbody {
+        display: grid;
+        gap: 0.75rem;
+    }
+
+    .supervisor-data-region tbody > tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+        padding: 0.875rem;
+        border: 1px solid #dce5e9;
+        border-radius: 1rem;
+        background: white;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+
+    body[data-monir-page="admin"] .supervisor-data-region td {
+        display: block;
+        min-inline-size: 0;
+        max-inline-size: none;
+        padding: 0;
+        text-align: start;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .supervisor-data-region td[data-label]::before {
+        display: block;
+        margin-block-end: 0.25rem;
+        color: #64748b;
+        font-size: 0.75rem;
+        font-weight: 700;
+        content: attr(data-label);
+    }
+
+    .supervisor-data-region td:is([colspan], [data-wide]) { 
+        grid-column: 1 / -1; 
+    }
+    
+    body[data-monir-page="admin"] .supervisor-data-region td[data-row-number] { 
+        display: none; 
+    }
+    
+    .supervisor-data-region .supervisor-actions { 
+        justify-content: flex-start; 
+        grid-column: 1 / -1;
+    }
+    
+    .supervisor-data-region [data-attendance-status] {
+        grid-column: 1 / -1;
+    }
+
+    .supervisor-data-region [data-attendance-status] .flex { 
+        flex-wrap: wrap; 
+        gap: 0.35rem;
+    }
+}
+
+@media (max-width: 639px) {
+    /* Mobile Phone Viewport (375px - 639px) */
+    .supervisor-data-region tbody > tr {
+        grid-template-columns: 1fr;
+        gap: 0.625rem;
+        padding: 0.75rem;
+    }
+
+    .supervisor-rates {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /* Mobile Button Minimum Touch Target */
+    .supervisor-data-region button,
+    .supervisor-data-region a[role="button"] {
+        min-height: 40px;
+        min-width: 40px;
+    }
+}
+
+@media (min-width: 640px) and (max-width: 1199px) {
+    /* Tablet Viewport (640px - 1199px) */
+    .supervisor-data-region tbody > tr { 
+        grid-template-columns: repeat(3, minmax(0, 1fr)); 
+    }
+    .supervisor-data-region [data-student-name] { 
+        grid-column: span 2; 
+    }
+}
+
+@media (min-width: 1200px) {
+    /* Desktop Viewport (1200px+) */
+    .supervisor-data-region table {
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+    
+    .supervisor-data-region th {
+        position: sticky;
+        top: 0;
+        background-color: #f8fafc;
+        z-index: 10;
+    }
+}

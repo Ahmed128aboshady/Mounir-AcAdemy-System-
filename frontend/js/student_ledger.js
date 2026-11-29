@@ -725,11 +725,11 @@
 
                     <!-- Total Charged / Purchased -->
                     <div class="p-3 rounded-2xl border border-blue-200 bg-blue-50/70 text-blue-950 flex flex-col justify-between">
-                        <span class="text-[10px] text-blue-800 font-bold block">إجمالي الحصص المشحونة</span>
+                        <span class="text-[10px] text-blue-800 font-bold block">إجمالي الحصص المحسوب</span>
                         <div class="text-xl sm:text-2xl font-black text-blue-900 mt-1 leading-none">
                             ${totalChargedCredits} <span class="text-xs font-bold">حصة</span>
                         </div>
-                        <span class="text-[9px] text-blue-700 mt-1 block font-bold">باقة تأسيسية + تجديدات</span>
+                        <span class="text-[9px] text-blue-700 mt-1 block font-bold">تأسيسي تقديري + تجديدات</span>
                     </div>
 
                     <!-- Present Sessions -->
@@ -763,7 +763,7 @@
                 <!-- Equation Transparency Banner -->
                 <div class="bg-slate-100/90 border border-slate-200 rounded-xl p-2.5 px-3 text-[11px] text-slate-700 flex flex-col sm:flex-row items-center sm:justify-between gap-2 text-center sm:text-right">
                     <div class="flex items-center justify-center sm:justify-start gap-1 sm:gap-1.5 flex-wrap">
-                        <span class="font-black text-slate-900 whitespace-nowrap">معادلة انضباط الرصيد:</span>
+                        <span class="font-black text-slate-900 whitespace-nowrap">ملخص حساب الرصيد:</span>
                         <span class="bg-white px-2 py-0.5 rounded-lg border border-slate-200 font-mono shadow-2xs whitespace-nowrap">المشحون (${totalChargedCredits})</span>
                         <span class="text-slate-400 font-bold">=</span>
                         <span class="bg-white px-2 py-0.5 rounded-lg border border-emerald-200 font-mono text-emerald-800 shadow-2xs whitespace-nowrap">حضور (${presentCount})</span>
@@ -772,7 +772,7 @@
                         <span class="text-slate-400 font-bold">+</span>
                         <span class="bg-white px-2 py-0.5 rounded-lg border border-indigo-200 font-mono font-black text-indigo-900 shadow-2xs whitespace-nowrap">المتبقي (${remainingCredits})</span>
                     </div>
-                    <span class="text-[10px] text-slate-500 font-bold whitespace-nowrap bg-white/80 px-2 py-0.5 rounded-md border border-slate-200/60 shadow-2xs">معادلة الحسابات متطابقة 100%</span>
+                    <span class="text-[10px] text-slate-500 font-bold whitespace-nowrap bg-white/80 px-2 py-0.5 rounded-md border border-slate-200/60 shadow-2xs">الرصيد التأسيسي تقديري</span>
                 </div>
 
                 <!-- 3. Navigation Tabs -->
@@ -970,7 +970,7 @@
                     </td>
                     <td class="p-2.5">
                         <span class="bg-blue-100 text-blue-950 font-black px-2 py-0.5 rounded-lg text-[10px] inline-flex items-center gap-1 border border-blue-200">
-                            <span>اشتراك تأسيسي</span>
+                            <span>اشتراك تأسيسي تقديري</span>
                         </span>
                     </td>
                     <td class="p-2.5 font-black text-emerald-700 font-mono text-xs">+${initialCredits} حصص</td>
@@ -1052,8 +1052,8 @@
             events.push({
                 type: 'credit',
                 date: new Date(enrolledDate || '2026-09-01'),
-                title: 'شحن رصيد الاشتراك التأسيسي',
-                details: 'بدء التدريب بالأكاديمية',
+                title: 'رصيد الاشتراك التأسيسي التقديري',
+                details: 'محسوب من الرصيد الحالي والحصص المسجلة والتجديدات',
                 delta: initialCredits,
                 badge: 'تأسيس'
             });

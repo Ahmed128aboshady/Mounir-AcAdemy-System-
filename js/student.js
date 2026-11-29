@@ -56,22 +56,19 @@ function initStudentPage() {
                 authBtn.innerHTML = `<span class="hidden sm:inline">تسجيل الخروج (${name})</span><span class="sm:hidden text-[11px]">خروج</span>`;
                 authBtn.title = 'تسجيل الخروج (' + name + ')';
                 authBtn.className = 'text-xs bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 px-2 sm:px-2.5 py-1.5 rounded-lg font-bold transition cursor-pointer flex items-center gap-1 shrink-0';
-                authBtn.onclick = (e) => {
+                authBtn.onclick = async (e) => {
                     e.preventDefault();
-                    if (window.MonirPopup) {
-                        window.MonirPopup.confirm('هل ترغب في تسجيل الخروج من حسابك؟', 'تسجيل الخروج', 'question', 'نعم، تسجيل الخروج', 'إلغاء')
-                            .then(confirmed => {
-                                if (confirmed) {
-                                    localStorage.removeItem('monir_current_user');
-                                    localStorage.removeItem('monir_auth_token');
-                                    window.location.href = 'login.html';
-                                }
-                            });
-                    } else if (confirm('هل ترغب في تسجيل الخروج؟')) {
-                        localStorage.removeItem('monir_current_user');
-                        localStorage.removeItem('monir_auth_token');
-                        window.location.href = 'login.html';
+                    const confirmed = window.MonirPopup
+                        ? await window.MonirPopup.confirm('هل ترغب في تسجيل الخروج من حسابك؟', 'تسجيل الخروج', 'question', 'نعم، تسجيل الخروج', 'إلغاء')
+                        : confirm('هل ترغب في تسجيل الخروج؟');
+                    if (!confirmed) return;
+                    if (window.MonirDB?.requiresAttendanceAuth?.()) {
+                        const { error } = await window.MonirDB.getClient().auth.signOut();
+                        if (error) return alert('تعذّر إنهاء جلسة الدخول. حاول مرة أخرى.');
                     }
+                    localStorage.removeItem('monir_current_user');
+                    localStorage.removeItem('monir_auth_token');
+                    window.location.href = 'login.html';
                 };
             }
         } catch(e) {}
@@ -286,6 +283,7 @@ async function loadStudentProfile() {
         }
 
         if (!data || !data.student) {
+            if (window.MonirDB?.requiresAttendanceAuth?.()) throw new Error('تعذّر تحميل حساب الطالب.');
             const res = await fetch('/api/student/' + encodeURIComponent(lookupKey));
             data = await res.json();
         }
@@ -873,7 +871,7 @@ function extractQuranPlan(rawSurah, rawAya, studentId, studentCode) {
     }
 
     // Check localStorage cache if any fields are empty
-    const cacheKeys = [
+    const cacheKeys = enrolledCoursesList.length > 1 ? [] : [
         studentId ? ('monir_quran_plan_' + studentId) : null,
         studentCode ? ('monir_quran_plan_' + studentCode) : null,
         studentId ? ('monir_surah_progress_' + studentId) : null,
@@ -912,7 +910,7 @@ function checkAndRenderQuranWidget(courses) {
             rawAya = c.current_aya;
         }
     }
-    if (!rawSurah && curStudent && curStudent.current_surah) {
+    if (!rawSurah && enrolledCoursesList.length <= 1 && curStudent.current_surah) {
         rawSurah = curStudent.current_surah;
         rawAya = curStudent.current_aya;
     }
@@ -1913,6 +1911,7 @@ window.toggleCourseAccordion = toggleCourseAccordion;
 
 function selectCourseTab(cName) {
     selectedCourseName = cName;
+    checkAndRenderQuranWidget(enrolledCoursesList);
     if (cName.includes('تفسير') || cName.includes('تدبر')) {
         currentGeneralTrack = 'tafsir';
     } else if (cName.includes('حديث') || cName.includes('سنة')) {
@@ -2634,8 +2633,9 @@ function renderLectureCard(l, isCurrentDue = false, isScheduledToday = false) {
             : (currentCourseInfo.google_meet_url || 'https://meet.google.com'));
 
     // Extract Quran Progress (الورد وموضع التلاوة والحفظ والماضي)
-    let rawLectureSurah = (l.current_surah || currentCourseInfo.current_surah || curStudent.current_surah || '').trim();
-    let rawLectureAya = l.current_aya || currentCourseInfo.current_aya || curStudent.current_aya || null;
+    const legacyPlan = enrolledCoursesList.length <= 1 ? curStudent : {};
+    let rawLectureSurah = (l.current_surah || currentCourseInfo.current_surah || legacyPlan.current_surah || '').trim();
+    let rawLectureAya = l.current_aya || currentCourseInfo.current_aya || legacyPlan.current_aya || null;
     const sId = curStudent.id || currentStudentId;
     const sCode = curStudent.student_code;
 
@@ -2970,106 +2970,119 @@ function updateBottomMeetButtonState(rc, courseName) {
 // ═══════════════════════════════════════════════════════════
 let pendingClassroomTarget = null;
 
-function requestClassroomJoin(targetUrl, courseName, lectureId) {
-    pendingClassroomTarget = {
-        url: targetUrl,
-        courseName: courseName || (typeof selectedCourseName !== 'undefined' ? selectedCourseName : 'حلقة القرآن الكريم والتدبر'),
-        lectureId: lectureId || null
-    };
-
-    const modal = document.getElementById('confirmClassroomEntryModal');
-    if (!modal) {
-        executeClassroomJoin(targetUrl, pendingClassroomTarget.courseName, lectureId);
+function requestClassroomJoin(targetUrl, courseName) {
+    if (classroomEntryPending) return;
+    let room;
+    try {
+        room = new URL(targetUrl);
+        if (room.protocol !== 'https:' || room.username || room.password) throw new Error('Invalid classroom URL');
+    } catch {
+        alert('رابط القاعة غير متاح. تواصل مع الدعم.');
         return;
     }
 
-    const cNameEl = document.getElementById('confirmClassroomCourseName');
-    const sNameEl = document.getElementById('confirmClassroomStudentName');
-    const sData = window.currentStudentData || {};
-    const stObj = sData.student || sData;
-    let sName = stObj.name;
-    if (!sName) {
-        try {
-            const u = JSON.parse(localStorage.getItem('monir_current_user') || '{}');
-            sName = u.full_name || u.name;
-        } catch(e) {}
-    }
-    sName = sName || 'طالب الأكاديمية';
+    const modal = document.getElementById('confirmClassroomEntryModal');
+    if (!modal) return;
+    pendingClassroomTarget = {
+        url: room.href,
+        courseName: courseName || selectedCourseName || 'حلقة القرآن الكريم والتدبر'
+    };
+    const student = window.currentStudentData?.student;
+    document.getElementById('confirmClassroomCourseName').textContent = pendingClassroomTarget.courseName;
+    document.getElementById('confirmClassroomStudentName').textContent = 'الطالب: ' + (student?.name || 'طالب الأكاديمية');
+    const returning = hasActiveSessionPassToday(pendingClassroomTarget.courseName);
+    document.getElementById('confirmClassroomExplanation').textContent = returning
+        ? 'فيه تسجيل للحصة النهارده. يمكنك إعادة فتح القاعة من غير خصم إضافي.'
+        : 'أكد تسجيل الحصة لعرض رابط القاعة. التسجيل لأول مرة اليوم يخصم حصة واحدة من رصيد المسار.';
+    document.getElementById('classroomEntryStatus').textContent = '';
+    document.getElementById('classroomJoinOptions').classList.add('hidden');
+    document.getElementById('classroomLinkFallback').classList.add('hidden');
+    document.getElementById('classroomMeetHelp').classList.toggle('hidden', room.hostname !== 'meet.google.com');
+    document.getElementById('classroomJoinLink').removeAttribute('href');
 
-    if (cNameEl) cNameEl.innerText = pendingClassroomTarget.courseName;
-    if (sNameEl) sNameEl.innerText = 'الطالب: ' + sName;
-
-    // Check if re-entry pass is active for today
-    const hasActivePass = (typeof hasActiveSessionPassToday === 'function') ? hasActiveSessionPassToday(pendingClassroomTarget.courseName) : false;
-    let passNoticeEl = document.getElementById('confirmClassroomActivePassNotice');
-    const proceedBtn = document.getElementById('confirmClassroomProceedBtn');
-
-    if (hasActivePass) {
-        if (!passNoticeEl) {
-            passNoticeEl = document.createElement('div');
-            passNoticeEl.id = 'confirmClassroomActivePassNotice';
-            passNoticeEl.className = 'bg-emerald-100 border-2 border-emerald-500 rounded-xl p-3 text-xs text-emerald-950 font-bold mb-3 shadow-xs flex items-center gap-2';
-            const modalBody = modal.querySelector('.space-y-3') || modal.querySelector('.mb-5');
-            if (modalBody) modalBody.insertBefore(passNoticeEl, modalBody.firstChild);
-        }
-        passNoticeEl.innerHTML = `
-            <svg class="w-4 h-4 text-emerald-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-            <span>تنبيه: تم رصد حضورك وخصم الحصة مسبقاً لهذا اليوم. إعادة الدخول متاحة مجاناً وبدون أي خصم إضافي حتى الساعة 12:00 منتصف الليل.</span>
-        `;
-        passNoticeEl.style.display = 'flex';
-        if (proceedBtn) proceedBtn.innerHTML = '<span>نعم، إعادة دخول الحلقة الآن (بدون خصم)</span>';
-    } else {
-        if (passNoticeEl) passNoticeEl.style.display = 'none';
-        if (proceedBtn) proceedBtn.innerHTML = '<span>نعم، دخول الحلقة الآن</span>';
-    }
-
+    const proceed = document.getElementById('confirmClassroomProceedBtn');
+    proceed.textContent = returning ? 'متابعة بدون خصم إضافي' : 'تأكيد تسجيل الحصة';
+    proceed.classList.remove('hidden');
     modal.classList.remove('hidden');
+    proceed.focus();
 }
 
 function closeConfirmClassroomEntryModal() {
-    const modal = document.getElementById('confirmClassroomEntryModal');
-    if (modal) modal.classList.add('hidden');
+    document.getElementById('confirmClassroomEntryModal')?.classList.add('hidden');
     pendingClassroomTarget = null;
 }
 
 async function proceedClassroomEntry() {
-    if (!pendingClassroomTarget) return;
-    const { url, courseName, lectureId } = pendingClassroomTarget;
-    closeConfirmClassroomEntryModal();
-    await executeClassroomJoin(url, courseName, lectureId);
-}
-
-async function executeClassroomJoin(url, courseName) {
-    if (!url || classroomEntryPending) return;
+    const target = pendingClassroomTarget;
     const student = window.currentStudentData?.student;
-    if (!student?.id || isStudentAccountPaused(student)) return;
-    
+    if (!target || classroomEntryPending || !student?.id || isStudentAccountPaused(student)) return;
+
+    const proceed = document.getElementById('confirmClassroomProceedBtn');
+    const status = document.getElementById('classroomEntryStatus');
     classroomEntryPending = true;
-    let classroomTab = null;
+    proceed.disabled = true;
+    status.textContent = 'جاري تأكيد تسجيل الحصة…';
     try {
-        classroomTab = window.open('about:blank', '_blank');
-        if (classroomTab) classroomTab.opener = null;
-
         if (!window.MonirDB?.isConfigured()) throw new Error('Attendance service unavailable');
-        const { data, error } = await window.MonirDB.getClient().rpc('record_student_classroom_entry', {
-            p_student_id: student.id,
-            p_course_name: courseName
-        });
+        const client = window.MonirDB.getClient();
+        const { data, error } = window.MonirDB.requiresAttendanceAuth?.()
+            ? await client.rpc('student_portal_classroom_entry', { p_course_name: target.courseName })
+            : await client.rpc('record_student_classroom_entry', { p_student_id: student.id, p_course_name: target.courseName });
         if (error || !data) throw error || new Error('Attendance was not confirmed');
+        if (window.currentStudentData?.student?.id !== student.id) return;
 
-        confirmedClassroomPasses.set(courseName, getMonirLocalDateStr());
-        if (classroomTab && !classroomTab.closed) classroomTab.location.replace(url);
-        else {
-            window.location.assign(url);
-            return;
+        confirmedClassroomPasses.set(target.courseName, getMonirLocalDateStr());
+        const balance = data.remaining_credits;
+        if (Number.isInteger(balance) && balance >= 0) {
+            for (const courses of [enrolledCoursesList, window.currentStudentData.enrolled_courses || []]) {
+                for (const course of courses) {
+                    if (course.course_name !== target.courseName) continue;
+                    course.remaining_credits = balance;
+                    if (Number.isInteger(data.present_count)) course.present_count = data.present_count;
+                }
+            }
+            const activeCourse = selectedCourseName || enrolledCoursesList[0]?.course_name;
+            if (activeCourse === target.courseName) {
+                for (const id of ['statRemainingCredits', 'goalRemainingCreditsDisplay']) {
+                    const field = document.getElementById(id);
+                    if (field) field.textContent = balance;
+                }
+            }
+            renderEnrolledCoursesTabs(getFilteredCoursesList());
         }
-        void loadStudentProfile();
+
+        if (pendingClassroomTarget !== target) return;
+        const link = document.getElementById('classroomJoinLink');
+        link.href = target.url;
+        status.textContent = Number.isInteger(balance)
+            ? `تم تسجيل الحصة في المنصة. الرصيد المتبقي في المسار: ${balance}.`
+            : 'تم تسجيل الحصة في المنصة. افتح رابط القاعة للانضمام.';
+        proceed.classList.add('hidden');
+        document.getElementById('classroomJoinOptions').classList.remove('hidden');
+        link.focus();
     } catch (error) {
-        classroomTab?.close();
         console.warn('[Student attendance]', error);
-        alert('تعذّر تأكيد الحضور. حاول دخول الحصة مرة أخرى أو تواصل مع الدعم.');
+        if (pendingClassroomTarget === target) status.textContent = 'تعذّر تأكيد الحصة. حاول مرة أخرى أو تواصل مع الدعم.';
     } finally {
         classroomEntryPending = false;
+        proceed.disabled = false;
+    }
+}
+
+async function copyConfirmedClassroomLink() {
+    const link = document.getElementById('classroomJoinLink');
+    const url = link.getAttribute('href');
+    if (!url) return;
+    const fallback = document.getElementById('classroomLinkFallback');
+    try {
+        await navigator.clipboard.writeText(url);
+        fallback.classList.add('hidden');
+        document.getElementById('classroomEntryStatus').textContent = 'تم نسخ رابط القاعة.';
+    } catch {
+        fallback.value = url;
+        fallback.classList.remove('hidden');
+        fallback.select();
+        document.getElementById('classroomEntryStatus').textContent = 'انسخ الرابط من الحقل الظاهر.';
     }
 }
 
@@ -3521,9 +3534,11 @@ async function loadNotifications(overrideId = null, overrideCode = null, preload
         }
 
         // 4. Ensure the active Quran plan has a top-priority notification
+        const planCourse = enrolledCoursesList.find(course => course.course_name === selectedCourseName)
+            || (enrolledCoursesList.length <= 1 ? enrolledCoursesList[0] || curStudent : {});
         const plan = preloadedPlan || extractQuranPlan(
-            curStudent.current_surah,
-            curStudent.current_aya,
+            planCourse.current_surah,
+            planCourse.current_aya,
             sId,
             sCode
         );
