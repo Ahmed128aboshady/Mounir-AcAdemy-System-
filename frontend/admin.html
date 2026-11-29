@@ -173,47 +173,52 @@
     <!-- Mobile Slide Drawer Backdrop -->
     <div id="adminSidebarBackdrop" onclick="closeAdminSidebar()" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 hidden transition-opacity duration-300 opacity-0 lg:hidden"></div>
 
-    <!-- Dark Sidebar Navigation Drawer (Matches reference dashboard theme) -->
-    <aside id="adminSidebar" class="fixed top-0 right-0 h-full w-72 bg-[#0B192C] text-slate-300 z-50 flex flex-col shadow-2xl transition-transform duration-300 ease-in-out translate-x-full lg:translate-x-0 border-l border-slate-800/80 select-none">
+    <!-- Floating Quick Menu Button for Mobile (Always accessible on scroll) -->
+    <button type="button" id="adminFloatingMobileMenuBtn" onclick="toggleAdminSidebar()" class="lg:hidden fixed bottom-5 right-5 z-40 w-12 h-12 rounded-2xl bg-[#1F274B] text-white shadow-xl shadow-slate-900/40 border border-indigo-400/40 flex items-center justify-center transition active:scale-95 cursor-pointer" aria-label="فتح القائمة الرئيسية" title="القائمة الرئيسية">
+        <svg class="w-6 h-6 text-[#57BA9E]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+
+    <!-- Dark Sidebar Navigation Drawer (Harmonized Brand Navy #1F274B + Mint #57BA9E) -->
+    <aside id="adminSidebar" class="fixed top-0 right-0 h-full w-72 bg-[#1F274B] text-slate-300 z-50 flex flex-col shadow-2xl transition-transform duration-300 ease-in-out translate-x-full lg:translate-x-0 border-l border-[#2D396E] select-none">
         <!-- Sidebar Brand Header -->
-        <div class="h-16 px-4 flex items-center justify-between border-b border-slate-800/80 bg-[#081220] shrink-0">
+        <div class="h-16 px-4 flex items-center justify-between border-b border-[#2D396E] bg-[#161C36] shrink-0">
             <div class="flex items-center gap-3 min-w-0">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-700 via-indigo-800 to-slate-900 flex items-center justify-center p-1.5 shadow-md border border-indigo-400/20 shrink-0">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#41519C] to-[#1F274B] flex items-center justify-center p-1.5 shadow-md border border-[#57BA9E]/30 shrink-0">
                     <img src="images/monir_logo_white.png" alt="أكاديمية منير" class="w-full h-full object-contain" onerror="this.src='favicon.ico'">
                 </div>
                 <div class="min-w-0">
                     <h2 class="text-white font-black text-sm tracking-wide truncate">أكاديمية منير</h2>
-                    <p class="text-[10px] text-indigo-300 font-bold truncate">لوحة الإشراف الذكية</p>
+                    <p class="text-[10px] text-[#57BA9E] font-bold truncate">لوحة الإشراف الذكية</p>
                 </div>
             </div>
             <!-- Mobile Close Button (X) -->
-            <button type="button" onclick="closeAdminSidebar()" class="lg:hidden w-8 h-8 rounded-lg bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700 flex items-center justify-center transition cursor-pointer" aria-label="إغلاق القائمة">
+            <button type="button" onclick="closeAdminSidebar()" class="lg:hidden w-8 h-8 rounded-lg bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 flex items-center justify-center transition cursor-pointer" aria-label="إغلاق القائمة">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
 
-        <!-- Sidebar Menu Items (Scrollable) -->
+        <!-- Sidebar Menu Items (Tab Switchers) -->
         <div class="flex-1 overflow-y-auto px-3 py-3 space-y-4 scrollbar-thin scrollbar-thumb-slate-700">
             <!-- Group 1: المتابعة والعمليات الحية -->
             <div>
                 <div class="text-[10px] font-black uppercase tracking-wider text-slate-400 px-3 mb-1.5">المتابعة والعمليات الحية</div>
                 <nav class="space-y-1">
-                    <button type="button" onclick="navigateToAdminSection('sectionOverviewStats', this)" class="admin-nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold bg-[#dc2626] text-white shadow-md shadow-red-950/40 transition text-right group cursor-pointer" data-section="sectionOverviewStats">
-                        <svg class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
-                        <span class="truncate">نظرة عامة والإحصائيات</span>
+                    <button type="button" onclick="switchAdminTab('overview', this)" class="admin-nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-black bg-[#57BA9E] text-slate-950 shadow-md shadow-[#57BA9E]/20 transition text-right group cursor-pointer" data-tab="overview">
+                        <svg class="w-4 h-4 text-slate-950 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+                        <span class="truncate">نظرة عامة والعمليات</span>
                     </button>
 
-                    <button type="button" onclick="navigateToAdminSection('sectionDailyAttendanceMatching', this)" class="admin-nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800/80 hover:text-white transition text-right group cursor-pointer" data-section="sectionDailyAttendanceMatching">
+                    <button type="button" onclick="switchAdminTab('attendance', this)" class="admin-nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/10 hover:text-white transition text-right group cursor-pointer" data-tab="attendance">
                         <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         <span class="truncate">الحضور ومطابقة Excel</span>
                     </button>
 
-                    <button type="button" onclick="navigateToAdminSection('sectionTodayTeachersSchedule', this)" class="admin-nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800/80 hover:text-white transition text-right group cursor-pointer" data-section="sectionTodayTeachersSchedule">
-                        <svg class="w-4 h-4 text-indigo-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    <button type="button" onclick="switchAdminTab('today-teachers', this)" class="admin-nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/10 hover:text-white transition text-right group cursor-pointer" data-tab="today-teachers">
+                        <svg class="w-4 h-4 text-indigo-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                         <span class="truncate">كشف المعلمين اليومي</span>
                     </button>
 
-                    <button type="button" onclick="navigateToAdminSection('sectionSupervisorSchedule', this)" class="admin-nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800/80 hover:text-white transition text-right group cursor-pointer" data-section="sectionSupervisorSchedule">
+                    <button type="button" onclick="switchAdminTab('supervisor-schedule', this)" class="admin-nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/10 hover:text-white transition text-right group cursor-pointer" data-tab="supervisor-schedule">
                         <svg class="w-4 h-4 text-sky-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         <span class="truncate">جدول المشرفين بالساعة</span>
                     </button>
@@ -224,22 +229,22 @@
             <div>
                 <div class="text-[10px] font-black uppercase tracking-wider text-slate-400 px-3 mb-1.5">المجموعات والمسارات</div>
                 <nav class="space-y-1">
-                    <button type="button" onclick="navigateToAdminSection('sectionGroupsAdmin', this)" class="admin-nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800/80 hover:text-white transition text-right group cursor-pointer" data-section="sectionGroupsAdmin">
+                    <button type="button" onclick="switchAdminTab('groups', this)" class="admin-nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/10 hover:text-white transition text-right group cursor-pointer" data-tab="groups">
                         <svg class="w-4 h-4 text-blue-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
                         <span class="truncate">إدارة المجموعات الكاملة</span>
                     </button>
 
-                    <button type="button" onclick="navigateToAdminSection('sectionTeacherCourseHub', this)" class="admin-nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800/80 hover:text-white transition text-right group cursor-pointer" data-section="sectionTeacherCourseHub">
+                    <button type="button" onclick="switchAdminTab('courses-hub', this)" class="admin-nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/10 hover:text-white transition text-right group cursor-pointer" data-tab="courses-hub">
                         <svg class="w-4 h-4 text-teal-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
                         <span class="truncate">إشراف وتوزيع المسارات</span>
                     </button>
 
-                    <button type="button" onclick="navigateToAdminSection('sectionGeneralLecturesAdmin', this)" class="admin-nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800/80 hover:text-white transition text-right group cursor-pointer" data-section="sectionGeneralLecturesAdmin">
+                    <button type="button" onclick="switchAdminTab('lectures', this)" class="admin-nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/10 hover:text-white transition text-right group cursor-pointer" data-tab="lectures">
                         <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
                         <span class="truncate">المحاضرات والأوائل</span>
                     </button>
 
-                    <button type="button" onclick="navigateToAdminSection('sectionLectureDurations', this)" class="admin-nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800/80 hover:text-white transition text-right group cursor-pointer" data-section="sectionLectureDurations">
+                    <button type="button" onclick="switchAdminTab('lecture-durations', this)" class="admin-nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/10 hover:text-white transition text-right group cursor-pointer" data-tab="lecture-durations">
                         <svg class="w-4 h-4 text-violet-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         <span class="truncate">مدة المحاضرات والحصص</span>
                     </button>
@@ -250,17 +255,17 @@
             <div>
                 <div class="text-[10px] font-black uppercase tracking-wider text-slate-400 px-3 mb-1.5">الأداء والماليات</div>
                 <nav class="space-y-1">
-                    <button type="button" onclick="navigateToAdminSection('sectionSupervisorPayroll', this)" class="admin-nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800/80 hover:text-white transition text-right group cursor-pointer" data-section="sectionSupervisorPayroll">
+                    <button type="button" onclick="switchAdminTab('payroll', this)" class="admin-nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/10 hover:text-white transition text-right group cursor-pointer" data-tab="payroll">
                         <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         <span class="truncate">رواتب ومستحقات المعلمين</span>
                     </button>
 
-                    <button type="button" onclick="navigateToAdminSection('sectionTeacherPerformance', this)" class="admin-nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800/80 hover:text-white transition text-right group cursor-pointer" data-section="sectionTeacherPerformance">
+                    <button type="button" onclick="switchAdminTab('performance', this)" class="admin-nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/10 hover:text-white transition text-right group cursor-pointer" data-tab="performance">
                         <svg class="w-4 h-4 text-pink-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
                         <span class="truncate">تقرير أداء المعلمين والتسرب</span>
                     </button>
 
-                    <button type="button" onclick="navigateToAdminSection('sectionPausedStudents', this)" class="admin-nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800/80 hover:text-white transition text-right group cursor-pointer" data-section="sectionPausedStudents">
+                    <button type="button" onclick="switchAdminTab('paused-students', this)" class="admin-nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/10 hover:text-white transition text-right group cursor-pointer" data-tab="paused-students">
                         <svg class="w-4 h-4 text-rose-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         <span class="truncate">الطلاب المتوقفين واستعادتهم</span>
                     </button>
@@ -271,17 +276,17 @@
             <div>
                 <div class="text-[10px] font-black uppercase tracking-wider text-slate-400 px-3 mb-1.5">الدعم والأدوات</div>
                 <nav class="space-y-1">
-                    <button type="button" onclick="navigateToAdminSection('sectionSupportCenter', this)" class="admin-nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800/80 hover:text-white transition text-right group cursor-pointer" data-section="sectionSupportCenter">
+                    <button type="button" onclick="switchAdminTab('support', this)" class="admin-nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/10 hover:text-white transition text-right group cursor-pointer" data-tab="support">
                         <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
                         <span class="truncate">مركز الدعم والشكاوى</span>
                     </button>
 
-                    <button type="button" onclick="navigateToAdminSection('sectionBulkStudents', this)" class="admin-nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800/80 hover:text-white transition text-right group cursor-pointer" data-section="sectionBulkStudents">
+                    <button type="button" onclick="switchAdminTab('bulk-students', this)" class="admin-nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/10 hover:text-white transition text-right group cursor-pointer" data-tab="bulk-students">
                         <svg class="w-4 h-4 text-cyan-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
                         <span class="truncate">إدارة متقدمة للطلاب</span>
                     </button>
 
-                    <button type="button" onclick="navigateToAdminSection('sectionDatabaseBackup', this)" class="admin-nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800/80 hover:text-white transition text-right group cursor-pointer" data-section="sectionDatabaseBackup">
+                    <button type="button" onclick="switchAdminTab('database', this)" class="admin-nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/10 hover:text-white transition text-right group cursor-pointer" data-tab="database">
                         <svg class="w-4 h-4 text-slate-400 group-hover:text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/></svg>
                         <span class="truncate">تأمين قاعدة البيانات</span>
                     </button>
@@ -290,13 +295,13 @@
         </div>
 
         <!-- Sidebar Footer: Quick Portals & Logout -->
-        <div class="p-3 border-t border-slate-800/80 bg-[#081220] shrink-0 space-y-2">
+        <div class="p-3 border-t border-[#2D396E] bg-[#161C36] shrink-0 space-y-2">
             <div class="grid grid-cols-2 gap-2 text-center text-xs">
-                <button type="button" onclick="openQuickTeacherSelectorModal()" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-teal-300 font-bold py-2 px-2 rounded-xl transition border border-teal-500/20 flex items-center justify-center gap-1 cursor-pointer">
+                <button type="button" onclick="openQuickTeacherSelectorModal()" class="bg-[#1F274B] hover:bg-[#2D396E] active:scale-95 text-teal-300 font-bold py-2 px-2 rounded-xl transition border border-teal-500/20 flex items-center justify-center gap-1 cursor-pointer">
                     <span class="truncate">بوابات المعلمين</span>
                     <span class="bg-teal-900/80 text-[10px] px-1 py-0.2 rounded font-mono">77</span>
                 </button>
-                <button type="button" onclick="openQuickStudentSelectorModal()" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-indigo-300 font-bold py-2 px-2 rounded-xl transition border border-indigo-500/20 flex items-center justify-center gap-1 cursor-pointer">
+                <button type="button" onclick="openQuickStudentSelectorModal()" class="bg-[#1F274B] hover:bg-[#2D396E] active:scale-95 text-indigo-300 font-bold py-2 px-2 rounded-xl transition border border-indigo-500/20 flex items-center justify-center gap-1 cursor-pointer">
                     <span class="truncate">بروفايل الطالب</span>
                     <span class="bg-indigo-900/80 text-[10px] px-1 py-0.2 rounded font-mono">771</span>
                 </button>
@@ -306,57 +311,55 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
                     <span>تسجيل الخروج</span>
                 </button>
-                <span class="text-[10px] text-slate-500 font-mono">v2.0 Smart</span>
+                <span class="text-[10px] text-slate-400 font-mono">v2.0 Smart</span>
             </div>
         </div>
     </aside>
 
-    <!-- Main Canvas Wrapper (Padded on desktop for right sidebar) -->
-    <div id="adminAppCanvas" class="lg:mr-72 min-h-screen flex flex-col bg-slate-50 transition-all duration-300">
-        <!-- Modern Top Header (Matching Reference Theme) -->
-        <header class="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30 shadow-xs">
-            <div class="px-3 sm:px-6 py-2.5 flex items-center justify-between gap-3">
-                <!-- Right Side: Hamburger Button (Mobile) + Breadcrumb -->
-                <div class="flex items-center gap-2.5 min-w-0">
-                    <button type="button" id="adminMobileMenuBtn" onclick="toggleAdminSidebar()" class="lg:hidden w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 flex items-center justify-center transition shadow-2xs cursor-pointer shrink-0" aria-label="فتح القائمة الجانبية" title="القائمة الرئيسية">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 6h16M4 12h16M4 18h16"/></svg>
-                    </button>
-                    <div class="min-w-0 flex items-center gap-1.5 text-xs sm:text-sm">
-                        <span class="text-slate-400 font-semibold truncate hidden sm:inline">لوحة الإشراف والمتابعة</span>
-                        <span class="text-slate-300 hidden sm:inline">/</span>
-                        <span id="adminCurrentBreadcrumb" class="text-indigo-950 font-black truncate">نظرة عامة والعمليات</span>
-                    </div>
+    <!-- Main Canvas Wrapper (Fixed top padding pt-16 + desktop margin lg:mr-72) -->
+    <div id="adminAppCanvas" class="lg:mr-72 min-h-screen flex flex-col bg-slate-50 transition-all duration-300 pt-16">
+        <!-- FIXED Rock-Solid Top Header (Always Fixed on Screen!) -->
+        <header class="fixed top-0 left-0 right-0 lg:right-72 h-16 bg-white/95 backdrop-blur-md border-b border-slate-200 z-40 shadow-xs flex items-center justify-between px-3 sm:px-6">
+            <!-- Right Side: Hamburger Button (Mobile) + Breadcrumb -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <button type="button" id="adminMobileMenuBtn" onclick="toggleAdminSidebar()" class="lg:hidden w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 flex items-center justify-center transition shadow-2xs cursor-pointer shrink-0" aria-label="فتح القائمة الجانبية" title="القائمة الرئيسية">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </button>
+                <div class="min-w-0 flex items-center gap-1.5 text-xs sm:text-sm">
+                    <span class="text-slate-400 font-semibold truncate hidden sm:inline">لوحة الإشراف والمتابعة</span>
+                    <span class="text-slate-300 hidden sm:inline">/</span>
+                    <span id="adminCurrentBreadcrumb" class="text-indigo-950 font-black truncate">نظرة عامة والعمليات</span>
+                </div>
+            </div>
+
+            <!-- Left Side: Supervisor info, Live Chat, Exports, Logout -->
+            <div class="flex items-center gap-2 shrink-0">
+                <div class="hidden md:flex items-center gap-1.5 text-xs bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200 text-slate-700">
+                    <span class="text-slate-400 text-[11px]">المشرف:</span>
+                    <strong class="text-indigo-950 text-xs font-black" id="adminHeaderName">إدارة الأكاديمية</strong>
                 </div>
 
-                <!-- Left Side: Supervisor info, Live Chat, Exports, Logout -->
-                <div class="flex items-center gap-2 shrink-0">
-                    <div class="hidden md:flex items-center gap-1.5 text-xs bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200 text-slate-700">
-                        <span class="text-slate-400 text-[11px]">المشرف:</span>
-                        <strong class="text-indigo-950 text-xs font-black" id="adminHeaderName">إدارة الأكاديمية</strong>
-                    </div>
+                <button type="button" onclick="exportAllStudentBalancesExcel()" class="hidden sm:inline-flex items-center gap-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold px-2.5 py-1.5 rounded-xl transition cursor-pointer" title="تصدير كشف شامل بأرصدة جميع الطلاب Excel">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    <span>تصدير الأرصدة</span>
+                </button>
 
-                    <button type="button" onclick="exportAllStudentBalancesExcel()" class="hidden sm:inline-flex items-center gap-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold px-2.5 py-1.5 rounded-xl transition cursor-pointer" title="تصدير كشف شامل بأرصدة جميع الطلاب Excel">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                        <span>تصدير الأرصدة</span>
-                    </button>
+                <button type="button" onclick="openLiveChatModal()" class="relative bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black px-3 py-1.5 rounded-xl transition shadow-xs flex items-center gap-1.5 cursor-pointer shrink-0" title="شات ورسائل الدعم الفني">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+                    <span class="hidden sm:inline">شات الدعم</span>
+                    <span id="liveChatGlobalBadge" class="hidden absolute -top-1 -right-1 bg-red-600 text-white text-[10px] font-black w-4 h-4 rounded-full flex items-center justify-center animate-bounce border border-white">0</span>
+                </button>
 
-                    <button type="button" onclick="openLiveChatModal()" class="relative bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black px-3 py-1.5 rounded-xl transition shadow-xs flex items-center gap-1.5 cursor-pointer shrink-0" title="شات ورسائل الدعم الفني">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
-                        <span class="hidden sm:inline">شات الدعم</span>
-                        <span id="liveChatGlobalBadge" class="hidden absolute -top-1 -right-1 bg-red-600 text-white text-[10px] font-black w-4 h-4 rounded-full flex items-center justify-center animate-bounce border border-white">0</span>
-                    </button>
-
-                    <button type="button" onclick="handleAdminLogout()" class="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold px-3 py-1.5 rounded-xl transition whitespace-nowrap flex items-center gap-1 cursor-pointer shrink-0">
-                        <span>خروج</span>
-                    </button>
-                </div>
+                <button type="button" onclick="handleAdminLogout()" class="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold px-3 py-1.5 rounded-xl transition whitespace-nowrap flex items-center gap-1 cursor-pointer shrink-0">
+                    <span>خروج</span>
+                </button>
             </div>
         </header>
 
         <!-- Main Container -->
         <main class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-6 sm:space-y-8 w-full flex-1">
         <!-- Database Backup & Persistence Management Section -->
-        <section id="sectionDatabaseBackup" class="bg-white border-2 border-indigo-200 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-sm space-y-4">
+        <section id="sectionDatabaseBackup" class="admin-tab-pane bg-white border-2 border-indigo-200 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-sm space-y-4">
             <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3 sm:gap-4 pb-3 sm:pb-4 border-b border-slate-100">
                 <div class="w-full lg:w-auto">
                     <div class="flex items-center flex-wrap gap-1.5 sm:gap-2 mb-1">
@@ -403,7 +406,7 @@
 
 
         <!-- Top Stats Row -->
-        <section id="sectionOverviewStats" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
+        <section id="sectionOverviewStats" class="admin-tab-pane grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
             <div class="bg-white p-3 sm:p-4 rounded-xl sm:rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
                 <div class="text-[11px] sm:text-xs text-slate-500 font-semibold">المسارات المفعلة</div>
                 <div class="mt-1" id="statCoursesCount">
@@ -432,7 +435,7 @@
         </section>
 
         <!-- General Academy Lectures, Leaderboard & Quizzes System (منظومة المحاضرات العامة ولوحة شرف المتفوقين) -->
-        <section class="bg-white rounded-2xl sm:rounded-3xl border-2 border-emerald-300 p-4 sm:p-6 shadow-sm space-y-4" id="sectionDailyAttendanceMatching">
+        <section class="admin-tab-pane hidden bg-white rounded-2xl sm:rounded-3xl border-2 border-emerald-300 p-4 sm:p-6 shadow-sm space-y-4" id="sectionDailyAttendanceMatching">
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-100 cursor-pointer select-none group" onclick="toggleDashboardSection('dailyMatchingContent', 'dailyMatchingToggleBtn', 'dailyMatchingStateBadge')">
                 <div class="flex items-center gap-3">
                     <button type="button" id="dailyMatchingToggleBtn" aria-label="فتح أو طي الحضور اليومي" aria-controls="dailyMatchingContent" aria-expanded="true" class="w-9 h-9 rounded-xl bg-emerald-50 group-hover:bg-emerald-100 text-emerald-700 flex items-center justify-center transition shadow-sm shrink-0">
@@ -749,7 +752,7 @@
 
 
         <!-- 3c. جدول معلمين اليوم وأكواد ومواعيد المجموعات المقررة (خاص بالإشراف والإدارة) -->
-        <section class="bg-white rounded-2xl sm:rounded-3xl border-2 border-indigo-300 p-4 sm:p-6 shadow-sm space-y-4" id="sectionTodayTeachersSchedule">
+        <section class="admin-tab-pane hidden bg-white rounded-2xl sm:rounded-3xl border-2 border-indigo-300 p-4 sm:p-6 shadow-sm space-y-4" id="sectionTodayTeachersSchedule">
             <!-- Collapsible Dropdown Header -->
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-100 cursor-pointer select-none group" onclick="toggleDashboardSection('todayTeachersDropdownContent', 'todayTeachersToggleBtn', 'todayTeachersStateBadge')">
                 <div class="flex items-center gap-3">
@@ -836,7 +839,7 @@
         </section>
 
 
-        <section class="bg-white rounded-2xl sm:rounded-3xl border-2 border-indigo-200 p-4 sm:p-6 shadow-sm space-y-4" id="sectionSupervisorSchedule">
+        <section class="admin-tab-pane hidden bg-white rounded-2xl sm:rounded-3xl border-2 border-indigo-200 p-4 sm:p-6 shadow-sm space-y-4" id="sectionSupervisorSchedule">
             <!-- Collapsible Dropdown Header -->
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-100 cursor-pointer select-none group" onclick="toggleDashboardSection('supervisorScheduleContent', 'supervisorScheduleToggleBtn', 'supervisorScheduleStateBadge')">
                 <div class="flex items-center gap-3">
@@ -1031,7 +1034,7 @@
         </section>
 
 
-        <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4" id="sectionGroupsAdmin">
+        <section class="admin-tab-pane hidden bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4" id="sectionGroupsAdmin">
             <!-- Collapsible Dropdown Header -->
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-100 cursor-pointer select-none group" onclick="toggleAdminGroupsDropdown()">
                 <div class="flex items-center gap-3">
@@ -1083,7 +1086,7 @@
         </section>
 
 
-        <section class="bg-white rounded-2xl sm:rounded-3xl border-2 border-amber-300 p-4 sm:p-6 shadow-sm space-y-4" id="sectionSupervisorPayroll">
+        <section class="admin-tab-pane hidden bg-white rounded-2xl sm:rounded-3xl border-2 border-amber-300 p-4 sm:p-6 shadow-sm space-y-4" id="sectionSupervisorPayroll">
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-100 cursor-pointer select-none group" onclick="toggleDashboardSection('supervisorPayrollContent', 'supervisorPayrollToggleBtn', 'supervisorPayrollStateBadge')">
                 <div class="flex items-center gap-3">
                     <button type="button" id="supervisorPayrollToggleBtn" aria-label="فتح أو طي المستحقات" aria-controls="supervisorPayrollContent" aria-expanded="true" class="w-9 h-9 rounded-xl bg-amber-50 group-hover:bg-amber-100 text-amber-700 flex items-center justify-center transition shadow-sm shrink-0">
@@ -1189,7 +1192,7 @@
         </section>
 
 
-        <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4" id="sectionTeacherPerformance">
+        <section class="admin-tab-pane hidden bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4" id="sectionTeacherPerformance">
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-100 cursor-pointer select-none group" onclick="toggleDashboardSection('teacherPerformanceContent', 'teacherPerformanceToggleBtn', 'teacherPerformanceStateBadge')">
                 <div class="flex items-center gap-3">
                     <button type="button" id="teacherPerformanceToggleBtn" class="w-9 h-9 rounded-xl bg-slate-100 group-hover:bg-blue-50 group-hover:text-blue-600 text-slate-600 flex items-center justify-center transition shadow-sm shrink-0">
@@ -1231,7 +1234,7 @@
         </section>
 
 
-        <section class="bg-white rounded-2xl sm:rounded-3xl border-2 border-indigo-200 p-4 sm:p-6 shadow-sm space-y-4" id="sectionGeneralLecturesAdmin">
+        <section class="admin-tab-pane hidden bg-white rounded-2xl sm:rounded-3xl border-2 border-indigo-200 p-4 sm:p-6 shadow-sm space-y-4" id="sectionGeneralLecturesAdmin">
             <!-- Collapsible Dropdown Header -->
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-100 cursor-pointer select-none group" onclick="toggleDashboardSection('generalLecturesAdminContent', 'generalLecturesAdminToggleBtn', 'generalLecturesAdminStateBadge')">
                 <div class="flex items-center gap-3">
@@ -1383,7 +1386,7 @@
         </section>
 
 
-        <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4" id="sectionPausedStudents">
+        <section class="admin-tab-pane hidden bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4" id="sectionPausedStudents">
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-100 cursor-pointer select-none group" onclick="toggleDashboardSection('pausedStudentsContent', 'pausedStudentsToggleBtn', 'pausedStudentsStateBadge')">
                 <div class="flex items-center gap-3">
                     <button type="button" id="pausedStudentsToggleBtn" class="w-9 h-9 rounded-xl bg-slate-100 group-hover:bg-amber-50 group-hover:text-amber-600 text-slate-600 flex items-center justify-center transition shadow-sm shrink-0">
@@ -1423,7 +1426,7 @@
         </section>
 
         <!-- 5. Teacher Assignment & Supervised Courses Hub (Collapsible Dropdown) -->
-        <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4" id="sectionTeacherCourseHub">
+        <section class="admin-tab-pane hidden bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4" id="sectionTeacherCourseHub">
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-100 cursor-pointer select-none group" onclick="toggleDashboardSection('teacherCourseGridContent', 'teacherCourseGridToggleBtn', 'teacherCourseGridStateBadge')">
                 <div class="flex items-center gap-3">
                     <button type="button" id="teacherCourseGridToggleBtn" aria-label="فتح أو طي توزيع المعلمين" aria-controls="teacherCourseGridContent" aria-expanded="false" class="w-9 h-9 rounded-xl bg-slate-100 group-hover:bg-blue-50 group-hover:text-blue-600 text-slate-600 flex items-center justify-center transition shadow-sm shrink-0">
@@ -1451,7 +1454,7 @@
         </section>
 
         <!-- 6. Support Tickets Management Inbox -->
-        <section id="sectionSupportCenter" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4">
+        <section id="sectionSupportCenter" class="admin-tab-pane hidden bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4">
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-100">
                 <div>
                     <div class="flex items-center gap-2 mb-1">
@@ -1480,7 +1483,7 @@
         </section>
 
         <!-- 7. Master Lectures Table & Duration Management -->
-        <section id="sectionLectureDurations" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4">
+        <section id="sectionLectureDurations" class="admin-tab-pane hidden bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm space-y-4">
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 pb-3 sm:pb-4 border-b border-slate-100">
                 <div>
                     <h2 class="text-base sm:text-lg font-extrabold text-slate-900" id="tableTitle">جدول المحاضرات المفعلة وإدارة المدة الزمنية</h2>
@@ -1520,7 +1523,7 @@
         <!-- ══════════════════════════════════════════════════════════════ -->
         <!--  BULK STUDENT MANAGER — Shopify-style Smart Table          -->
         <!-- ══════════════════════════════════════════════════════════════ -->
-        <section id="sectionBulkStudents" class="bg-white rounded-2xl sm:rounded-3xl border-2 border-[#41519C]/30 p-4 sm:p-6 shadow-sm space-y-4">
+        <section id="sectionBulkStudents" class="admin-tab-pane hidden bg-white rounded-2xl sm:rounded-3xl border-2 border-[#41519C]/30 p-4 sm:p-6 shadow-sm space-y-4">
 
             <!-- Header (Clickable Accordion Dropdown) -->
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-100 cursor-pointer select-none group" onclick="toggleDashboardSection('bulkStudentsContent', 'bulkStudentsToggleBtn', 'bulkStudentsStateBadge')">
@@ -13440,7 +13443,12 @@ function exportDailyTeachersScheduleExcel() {
 
 
 
-    <!-- Admin Sidebar Navigation & Mobile Drawer Controller -->
+    
+
+
+    
+
+    <!-- Admin SPA Tab Navigation & Mobile Drawer Controller -->
     <script>
         function toggleAdminSidebar() {
             const sidebar = document.getElementById('adminSidebar');
@@ -13483,126 +13491,139 @@ function exportDailyTeachersScheduleExcel() {
             document.body.classList.remove('overflow-hidden', 'lg:overflow-auto');
         }
 
-        let _adminIsNavigating = false;
-        function navigateToAdminSection(sectionId, btn) {
-            // Close mobile drawer if open
-            if (window.innerWidth < 1024) {
-                closeAdminSidebar();
-            }
+        const adminTabMap = {
+            'overview': ['sectionOverviewStats', 'sectionDatabaseBackup'],
+            'attendance': ['sectionDailyAttendanceMatching'],
+            'today-teachers': ['sectionTodayTeachersSchedule'],
+            'supervisor-schedule': ['sectionSupervisorSchedule'],
+            'groups': ['sectionGroupsAdmin'],
+            'courses-hub': ['sectionTeacherCourseHub'],
+            'lectures': ['sectionGeneralLecturesAdmin'],
+            'lecture-durations': ['sectionLectureDurations'],
+            'payroll': ['sectionSupervisorPayroll'],
+            'performance': ['sectionTeacherPerformance'],
+            'paused-students': ['sectionPausedStudents'],
+            'support': ['sectionSupportCenter'],
+            'bulk-students': ['sectionBulkStudents'],
+            'database': ['sectionDatabaseBackup']
+        };
 
-            _adminIsNavigating = true;
-            setTimeout(() => { _adminIsNavigating = false; }, 1200);
+        const adminTabTitles = {
+            'overview': 'نظرة عامة والعمليات',
+            'attendance': 'الحضور ومطابقة Excel',
+            'today-teachers': 'كشف المعلمين اليومي',
+            'supervisor-schedule': 'جدول المشرفين بالساعة',
+            'groups': 'إدارة المجموعات التعليمية',
+            'courses-hub': 'إشراف وتوزيع المسارات',
+            'lectures': 'المحاضرات العامة والأوائل',
+            'lecture-durations': 'مدة المحاضرات والحصص',
+            'payroll': 'رواتب ومستحقات المعلمين',
+            'performance': 'تقرير أداء المعلمين والتسرب',
+            'paused-students': 'الطلاب المتوقفين واستعادتهم',
+            'support': 'مركز الدعم والشكاوى',
+            'bulk-students': 'إدارة متقدمة للطلاب',
+            'database': 'تأمين وإدارة قاعدة البيانات'
+        };
 
-            // Update active pill styling
-            document.querySelectorAll('.admin-nav-item').forEach(el => {
-                el.classList.remove('bg-[#dc2626]', 'text-white', 'shadow-md', 'shadow-red-950/40');
-                el.classList.add('text-slate-300');
-                const icon = el.querySelector('svg');
-                if (icon) icon.classList.remove('text-white');
-            });
-            if (btn) {
-                btn.classList.add('bg-[#dc2626]', 'text-white', 'shadow-md', 'shadow-red-950/40');
-                btn.classList.remove('text-slate-300');
-                const icon = btn.querySelector('svg');
-                if (icon) icon.classList.add('text-white');
-                const label = btn.querySelector('span');
-                const breadcrumb = document.getElementById('adminCurrentBreadcrumb');
-                if (breadcrumb && label) breadcrumb.innerText = label.innerText.trim();
-            }
-
-            // Open collapsible section content if hidden
-            const sec = document.getElementById(sectionId);
-            if (!sec) return;
+        let _isSwitchingTab = false;
+        function switchAdminTab(tabKey, btn = null) {
+            if (_isSwitchingTab) return;
+            _isSwitchingTab = true;
 
             try {
-                if (sectionId === 'sectionDailyAttendanceMatching' && typeof openDailyAttendanceMatchingSection === 'function') {
-                    openDailyAttendanceMatchingSection();
-                } else if (sectionId === 'sectionTodayTeachersSchedule' && typeof ensureOpenAndLoadTodayTeachers === 'function') {
-                    ensureOpenAndLoadTodayTeachers();
-                } else if (sectionId === 'sectionSupervisorSchedule' && typeof ensureOpenAndLoadSupervisorSchedule === 'function') {
-                    ensureOpenAndLoadSupervisorSchedule();
-                } else if (sectionId === 'sectionGroupsAdmin' && typeof ensureOpenAndLoadAdminGroups === 'function') {
-                    ensureOpenAndLoadAdminGroups();
-                } else if (sectionId === 'sectionSupervisorPayroll' && typeof ensureOpenAndLoadPayroll === 'function') {
-                    ensureOpenAndLoadPayroll();
-                } else if (sectionId === 'sectionTeacherPerformance' && typeof ensureOpenAndLoadPerformance === 'function') {
-                    ensureOpenAndLoadPerformance();
-                } else if (sectionId === 'sectionGeneralLecturesAdmin' && typeof ensureOpenAndLoadGeneralLecturesAdmin === 'function') {
-                    ensureOpenAndLoadGeneralLecturesAdmin();
-                } else if (sectionId === 'sectionPausedStudents' && typeof ensureOpenAndLoadPausedStudents === 'function') {
-                    ensureOpenAndLoadPausedStudents();
+                // Close mobile drawer if open
+                if (window.innerWidth < 1024) {
+                    closeAdminSidebar();
                 }
-            } catch(e) {
-                console.warn('Auto-open error:', e);
-            }
 
-            // Smooth scroll with header offset
-            setTimeout(() => {
-                const headerOffset = 70;
-                const elementPosition = sec.getBoundingClientRect().top;
-                const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
-                window.scrollTo({
-                    top: offsetPosition,
-                    behavior: 'smooth'
+                // 1. Hide all tab panes
+                document.querySelectorAll('.admin-tab-pane').forEach(el => {
+                    el.classList.add('hidden');
                 });
 
-                sec.classList.add('ring-4', 'ring-indigo-400/50', 'transition-all');
-                setTimeout(() => {
-                    sec.classList.remove('ring-4', 'ring-indigo-400/50');
-                }, 1400);
-            }, 60);
-        }
-
-        // Scrollspy to keep active sidebar item and breadcrumb in sync
-        document.addEventListener('DOMContentLoaded', () => {
-            const sections = [
-                { id: 'sectionOverviewStats', label: 'نظرة عامة والإحصائيات' },
-                { id: 'sectionDailyAttendanceMatching', label: 'مطابقة الحضور اليومي' },
-                { id: 'sectionTodayTeachersSchedule', label: 'كشف المعلمين اليومي' },
-                { id: 'sectionSupervisorSchedule', label: 'جدول المشرفين بالساعة' },
-                { id: 'sectionGroupsAdmin', label: 'إدارة المجموعات التعليمية' },
-                { id: 'sectionSupervisorPayroll', label: 'رواتب ومستحقات المعلمين' },
-                { id: 'sectionTeacherPerformance', label: 'تقرير أداء المعلمين' },
-                { id: 'sectionGeneralLecturesAdmin', label: 'المحاضرات العامة والأوائل' },
-                { id: 'sectionPausedStudents', label: 'الطلاب المتوقفين واستعادتهم' },
-                { id: 'sectionTeacherCourseHub', label: 'إشراف وتوزيع المسارات' },
-                { id: 'sectionSupportCenter', label: 'مركز الدعم والشكاوى' },
-                { id: 'sectionLectureDurations', label: 'جدول مدة المحاضرات' },
-                { id: 'sectionBulkStudents', label: 'إدارة متقدمة للطلاب' },
-                { id: 'sectionDatabaseBackup', label: 'تأمين قاعدة البيانات' }
-            ];
-
-            const observer = new IntersectionObserver((entries) => {
-                if (_adminIsNavigating) return;
-                entries.forEach(entry => {
-                    if (entry.isIntersecting) {
-                        const targetId = entry.target.id;
-                        const match = sections.find(s => s.id === targetId);
-                        if (match) {
-                            const breadcrumb = document.getElementById('adminCurrentBreadcrumb');
-                            if (breadcrumb) breadcrumb.innerText = match.label;
-                            document.querySelectorAll('.admin-nav-item').forEach(btn => {
-                                const isMatch = btn.getAttribute('data-section') === targetId;
-                                const icon = btn.querySelector('svg');
-                                if (isMatch) {
-                                    btn.classList.add('bg-[#dc2626]', 'text-white', 'shadow-md', 'shadow-red-950/40');
-                                    btn.classList.remove('text-slate-300');
-                                    if (icon) icon.classList.add('text-white');
-                                } else {
-                                    btn.classList.remove('bg-[#dc2626]', 'text-white', 'shadow-md', 'shadow-red-950/40');
-                                    btn.classList.add('text-slate-300');
-                                    if (icon) icon.classList.remove('text-white');
-                                }
-                            });
-                        }
+                // 2. Show the sections belonging to this tab
+                const secIds = adminTabMap[tabKey] || [tabKey];
+                secIds.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) {
+                        el.classList.remove('hidden');
+                        // Automatically expand collapsible dropdown inside this active tab
+                        const collapsibles = el.querySelectorAll('#dailyMatchingContent, #todayTeachersDropdownContent, #supervisorScheduleContent, #adminGroupsDropdownContent, #supervisorPayrollContent, #teacherPerformanceContent, #generalLecturesAdminContent');
+                        collapsibles.forEach(c => c.classList.remove('hidden'));
                     }
                 });
-            }, { rootMargin: '-20% 0px -65% 0px', threshold: 0 });
 
-            sections.forEach(s => {
-                const el = document.getElementById(s.id);
-                if (el) observer.observe(el);
-            });
+                // 3. Update active button in sidebar (Harmonized Brand Mint #57BA9E with Dark Text)
+                document.querySelectorAll('.admin-nav-item').forEach(el => {
+                    el.classList.remove('bg-[#57BA9E]', 'text-slate-950', 'shadow-md', 'shadow-[#57BA9E]/20', 'font-black');
+                    el.classList.add('text-slate-300', 'font-bold');
+                    const icon = el.querySelector('svg');
+                    if (icon) icon.classList.remove('text-slate-950');
+                });
+
+                const activeBtn = btn || document.querySelector(`.admin-nav-item[data-tab="${tabKey}"]`);
+                if (activeBtn) {
+                    activeBtn.classList.add('bg-[#57BA9E]', 'text-slate-950', 'shadow-md', 'shadow-[#57BA9E]/20', 'font-black');
+                    activeBtn.classList.remove('text-slate-300', 'font-bold');
+                    const icon = activeBtn.querySelector('svg');
+                    if (icon) icon.classList.add('text-slate-950');
+                }
+
+                // 4. Update Header Breadcrumb
+                const breadcrumb = document.getElementById('adminCurrentBreadcrumb');
+                if (breadcrumb) {
+                    breadcrumb.innerText = adminTabTitles[tabKey] || (activeBtn?.innerText.trim()) || 'لوحة الإشراف';
+                }
+
+                // 5. Scroll to top of page
+                window.scrollTo({ top: 0, behavior: 'instant' });
+
+                // 6. Optional URL hash
+                try {
+                    history.replaceState(null, '', '#' + tabKey);
+                } catch(e) {}
+
+                // 7. Directly invoke loaders safely
+                if (tabKey === 'today-teachers' && typeof loadTodayTeachersSchedule === 'function') {
+                    loadTodayTeachersSchedule();
+                } else if (tabKey === 'supervisor-schedule' && typeof loadSupervisorHourlySchedule === 'function') {
+                    loadSupervisorHourlySchedule();
+                } else if (tabKey === 'groups' && typeof loadAdminGroups === 'function') {
+                    loadAdminGroups();
+                } else if (tabKey === 'payroll' && typeof calculateAndRenderPayroll === 'function') {
+                    calculateAndRenderPayroll();
+                } else if (tabKey === 'performance' && typeof loadPerformanceReport === 'function') {
+                    loadPerformanceReport();
+                } else if (tabKey === 'lectures' && typeof loadGeneralLecturesAdmin === 'function') {
+                    loadGeneralLecturesAdmin();
+                } else if (tabKey === 'attendance' && typeof filterDailyAttendanceTable === 'function') {
+                    filterDailyAttendanceTable();
+                }
+            } catch(e) {
+                console.warn('Tab load error:', e);
+            } finally {
+                _isSwitchingTab = false;
+            }
+        }
+
+        // Bridge helper functions safely
+        window.openDailyAttendanceMatchingSection = function() { switchAdminTab('attendance'); };
+        window.ensureOpenAndLoadTodayTeachers = function() { switchAdminTab('today-teachers'); };
+        window.ensureOpenAndLoadSupervisorSchedule = function() { switchAdminTab('supervisor-schedule'); };
+        window.ensureOpenAndLoadAdminGroups = function() { switchAdminTab('groups'); };
+        window.ensureOpenAndLoadPayroll = function() { switchAdminTab('payroll'); };
+        window.ensureOpenAndLoadGeneralLecturesAdmin = function() { switchAdminTab('lectures'); };
+        window.ensureOpenAndLoadPerformance = function() { switchAdminTab('performance'); };
+        window.ensureOpenAndLoadPausedStudents = function() { switchAdminTab('paused-students'); };
+
+        // Check URL hash on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            const hash = (window.location.hash || '').replace('#', '').trim();
+            if (hash && adminTabMap[hash]) {
+                switchAdminTab(hash);
+            } else {
+                switchAdminTab('overview');
+            }
         });
     </script>
 
