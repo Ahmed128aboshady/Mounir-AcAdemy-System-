@@ -966,6 +966,19 @@
             if (trimmed) {
                 const saved = window.setGroupMeetUrl(groupId, trimmed);
                 if (saved) {
+                    if (window.MonirDB && window.MonirDB.isConfigured()) {
+                        (async () => {
+                            try {
+                                const client = window.MonirDB.getClient();
+                                const { data: enr } = await client.from('enrollments').select('teacher_id').eq('group_id', groupId).not('teacher_id', 'is', null).limit(1);
+                                if (enr && enr.length > 0 && enr[0].teacher_id) {
+                                    await client.from('teachers').update({ bio: trimmed }).eq('id', enr[0].teacher_id);
+                                }
+                            } catch(e) {
+                                console.warn('[promptEditGroupMeetUrl] Supabase sync warning:', e);
+                            }
+                        })();
+                    }
                     alert('تم حفظ وتحديث رابط الحصة للمجموعة (' + groupId + ') بنجاح!\nسيظهر الرابط الآن فوراً لك ولجميع طلاب المجموعة:\n' + saved);
                     if (typeof callback === 'function') callback(saved);
                 }
