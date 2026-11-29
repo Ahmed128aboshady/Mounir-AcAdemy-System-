@@ -219,6 +219,32 @@ function syncCompetitionLinksTarget(s, finalName) {
     } catch(e) {}
 }
 
+function openCompetitionLinks(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    const s = window.curStudent || activeUser || {};
+    const stCode = s.student_code || ('ST' + String(s.id || '').padStart(4, '0'));
+    const sName = window.currentStudentName || s.full_name || s.name || '';
+    const sExplicitGender = window.currentStudentGender || s.gender || s.student_gender || '';
+    const sGender = (typeof guessStudentGender === 'function')
+        ? guessStudentGender(sName, sExplicitGender, stCode)
+        : (sExplicitGender === 'f' || sExplicitGender === 'أنثى' ? 'f' : 'm');
+    const loadedAge = (window.currentStudentAge !== undefined && window.currentStudentAge !== null)
+        ? window.currentStudentAge
+        : (s.age ? parseInt(s.age, 10) : 9);
+
+    const targetUrl = `competition-links.html?code=${encodeURIComponent(stCode)}&age=${loadedAge}&gender=${encodeURIComponent(sGender)}&name=${encodeURIComponent(sName)}`;
+    try {
+        localStorage.setItem('monir_competition_target_student', JSON.stringify({
+            code: stCode,
+            name: sName,
+            age: loadedAge,
+            gender: sGender
+        }));
+    } catch(err) {}
+    window.open(targetUrl, '_blank');
+}
+window.openCompetitionLinks = openCompetitionLinks;
+
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initStudentPage);
 } else {

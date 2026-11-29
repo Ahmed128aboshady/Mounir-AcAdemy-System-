@@ -20,17 +20,27 @@
 <div id="studentPersonalizationBanner" hidden>
 <section class="sc-student-banner">
   <div class="sc-student-info">
-    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px;">
       <span class="sc-student-badge" id="studentGenderAgeBadge"></span>
       <strong class="sc-student-name" id="studentPersonalizedName"></strong>
     </div>
-    <p class="sc-student-desc">تم تخصيص الروابط المعروضة تلقائياً وفقاً للمرحلة العمرية والنوع لتسهيل الدخول المباشر.</p>
+    <p class="sc-student-desc">تم تخصيص الروابط المعروضة أدناه تلقائياً وفقاً للمرحلة العمرية والنوع الخاصة بالطالب فقط.</p>
   </div>
-  <button id="btnToggleCohortFilter" type="button" class="sc-copy-all" style="white-space:nowrap;padding:8px 16px;font-size:12px;margin:0;">عرض جميع الفئات</button>
 </section>
 </div>
 
-<p id="studentProfileRequired" class="sc-note" hidden>معروض الآن روابط كافة المواد والمسارات (بنين وبنات). لفلترة الروابط تلقائياً حسب فئتك، افتح الرابط من داخل بوابة الطالب.</p>
+<!-- Fallback Cohort Picker for when student profile is not yet specified -->
+<div id="studentCohortPicker" class="sc-cohort-picker-container" hidden>
+  <div class="sc-cohort-picker-card">
+    <strong class="sc-cohort-picker-title">اختر فئتك لعرض الروابط المخصصة لك فقط:</strong>
+    <div class="sc-cohort-picker-btns">
+      <button type="button" class="sc-cohort-btn" data-cohort="m-under10" onclick="chooseCohort('m', 8)">بنون أقل من 10 سنوات</button>
+      <button type="button" class="sc-cohort-btn" data-cohort="f-10plus" onclick="chooseCohort('f', 12)">بنات 10 سنوات فأكبر</button>
+      <button type="button" class="sc-cohort-btn" data-cohort="m-10plus" onclick="chooseCohort('m', 12)">بنون 10 سنوات فأكبر</button>
+      <button type="button" class="sc-cohort-btn" data-cohort="f-under10" onclick="chooseCohort('f', 8)">بنات أقل من 10 سنوات</button>
+    </div>
+  </div>
+</div>
 
 <nav class="sc-toolbar" aria-label="أقسام روابط المسابقة"><div class="sc-nav-links"><a href="#live">البث المباشر <span></span></a><a href="#recordings">التسجيلات <span></span></a></div><button id="copyAllLinks" class="sc-copy-all" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>نسخ روابط فئتك</button></nav>
 

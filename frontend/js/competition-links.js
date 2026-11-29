@@ -59,65 +59,93 @@
   function resolveStudentProfile() {
     const params = new URLSearchParams(window.location.search);
     const user = readSavedProfile('monir_current_user');
-    const saved = user && readSavedProfile('monir_competition_target_student');
-    const requestedCode = params.get('code');
-    const studentCode = user?.role === 'student' ? (user.student_code || user.username) : '';
-    const code = studentCode || requestedCode || (user?.role === 'student' ? '' : saved?.code);
-    const matchesCode = candidate => Boolean(code && candidate && String(candidate).toUpperCase() === String(code).toUpperCase());
+    const saved = readSavedProfile('monir_competition_target_student');
 
-    const candidates = [
-      matchesCode(requestedCode) && { age: params.get('age'), gender: params.get('gender'), name: params.get('name') },
-      matchesCode(saved?.code) && saved,
-      matchesCode(studentCode) && { age: user.age, gender: user.gender, name: user.full_name || user.name },
-    ];
-
-    for (const candidate of candidates) {
-      if (!candidate) continue;
-      const age = Number(candidate.age);
-      const rawGender = String(candidate.gender || '').trim().toLowerCase();
-      const gender = ['m', 'male', 'ذكر', 'ولد'].includes(rawGender) ? 'm'
-        : ['f', 'female', 'أنثى', 'بنت'].includes(rawGender) ? 'f' : '';
-      if (Number.isInteger(age) && age > 0 && gender) {
-        return { name: typeof candidate.name === 'string' ? candidate.name : '', gender, age };
-      }
+    // 1. URL parameters (takes highest precedence)
+    const paramGender = params.get('gender');
+    const paramAge = params.get('age');
+    const paramName = params.get('name') || '';
+    if (paramGender) {
+      const rawG = String(paramGender).trim().toLowerCase();
+      const g = ['f', 'female', 'أنثى', 'بنت'].includes(rawG) ? 'f' : 'm';
+      const a = parseInt(paramAge, 10) || 9;
+      return { name: paramName, gender: g, age: a };
     }
+
+    // 2. Saved student in localStorage (monir_competition_target_student)
+    if (saved && (saved.gender || saved.age)) {
+      const rawG = String(saved.gender || '').trim().toLowerCase();
+      const g = ['f', 'female', 'أنثى', 'بنت'].includes(rawG) ? 'f' : 'm';
+      const a = parseInt(saved.age, 10) || 9;
+      return { name: saved.name || '', gender: g, age: a };
+    }
+
+    // 3. Logged-in user in localStorage
+    if (user) {
+      const rawG = String(user.gender || user.student_gender || '').trim().toLowerCase();
+      const g = ['f', 'female', 'أنثى', 'بنت'].includes(rawG) ? 'f' : 'm';
+      const a = parseInt(user.age || user.student_age, 10) || 9;
+      return { name: user.full_name || user.name || '', gender: g, age: a };
+    }
+
     return null;
   }
 
-  const student = resolveStudentProfile();
-  const ageGroup = student && (student.age >= 10 ? '10plus' : 'under10');
-  const targetKey = student && `${student.gender}-${ageGroup}`;
-  let showAllCohorts = !targetKey;
+  let student = resolveStudentProfile();
+  let ageGroup = student ? (student.age >= 10 ? '10plus' : 'under10') : 'under10';
+  let targetKey = student ? `${student.gender}-${ageGroup}` : 'm-under10';
 
-  if (student) {
+  window.chooseCohort = function(gender, age) {
+    student = { name: '', gender, age };
+    ageGroup = student.age >= 10 ? '10plus' : 'under10';
+    targetKey = `${student.gender}-${ageGroup}`;
+    try {
+      localStorage.setItem('monir_competition_target_student', JSON.stringify({
+        gender, age, name: ''
+      }));
+    } catch(_) {}
+    updateUI();
+  };
+
+  function updateUI() {
+    const banner = document.getElementById('studentPersonalizationBanner');
+    const picker = document.getElementById('studentCohortPicker');
     const badge = document.getElementById('studentGenderAgeBadge');
-    const isGirl = student.gender === 'f';
-    badge.textContent = `${isGirl ? 'بنات' : 'بنين'} · ${ageGroup === '10plus' ? '10 سنوات فأكبر' : 'أقل من 10 سنوات'}`;
-    badge.classList.add(isGirl ? 'female' : 'male');
-    document.getElementById('studentPersonalizedName').textContent = student.name || 'روابط فئتك';
-    document.getElementById('studentPersonalizationBanner').hidden = false;
+    const nameEl = document.getElementById('studentPersonalizedName');
 
-    const toggleBtn = document.getElementById('btnToggleCohortFilter');
-    if (toggleBtn) {
-      toggleBtn.addEventListener('click', () => {
-        showAllCohorts = !showAllCohorts;
-        toggleBtn.textContent = showAllCohorts ? 'عرض فئتي فقط' : 'عرض جميع الفئات';
-        applyCohortFilter();
-      });
+    const params = new URLSearchParams(window.location.search);
+    const hasExplicitParam = Boolean(params.get('gender') || params.get('age') || params.get('code'));
+
+    if (student && (student.name || hasExplicitParam)) {
+      const isGirl = student.gender === 'f';
+      if (badge) {
+        badge.textContent = `${isGirl ? 'بنات' : 'بنين'} · ${ageGroup === '10plus' ? '10 سنوات فأكبر' : 'أقل من 10 سنوات'}`;
+        badge.className = `sc-student-badge ${isGirl ? 'female' : 'male'}`;
+      }
+      if (nameEl) {
+        nameEl.textContent = student.name ? `المحاضرات المخصصة لـ: ${student.name}` : 'المحاضرات المخصصة لفئتك';
+      }
+      if (banner) banner.hidden = false;
+      if (picker) picker.hidden = true;
+    } else {
+      if (banner) banner.hidden = true;
+      if (picker) {
+        picker.hidden = false;
+        document.querySelectorAll('.sc-cohort-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.cohort === targetKey);
+        });
+      }
     }
-  } else {
-    document.getElementById('studentProfileRequired').hidden = false;
+
+    applyCohortFilter();
   }
 
   function applyCohortFilter() {
     document.querySelectorAll('.sc-link').forEach(row => {
       const rawTarget = row.dataset.target || '';
       const targets = rawTarget.split(',').map(target => target.trim());
-      if (showAllCohorts || !targetKey) {
-        row.hidden = false;
-      } else {
-        row.hidden = !targets.includes('all') && !targets.includes(targetKey);
-      }
+      // Strictly show links for 'all' or this student's specific targetKey
+      row.hidden = !targets.includes('all') && !targets.includes(targetKey);
     });
 
     document.querySelectorAll('.sc-card').forEach(card => {
@@ -139,11 +167,12 @@
     }
   }
 
-  applyCohortFilter();
+  updateUI();
+
   function openArchives() {
-    for (const archive of archives) {
+    document.querySelectorAll('.sc-archive').forEach(archive => {
       if (!archive.hidden) archive.open = true;
-    }
+    });
   }
   document.querySelector('.sc-nav-links a[href="#recordings"]').addEventListener('click', openArchives);
   if (window.location.hash === '#recordings') openArchives();
