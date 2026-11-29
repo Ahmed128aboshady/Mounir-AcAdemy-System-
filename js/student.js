@@ -2892,10 +2892,13 @@ function renderStudentNextSession(student, courseName, isReentry) {
     summary.hidden = !title;
     if (!title) return;
 
-    document.getElementById('studentNextSessionHeading').textContent = isReentry ? 'حصة النهارده' : 'الحصة الجاية';
+    const headingEl = document.getElementById('studentNextSessionHeading');
+    if (headingEl) headingEl.textContent = isReentry ? 'حصة النهارده' : 'الحصة الجاية';
     const date = getUpcomingCourseDate(course.subscription_days, course.lecture_time);
-    document.getElementById('studentNextSessionCourse').textContent = title;
-    document.getElementById('studentNextSessionTime').textContent = isReentry
+    const courseEl = document.getElementById('studentNextSessionCourse');
+    if (courseEl) courseEl.textContent = title;
+    const timeEl = document.getElementById('studentNextSessionTime');
+    if (timeEl) timeEl.textContent = isReentry
         ? 'تقدر ترجع للحصة من غير خصم حصة إضافية.'
         : [date || 'اليوم غير محدد', course.lecture_time || 'الساعة تُحدد مع المعلم'].join(' · ');
 }
@@ -2929,8 +2932,10 @@ function updateBottomMeetButtonState(rc, courseName) {
     if (packageAction) {
         packageAction.disabled = false;
         packageAction.onclick = paused ? openSupportModal : () => openPaymobModal();
-        document.getElementById('goalAccountActionLabel').textContent = paused ? 'تواصل مع الدعم' : 'تجديد الباقة';
-        document.getElementById('goalAccountMessage').textContent = paused
+        const actionLabel = document.getElementById('goalAccountActionLabel');
+        if (actionLabel) actionLabel.textContent = paused ? 'تواصل مع الدعم' : 'تجديد الباقة';
+        const msgEl = document.getElementById('goalAccountMessage');
+        if (msgEl) msgEl.textContent = paused
             ? 'تواصل مع الدعم لمعرفة خطوات إعادة تفعيل الحساب.'
             : hasActivePass
                 ? 'تقدر ترجع لحصة اليوم من غير خصم حصة إضافية.'

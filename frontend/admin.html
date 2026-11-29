@@ -6576,70 +6576,6 @@
     <!-- ══════════════════════════════════════════════════════════════════ -->
     <!-- MODAL: ASSIGN SUBSTITUTE TEACHER FOR TODAY                        -->
     <!-- ══════════════════════════════════════════════════════════════════ -->
-    <div id="assignSubstituteTeacherModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div class="flex justify-between items-center pb-3 border-b border-slate-100">
-                <div class="flex items-center gap-2">
-                    <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center font-bold">
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
-                    </span>
-                    <div>
-                        <h3 class="font-extrabold text-sm sm:text-base text-slate-900">تعيين معلم بديل للحصة</h3>
-                        <p class="text-[11px] text-slate-500">تعويض جلسة اليوم مع إعادة المجموعة تلقائياً للمعلم الأصلي</p>
-                    </div>
-                </div>
-                <button type="button" onclick="closeSubstituteTeacherModal()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none p-1 rounded-lg hover:bg-slate-100 transition">&times;</button>
-            </div>
-
-            <div class="space-y-3 text-xs">
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">المجموعة المعنية:</label>
-                    <select id="subModalGroupSelect" onchange="onSubModalGroupChange(this.value)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold outline-none focus:border-indigo-500">
-                        <option value="">جاري التحميل...</option>
-                    </select>
-                </div>
-
-                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-1">
-                    <div class="flex justify-between">
-                        <span class="text-slate-500 font-bold">المعلم الأصلي:</span>
-                        <span class="font-bold text-slate-900" id="subModalOriginalTeacher">—</span>
-                    </div>
-                    <div class="flex justify-between">
-                        <span class="text-slate-500 font-bold">عدد الطلاب:</span>
-                        <span class="font-bold text-slate-900" id="subModalStudentCount">0</span>
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">المعلم البديل المقترح:</label>
-                    <select id="subModalTeacherSelect" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold outline-none focus:border-indigo-500">
-                        <option value="">جاري التحميل...</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">تاريخ الحصة التعويضية:</label>
-                    <input type="date" id="subModalDate" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 outline-none focus:border-indigo-500">
-                </div>
-
-                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-[11px] text-amber-900 space-y-1">
-                    <p class="font-bold">ملاحظة تنظيمية:</p>
-                    <p>• تُنقل المجموعة للمعلم البديل خلال هذه الجلسة فقط ليتسنى له رصد الحضور وقاعتها.</p>
-                    <p>• يُخصم وقت/رصيد الحصة من الطلاب ويُحتسب تلقائياً في رصيد المعلم البديل.</p>
-                    <p>• تعود المجموعة تلقائياً للمعلم الأصلي فور إتمام الرصد دون أي تعديل دائم.</p>
-                </div>
-            </div>
-
-            <div class="pt-2 flex gap-2">
-                <button type="button" onclick="confirmSaveSubstituteTeacher()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-black py-2.5 rounded-xl transition shadow-sm text-xs cursor-pointer">
-                    تأكيد تعيين المعلم البديل
-                </button>
-                <button type="button" onclick="closeSubstituteTeacherModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-4 py-2.5 rounded-xl transition cursor-pointer text-xs">
-                    إلغاء
-                </button>
-            </div>
-        </div>
-    </div>
 
 </body>
                         </html>
@@ -6757,70 +6693,6 @@
     <!-- ══════════════════════════════════════════════════════════════════ -->
     <!-- MODAL: ASSIGN SUBSTITUTE TEACHER FOR TODAY                        -->
     <!-- ══════════════════════════════════════════════════════════════════ -->
-    <div id="assignSubstituteTeacherModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div class="flex justify-between items-center pb-3 border-b border-slate-100">
-                <div class="flex items-center gap-2">
-                    <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center font-bold">
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
-                    </span>
-                    <div>
-                        <h3 class="font-extrabold text-sm sm:text-base text-slate-900">تعيين معلم بديل للحصة</h3>
-                        <p class="text-[11px] text-slate-500">تعويض جلسة اليوم مع إعادة المجموعة تلقائياً للمعلم الأصلي</p>
-                    </div>
-                </div>
-                <button type="button" onclick="closeSubstituteTeacherModal()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none p-1 rounded-lg hover:bg-slate-100 transition">&times;</button>
-            </div>
-
-            <div class="space-y-3 text-xs">
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">المجموعة المعنية:</label>
-                    <select id="subModalGroupSelect" onchange="onSubModalGroupChange(this.value)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold outline-none focus:border-indigo-500">
-                        <option value="">جاري التحميل...</option>
-                    </select>
-                </div>
-
-                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-1">
-                    <div class="flex justify-between">
-                        <span class="text-slate-500 font-bold">المعلم الأصلي:</span>
-                        <span class="font-bold text-slate-900" id="subModalOriginalTeacher">—</span>
-                    </div>
-                    <div class="flex justify-between">
-                        <span class="text-slate-500 font-bold">عدد الطلاب:</span>
-                        <span class="font-bold text-slate-900" id="subModalStudentCount">0</span>
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">المعلم البديل المقترح:</label>
-                    <select id="subModalTeacherSelect" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold outline-none focus:border-indigo-500">
-                        <option value="">جاري التحميل...</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">تاريخ الحصة التعويضية:</label>
-                    <input type="date" id="subModalDate" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 outline-none focus:border-indigo-500">
-                </div>
-
-                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-[11px] text-amber-900 space-y-1">
-                    <p class="font-bold">ملاحظة تنظيمية:</p>
-                    <p>• تُنقل المجموعة للمعلم البديل خلال هذه الجلسة فقط ليتسنى له رصد الحضور وقاعتها.</p>
-                    <p>• يُخصم وقت/رصيد الحصة من الطلاب ويُحتسب تلقائياً في رصيد المعلم البديل.</p>
-                    <p>• تعود المجموعة تلقائياً للمعلم الأصلي فور إتمام الرصد دون أي تعديل دائم.</p>
-                </div>
-            </div>
-
-            <div class="pt-2 flex gap-2">
-                <button type="button" onclick="confirmSaveSubstituteTeacher()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-black py-2.5 rounded-xl transition shadow-sm text-xs cursor-pointer">
-                    تأكيد تعيين المعلم البديل
-                </button>
-                <button type="button" onclick="closeSubstituteTeacherModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-4 py-2.5 rounded-xl transition cursor-pointer text-xs">
-                    إلغاء
-                </button>
-            </div>
-        </div>
-    </div>
 
 </body>
                 </html>
@@ -9624,7 +9496,7 @@
             }
 
             const curBadge = document.getElementById('addCreditsCurrentBadge');
-            const totalBadge = document.getElementById('addCreditsTotalBadge');
+            const totalBadge = document.getElementById('addCreditsTotalBadge') || document.getElementById('addCreditsNewBadge');
             const curCred = enr.remaining_credits ?? 0;
             if (curBadge) curBadge.innerText = curCred;
             if (totalBadge) totalBadge.innerText = curCred + (bsAddCreditCurrentAmount || 4);
@@ -9761,7 +9633,7 @@
                 const curCredits = (s && s.remaining_credits !== undefined) ? (parseInt(s.remaining_credits) || 0) : 0;
                 const curBadge = document.getElementById('addCreditsCurrentBadge');
                 const deltaBadge = document.getElementById('addCreditsDeltaBadge');
-                const totalBadge = document.getElementById('addCreditsTotalBadge');
+                const totalBadge = document.getElementById('addCreditsTotalBadge') || document.getElementById('addCreditsNewBadge');
                 if (curBadge) curBadge.innerText = curCredits;
                 if (deltaBadge) deltaBadge.innerText = '+4';
                 if (totalBadge) totalBadge.innerText = curCredits + 4;
@@ -12050,70 +11922,6 @@
     <!-- ══════════════════════════════════════════════════════════════════ -->
     <!-- MODAL: ASSIGN SUBSTITUTE TEACHER FOR TODAY                        -->
     <!-- ══════════════════════════════════════════════════════════════════ -->
-    <div id="assignSubstituteTeacherModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div class="flex justify-between items-center pb-3 border-b border-slate-100">
-                <div class="flex items-center gap-2">
-                    <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center font-bold">
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
-                    </span>
-                    <div>
-                        <h3 class="font-extrabold text-sm sm:text-base text-slate-900">تعيين معلم بديل للحصة</h3>
-                        <p class="text-[11px] text-slate-500">تعويض جلسة اليوم مع إعادة المجموعة تلقائياً للمعلم الأصلي</p>
-                    </div>
-                </div>
-                <button type="button" onclick="closeSubstituteTeacherModal()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none p-1 rounded-lg hover:bg-slate-100 transition">&times;</button>
-            </div>
-
-            <div class="space-y-3 text-xs">
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">المجموعة المعنية:</label>
-                    <select id="subModalGroupSelect" onchange="onSubModalGroupChange(this.value)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold outline-none focus:border-indigo-500">
-                        <option value="">جاري التحميل...</option>
-                    </select>
-                </div>
-
-                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-1">
-                    <div class="flex justify-between">
-                        <span class="text-slate-500 font-bold">المعلم الأصلي:</span>
-                        <span class="font-bold text-slate-900" id="subModalOriginalTeacher">—</span>
-                    </div>
-                    <div class="flex justify-between">
-                        <span class="text-slate-500 font-bold">عدد الطلاب:</span>
-                        <span class="font-bold text-slate-900" id="subModalStudentCount">0</span>
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">المعلم البديل المقترح:</label>
-                    <select id="subModalTeacherSelect" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold outline-none focus:border-indigo-500">
-                        <option value="">جاري التحميل...</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">تاريخ الحصة التعويضية:</label>
-                    <input type="date" id="subModalDate" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 outline-none focus:border-indigo-500">
-                </div>
-
-                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-[11px] text-amber-900 space-y-1">
-                    <p class="font-bold">ملاحظة تنظيمية:</p>
-                    <p>• تُنقل المجموعة للمعلم البديل خلال هذه الجلسة فقط ليتسنى له رصد الحضور وقاعتها.</p>
-                    <p>• يُخصم وقت/رصيد الحصة من الطلاب ويُحتسب تلقائياً في رصيد المعلم البديل.</p>
-                    <p>• تعود المجموعة تلقائياً للمعلم الأصلي فور إتمام الرصد دون أي تعديل دائم.</p>
-                </div>
-            </div>
-
-            <div class="pt-2 flex gap-2">
-                <button type="button" onclick="confirmSaveSubstituteTeacher()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-black py-2.5 rounded-xl transition shadow-sm text-xs cursor-pointer">
-                    تأكيد تعيين المعلم البديل
-                </button>
-                <button type="button" onclick="closeSubstituteTeacherModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-4 py-2.5 rounded-xl transition cursor-pointer text-xs">
-                    إلغاء
-                </button>
-            </div>
-        </div>
-    </div>
 
 </body>
                 </html>
@@ -12511,184 +12319,11 @@
     <!-- ══════════════════════════════════════════════════════════════════ -->
     <!-- MODAL: ASSIGN SUBSTITUTE TEACHER FOR TODAY                        -->
     <!-- ══════════════════════════════════════════════════════════════════ -->
-    <div id="assignSubstituteTeacherModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div class="flex justify-between items-center pb-3 border-b border-slate-100">
-                <div class="flex items-center gap-2">
-                    <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center font-bold">
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
-                    </span>
-                    <div>
-                        <h3 class="font-extrabold text-sm sm:text-base text-slate-900">تعيين معلم بديل للحصة</h3>
-                        <p class="text-[11px] text-slate-500">تعويض جلسة اليوم مع إعادة المجموعة تلقائياً للمعلم الأصلي</p>
-                    </div>
-                </div>
-                <button type="button" onclick="closeSubstituteTeacherModal()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none p-1 rounded-lg hover:bg-slate-100 transition">&times;</button>
-            </div>
-
-            <div class="space-y-3 text-xs">
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">المجموعة المعنية:</label>
-                    <select id="subModalGroupSelect" onchange="onSubModalGroupChange(this.value)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold outline-none focus:border-indigo-500">
-                        <option value="">جاري التحميل...</option>
-                    </select>
-                </div>
-
-                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-1">
-                    <div class="flex justify-between">
-                        <span class="text-slate-500 font-bold">المعلم الأصلي:</span>
-                        <span class="font-bold text-slate-900" id="subModalOriginalTeacher">—</span>
-                    </div>
-                    <div class="flex justify-between">
-                        <span class="text-slate-500 font-bold">عدد الطلاب:</span>
-                        <span class="font-bold text-slate-900" id="subModalStudentCount">0</span>
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">المعلم البديل المقترح:</label>
-                    <select id="subModalTeacherSelect" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold outline-none focus:border-indigo-500">
-                        <option value="">جاري التحميل...</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">تاريخ الحصة التعويضية:</label>
-                    <input type="date" id="subModalDate" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 outline-none focus:border-indigo-500">
-                </div>
-
-                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-[11px] text-amber-900 space-y-1">
-                    <p class="font-bold">ملاحظة تنظيمية:</p>
-                    <p>• تُنقل المجموعة للمعلم البديل خلال هذه الجلسة فقط ليتسنى له رصد الحضور وقاعتها.</p>
-                    <p>• يُخصم وقت/رصيد الحصة من الطلاب ويُحتسب تلقائياً في رصيد المعلم البديل.</p>
-                    <p>• تعود المجموعة تلقائياً للمعلم الأصلي فور إتمام الرصد دون أي تعديل دائم.</p>
-                </div>
-            </div>
-
-            <div class="pt-2 flex gap-2">
-                <button type="button" onclick="confirmSaveSubstituteTeacher()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-black py-2.5 rounded-xl transition shadow-sm text-xs cursor-pointer">
-                    تأكيد تعيين المعلم البديل
-                </button>
-                <button type="button" onclick="closeSubstituteTeacherModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-4 py-2.5 rounded-xl transition cursor-pointer text-xs">
-                    إلغاء
-                </button>
-            </div>
-        </div>
-    </div>
 
 
     <!-- ══════════════════════════════════════════════════════════════════ -->
     <!-- MODAL: ADD NEW TEACHER TO PLATFORM                               -->
     <!-- ══════════════════════════════════════════════════════════════════ -->
-    <div id="addTeacherModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div class="flex justify-between items-center pb-3 border-b border-slate-100">
-                <div class="flex items-center gap-2">
-                    <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold">
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-                    </span>
-                    <div>
-                        <h3 class="font-extrabold text-sm sm:text-base text-slate-900">إضافة معلم جديد للمنصة</h3>
-                        <p class="text-[11px] text-slate-500">إنشاء ملف المعلم وقاعة Meet وحساب الدخول فوراً</p>
-                    </div>
-                </div>
-                <button type="button" onclick="closeAddTeacherModal()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none p-1 rounded-lg hover:bg-slate-100 transition">&times;</button>
-            </div>
-
-            <form id="addTeacherForm" onsubmit="event.preventDefault(); submitAddNewTeacher();" class="space-y-3 text-xs">
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">اسم المعلم / المعلمة: <span class="text-rose-500">*</span></label>
-                    <input type="text" id="newTeacherName" required placeholder="مثال: أحمد محمد أو سارة علي" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 outline-none focus:border-emerald-500 focus:bg-white">
-                </div>
-
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">رابط قاعة Google Meet:</label>
-                    <input type="text" id="newTeacherMeet" placeholder="مثال: https://meet.google.com/xxx-yyyy-zzz" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono text-slate-900 outline-none focus:border-emerald-500 focus:bg-white text-left" dir="ltr">
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <div>
-                        <label class="block font-bold text-slate-700 mb-1">المسار / التخصص:</label>
-                        <select id="newTeacherSpecialty" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold outline-none focus:border-emerald-500 focus:bg-white">
-                            <option value="معلمة القرآن الكريم">معلمة القرآن الكريم</option>
-                            <option value="معلم القرآن الكريم">معلم القرآن الكريم</option>
-                            <option value="أحكام التجويد والإتقان">أحكام التجويد والإتقان</option>
-                            <option value="التفسير والحديث">التفسير والحديث</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label class="block font-bold text-slate-700 mb-1">رقم الهاتف (اختياري):</label>
-                        <input type="tel" id="newTeacherPhone" placeholder="01xxxxxxxxx" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono text-slate-900 outline-none focus:border-emerald-500 focus:bg-white text-left" dir="ltr">
-                    </div>
-                </div>
-
-                <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-[11px] text-emerald-900 space-y-1">
-                    <p class="font-bold">توليد حساب الدخول تلقائياً:</p>
-                    <p>• سيتم إنشاء كود دخول تلقائي للمعلم (مثال: T080) بكلمة مرور افتراضية: <span class="font-mono font-bold bg-white px-1.5 py-0.5 rounded border border-emerald-300">123456</span>.</p>
-                    <p>• سيظهر المعلم فوراً في قوائم إسناد المجموعات وحصص التعويض.</p>
-                </div>
-
-                <div class="pt-2 flex gap-2">
-                    <button type="submit" id="saveTeacherBtn" class="flex-1 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black py-2.5 rounded-xl transition shadow-sm text-xs cursor-pointer flex items-center justify-center gap-1.5">
-                        <span>حفظ وإضافة المعلم فوراً</span>
-                    </button>
-                    <button type="button" onclick="closeAddTeacherModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-4 py-2.5 rounded-xl transition cursor-pointer text-xs">
-                        إلغاء
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-
-    <!-- ══════════════════════════════════════════════════════════════════ -->
-    <!-- MODAL: UPLOAD QURAN EXAM GRADES VIA EXCEL                         -->
-    <!-- ══════════════════════════════════════════════════════════════════ -->
-    <div id="uploadQuranGradesModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4">
-        <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
-            <!-- Modal Header -->
-            <div class="flex justify-between items-center pb-3 border-b border-slate-100">
-                <div class="flex items-center gap-2.5">
-                    <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-lg">
-                        
-                    </span>
-                    <div>
-                        <h3 class="font-extrabold text-sm sm:text-base text-slate-900">رفع درجات اختبار حفظ القرآن الكريم الشهري (Excel)</h3>
-                        <p class="text-[11px] text-slate-500">رفع شيت الدرجات المعتمد بضغطة زر واحدة وتحديث حسابات وسجلات الطلاب فوراً</p>
-                    </div>
-                </div>
-                <button type="button" onclick="closeUploadQuranGradesModal()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none p-1 rounded-lg hover:bg-slate-100 transition cursor-pointer">&times;</button>
-            </div>
-
-            <!-- Download Template Banner -->
-            <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
-                <div>
-                    <h4 class="font-black text-amber-900 mb-0.5">هل تحتاجين قالب الشيت المعتمد؟</h4>
-                    <p class="text-[11px] text-amber-800">قالب إكسيل جاهز يحتوي على جميع طلاب الأكاديمية مسبقاً، فقط املئي الدرجات والسور.</p>
-                </div>
-                <a href="quran_exam_grades_template.xlsx" download="قالب_رصد_درجات_اختبار_القرآن_أكاديمية_منير.xlsx" class="shrink-0 bg-amber-500 hover:bg-amber-600 active:scale-95 text-slate-950 font-black px-4 py-2 rounded-xl transition shadow-xs flex items-center gap-1.5 cursor-pointer">
-                    <span>تحميل قالب الإكسيل الجاهز</span>
-                </a>
-            </div>
-
-            <!-- Exam Cycle & Selection -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">دورة / شهر الاختبار: <span class="text-rose-500">*</span></label>
-                    <select id="quranUploadExamMonth" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold outline-none focus:border-emerald-500 focus:bg-white">
-                        <option value="سبتمبر 2026" selected>دورة سبتمبر 2026 (الرئيسية)</option>
-                        <option value="أكتوبر 2026">دورة أكتوبر 2026</option>
-                        <option value="نوفمبر 2026">دورة نوفمبر 2026</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">طريقة معاملة من لم يختبر:</label>
-                    <div class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-600 font-bold">
-                        تلقائياً: يُسجل "لم يختبر" دون احتساب درجة صفرية
-                    </div>
-                </div>
-            </div>
 
             <!-- File Upload Drag & Drop Area -->
             <div>
