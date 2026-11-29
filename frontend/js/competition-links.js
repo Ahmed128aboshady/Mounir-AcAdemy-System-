@@ -87,6 +87,7 @@
   const student = resolveStudentProfile();
   const ageGroup = student && (student.age >= 10 ? '10plus' : 'under10');
   const targetKey = student && `${student.gender}-${ageGroup}`;
+  let showAllCohorts = !targetKey;
 
   if (student) {
     const badge = document.getElementById('studentGenderAgeBadge');
@@ -95,28 +96,50 @@
     badge.classList.add(isGirl ? 'female' : 'male');
     document.getElementById('studentPersonalizedName').textContent = student.name || 'روابط فئتك';
     document.getElementById('studentPersonalizationBanner').hidden = false;
+
+    const toggleBtn = document.getElementById('btnToggleCohortFilter');
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', () => {
+        showAllCohorts = !showAllCohorts;
+        toggleBtn.textContent = showAllCohorts ? 'عرض فئتي فقط' : 'عرض جميع الفئات';
+        applyCohortFilter();
+      });
+    }
   } else {
     document.getElementById('studentProfileRequired').hidden = false;
   }
 
-  document.querySelectorAll('.sc-link').forEach(row => {
-    const targets = row.dataset.target.split(',').map(target => target.trim());
-    row.hidden = !targets.includes('all') && !targets.includes(targetKey);
-  });
-  document.querySelectorAll('.sc-card').forEach(card => {
-    card.hidden = !card.querySelector('.sc-link:not([hidden])');
-  });
+  function applyCohortFilter() {
+    document.querySelectorAll('.sc-link').forEach(row => {
+      const rawTarget = row.dataset.target || '';
+      const targets = rawTarget.split(',').map(target => target.trim());
+      if (showAllCohorts || !targetKey) {
+        row.hidden = false;
+      } else {
+        row.hidden = !targets.includes('all') && !targets.includes(targetKey);
+      }
+    });
 
-  const archives = [...document.querySelectorAll('.sc-archive')];
-  for (const archive of archives) {
-    const count = archive.querySelectorAll('.sc-link:not([hidden])').length;
-    archive.querySelector('.sc-archive-count').textContent = count;
-    archive.hidden = count === 0;
+    document.querySelectorAll('.sc-card').forEach(card => {
+      card.hidden = !card.querySelector('.sc-link:not([hidden])');
+    });
+
+    const archives = [...document.querySelectorAll('.sc-archive')];
+    for (const archive of archives) {
+      const count = archive.querySelectorAll('.sc-link:not([hidden])').length;
+      const countEl = archive.querySelector('.sc-archive-count');
+      if (countEl) countEl.textContent = count;
+      archive.hidden = count === 0;
+    }
+
+    for (const kind of ['live', 'recordings']) {
+      const count = document.querySelectorAll(`[data-link-kind="${kind}"] .sc-link:not([hidden])`).length;
+      const navSpan = document.querySelector(`.sc-nav-links a[href="#${kind}"] span`);
+      if (navSpan) navSpan.textContent = count;
+    }
   }
-  for (const kind of ['live', 'recordings']) {
-    const count = document.querySelectorAll(`[data-link-kind="${kind}"] .sc-link:not([hidden])`).length;
-    document.querySelector(`.sc-nav-links a[href="#${kind}"] span`).textContent = count;
-  }
+
+  applyCohortFilter();
   function openArchives() {
     for (const archive of archives) {
       if (!archive.hidden) archive.open = true;

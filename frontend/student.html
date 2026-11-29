@@ -366,9 +366,15 @@
                         <h4 class="text-sm sm:text-base font-black text-white">الامتحانات الشهرية الشاملة (التفسير • الحديث • التجويد)</h4>
                         <p class="text-xs text-indigo-100 max-w-xl">20 سؤالاً لكل مسار (40 درجة إجمالية). يتم تصحيح الإجابات فورياً وعرض أخطائك والإجابات النموذجية وتثبيت النتيجة في سجلك التراكمي.</p>
                     </div>
-                    <button type="button" onclick="openQuizzesModal()" class="w-full sm:w-auto bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs px-6 py-3 rounded-xl transition shadow flex items-center justify-center gap-2 cursor-pointer shrink-0 whitespace-nowrap">
-                        <span>بدء الامتحانات الشهرية</span>
-                    </button>
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto shrink-0">
+                        <button type="button" onclick="openQuizzesModal()" class="w-full sm:w-auto bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs px-5 py-3 rounded-xl transition shadow flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap">
+                            <span>بدء الامتحانات الشهرية</span>
+                        </button>
+                        <button type="button" onclick="toggleGradebookModal()" class="w-full sm:w-auto bg-white/10 hover:bg-white/20 text-white font-black text-xs px-4 py-3 rounded-xl border border-white/20 transition shadow flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap">
+                            <svg class="w-4 h-4 text-amber-300" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                            <span>سجل الدرجات التراكمي</span>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Track Switcher: Dual-Track Segmented Controller -->
@@ -398,6 +404,10 @@
                             <button type="button" id="tabBtnMonthlyExams" onclick="openQuizzesModal()" class="shrink-0 py-2 px-4 rounded-xl font-black text-xs transition flex items-center justify-center gap-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 shadow-xs cursor-pointer select-none whitespace-nowrap">
                                 <span>الامتحانات الشهرية (40د)</span>
                                 <span class="bg-slate-950 text-amber-300 text-[10px] px-2 py-0.5 rounded-full font-bold">مفتوح حتى منتصف الليل</span>
+                            </button>
+                            <button type="button" id="tabBtnGradebook" onclick="toggleGradebookModal()" class="shrink-0 py-2 px-4 rounded-xl font-black text-xs transition flex items-center justify-center gap-2 bg-indigo-50 hover:bg-indigo-100 text-[#1F274B] border border-indigo-200 cursor-pointer select-none whitespace-nowrap shadow-2xs">
+                                <svg class="w-3.5 h-3.5 text-indigo-700" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                <span>سجل الدرجات التراكمي</span>
                             </button>
                         </div>
                     </div>
@@ -882,7 +892,7 @@
     </div>
 
     <div id="gradebookModal" class="modal-overlay hidden">
-        <div class="bg-white rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 max-h-[92vh] overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 max-h-[92vh] overflow-y-auto">
             <div class="flex justify-between items-center mb-4 pb-3 border-b border-slate-100">
                 <div class="flex items-center gap-2.5">
                     <span class="w-10 h-10 rounded-2xl bg-amber-100 text-amber-900 flex items-center justify-center text-xs font-black shrink-0">سجل</span>
