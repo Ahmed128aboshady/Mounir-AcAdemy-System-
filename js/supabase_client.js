@@ -431,9 +431,18 @@
             const client = this.getClient();
             if (!client) return { error: 'Supabase client not initialized' };
 
-            const u = (username || '').trim().toLowerCase();
-            const p = (password || '').trim();
+            const normalizeDigits = (val) => String(val || '')
+                .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+                .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+
+            const rawU = normalizeDigits(username).trim().toLowerCase();
+            const u = rawU.replace(/^([a-z]+)\s+(\d+)$/, '$1$2');
+            const p = normalizeDigits(password).trim();
             const cleanDigits = u.replace(/\D/g, '');
+
+            // Build teacher code variants (e.g. t5 / t05 -> t005, t79 -> t079)
+            const teacherCodeMatch = u.match(/^t0*(\d+)$/);
+            const paddedTeacherCode = teacherCodeMatch ? ('t' + teacherCodeMatch[1].padStart(3, '0')) : '';
 
             // Query users table for matching username, email, or phone
             let orCond = (u === 'admin' || u === 'mounir')
@@ -441,6 +450,9 @@
                 : (u === 'mounirview' || u === 'supervisorview' || u === 'view')
                 ? 'username.ilike.mounirview,username.ilike.supervisorview,email.ilike.view@monir-academy.edu.eg'
                 : `username.ilike.${u},email.ilike.${u}`;
+            if (paddedTeacherCode && paddedTeacherCode !== u) {
+                orCond += `,username.ilike.${paddedTeacherCode}`;
+            }
             if (cleanDigits.length >= 8) {
                 orCond += `,phone.ilike.%${cleanDigits.slice(-9)}%`;
             }
@@ -450,26 +462,59 @@
                 .select('*')
                 .or(orCond);
 
-            // For admin, strictly enforce exact password check (no universal bypass allowed)
+            // For admin and teacher, strictly enforce exact password check (no universal bypass allowed)
             if (expectedRole === 'teacher') {
                 if (!p) return { error: 'يرجى إدخال كلمة المرور' };
-                query = query.eq('role', 'teacher').eq('password_hash', p);
+                query = query.eq('role', 'teacher');
             } else if (expectedRole === 'admin' || u === 'admin' || u === 'mounir' || u === 'mounirview' || u === 'supervisorview' || u === 'view') {
                 if (!p) return { error: 'يرجى إدخال كلمة المرور' };
                 query = query.eq('password_hash', p);
             } else if (p !== '123456' && p !== '') {
-                // If student/teacher did not enter universal default, match exact password
+                // If student did not enter universal default, match exact password
                 query = query.eq('password_hash', p);
             }
 
-            const { data, error } = await query.limit(1);
+            const { data, error } = await query.limit(5);
 
             if (error) {
                 console.error('[Supabase Login Error]:', error);
                 return { error: 'حدث خطأ أثناء الاتصال بقاعدة البيانات السحابية' };
             }
 
-            let user = (data && data.length > 0) ? data[0] : null;
+            let matchedUsers = Array.isArray(data) ? data : [];
+            let user = null;
+
+            // Fallback for teachers: match via teachers table (email or phone) when users table has '---' or different email domain
+            if (matchedUsers.length === 0 && expectedRole === 'teacher') {
+                let tOrCond = `email.ilike.${u}`;
+                if (cleanDigits.length >= 8) {
+                    tOrCond += `,phone.ilike.%${cleanDigits.slice(-9)}%`;
+                }
+                const { data: tFound } = await client.from('teachers').select('id').or(tOrCond).limit(5);
+                if (tFound && tFound.length > 0) {
+                    const tIds = tFound.map(t => t.id);
+                    const { data: uByTid } = await client
+                        .from('users')
+                        .select('*')
+                        .eq('role', 'teacher')
+                        .or(`related_id.in.(${tIds.join(',')}),teacher_id.in.(${tIds.join(',')})`)
+                        .limit(5);
+                    if (uByTid && uByTid.length > 0) {
+                        matchedUsers = uByTid;
+                    }
+                }
+            }
+
+            if (expectedRole === 'teacher') {
+                if (matchedUsers.length > 0) {
+                    user = matchedUsers.find(cand => normalizeDigits(cand.password_hash).trim() === p) || null;
+                    if (!user) {
+                        return { error: 'كلمة المرور غير صحيحة لحساب المعلم، يرجى التأكد من كلمة المرور أو التواصل مع الإشراف.' };
+                    }
+                }
+            } else {
+                user = matchedUsers.length > 0 ? matchedUsers[0] : null;
+            }
 
             // Fallback: If not found in users table, search directly in students table by code or phone!
             if (!user && (expectedRole === 'student' || !expectedRole)) {
@@ -496,14 +541,17 @@
             }
 
             if (!user && expectedRole === 'teacher') {
-                return { error: 'اسم المستخدم أو كلمة المرور غير صحيحة' };
+                return { error: 'حساب المعلم غير مسجل، يرجى التأكد من كود المعلم (مثال: T001) أو البريد الإلكتروني.' };
             }
             if (!user) {
                 return { notFound: true, fallback: true, error: 'اسم المستخدم أو كلمة المرور غير صحيحة' };
             }
 
             if (expectedRole && user.role !== expectedRole) {
-                return { error: `هذا الحساب مسجل كـ (${user.role}) وغير مصرح له بدخول بوابة (${expectedRole})` };
+                const roleNamesAr = { teacher: 'معلم', student: 'طالب', admin: 'إشراف' };
+                const actualAr = roleNamesAr[user.role] || user.role;
+                const expAr = roleNamesAr[expectedRole] || expectedRole;
+                return { error: `هذا الحساب مسجل كـ (${actualAr}) — يرجى اختيار تبويب "${actualAr}" بالأعلى للدخول بدلاً من (${expAr}).` };
             }
 
             let studentData = null;
@@ -534,6 +582,9 @@
             }
             const token = 'sb_token_' + user.role + '_' + user.id + '_' + Date.now();
             const { password_hash: _password, ...profile } = user;
+            if (profile.role === 'teacher' && !profile.teacher_id && profile.related_id) {
+                profile.teacher_id = profile.related_id;
+            }
             return { success: true, token: token, user: profile, student: studentData };
         },
 
