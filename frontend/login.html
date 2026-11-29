@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="css/custom.css">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <script src="js/popup.js"></script>
-    <script src="js/supabase_client.js?v=20261128_scoped"></script>
+    <script src="js/supabase_client.js?v=20261129_teacher_login"></script>
     <script src="js/api_mock.js?v=20261127_access"></script>
     <link rel="stylesheet" href="css/monir-ui.css?v=20261119">
 </head>
@@ -175,7 +175,7 @@
 
             if (!username || !password) {
                 alertBox.innerText = 'يرجى إدخال اسم المستخدم وكلمة المرور للمتابعة.';
-                alertBox.className = 'mb-4 p-3 rounded-xl text-xs font-bold border bg-amber-900/40 border-amber-600 text-amber-200 block';
+                alertBox.className = 'mb-4 p-3 rounded-xl text-xs font-bold border bg-amber-50 border-amber-300 text-amber-900 block';
                 return;
             }
 
@@ -220,7 +220,7 @@
                         if (sbRes && sbRes.error && !sbRes.fallback) {
                             // Real auth error (wrong password, role mismatch), don't fallback
                             alertBox.innerText = sbRes.error;
-                            alertBox.className = 'mb-4 p-3 rounded-xl text-xs font-bold border bg-red-900/40 border-red-600 text-red-200 block';
+                            alertBox.className = 'mb-4 p-3 rounded-xl text-xs font-bold border bg-red-50 border-red-300 text-red-800 block';
                             submitBtn.disabled = false;
                             submitBtn.classList.remove('opacity-75');
                             submitBtn.innerHTML = origText;
@@ -249,7 +249,7 @@
 
                 if (!res.ok || !data.success) {
                     alertBox.innerText = data.detail || 'بيانات الدخول غير صحيحة، يرجى التأكد وإعادة المحاولة.';
-                    alertBox.className = 'mb-4 p-3 rounded-xl text-xs font-bold border bg-red-900/40 border-red-600 text-red-200 block';
+                    alertBox.className = 'mb-4 p-3 rounded-xl text-xs font-bold border bg-red-50 border-red-300 text-red-800 block';
                     submitBtn.disabled = false;
                     submitBtn.classList.remove('opacity-75');
                     submitBtn.innerHTML = origText;
@@ -261,7 +261,7 @@
             } catch (err) {
                 console.error(err);
                 alertBox.innerText = err.message || 'حدث خطأ أثناء تسجيل الدخول، يرجى التحقق من البيانات.';
-                alertBox.className = 'mb-4 p-3 rounded-xl text-xs font-bold border bg-red-900/40 border-red-600 text-red-200 block';
+                alertBox.className = 'mb-4 p-3 rounded-xl text-xs font-bold border bg-red-50 border-red-300 text-red-800 block';
                 submitBtn.disabled = false;
                 submitBtn.classList.remove('opacity-75');
                 submitBtn.innerHTML = origText;
@@ -281,7 +281,7 @@
             }
 
             alertBox.innerText = 'تم تسجيل الدخول بنجاح! جاري التوجيه إلى بوابتك...';
-            alertBox.className = 'mb-4 p-3 rounded-xl text-xs font-bold border bg-emerald-900/40 border-emerald-600 text-emerald-200 block';
+            alertBox.className = 'mb-4 p-3 rounded-xl text-xs font-bold border bg-emerald-50 border-emerald-300 text-emerald-800 block';
 
             setTimeout(() => {
                 if (user.role === 'student') {
