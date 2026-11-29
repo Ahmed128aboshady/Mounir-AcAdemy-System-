@@ -1444,23 +1444,30 @@
 
         // 1. Admin Overview
         if (path === '/api/admin/overview') {
+            const courses = DB.courses || [];
+            const students = DB.students || [];
+            const lectures = DB.lectures || [];
+            const teachers = DB.teachers || [];
+            const tickets = DB.support_tickets || [];
+            const attendance = DB.attendance || [];
+            const payments = DB.payments || [];
             return jsonResponse({
-                available_courses: DB.courses.map(c => c.name),
-                courses_list: DB.courses,
+                available_courses: courses.map(c => c.name),
+                courses_list: courses,
                 selected_course: 'all',
-                total_students: (DB.students && DB.students.length > 0) ? DB.students.length : 753,
-                total_active_lectures: DB.lectures.length,
-                teachers: DB.teachers,
-                open_tickets_count: DB.support_tickets.filter(t => t.status === 'open').length,
-                students: DB.students,
-                lectures: DB.lectures,
-                attendance_logs: DB.attendance.map(a => {
-                    const s = DB.students.find(st => st.id === a.student_id);
-                    const l = DB.lectures.find(lec => lec.id === a.lecture_id);
+                total_students: students.length > 0 ? students.length : 753,
+                total_active_lectures: lectures.length,
+                teachers: teachers,
+                open_tickets_count: tickets.filter(t => t.status === 'open').length,
+                students: students,
+                lectures: lectures,
+                attendance_logs: attendance.map(a => {
+                    const s = students.find(st => st.id === a.student_id);
+                    const l = lectures.find(lec => lec.id === a.lecture_id);
                     return { ...a, student_name: s ? s.name : '', lecture_title: l ? l.title : '' };
                 }),
-                payments: DB.payments.map(p => {
-                    const s = DB.students.find(st => st.id === p.student_id);
+                payments: payments.map(p => {
+                    const s = students.find(st => st.id === p.student_id);
                     return { ...p, student_name: s ? s.name : '' };
                 })
             });

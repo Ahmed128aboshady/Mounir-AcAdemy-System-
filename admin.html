@@ -6878,8 +6878,18 @@
         // ---------------- 5. Teacher Assignment Hub ----------------
         async function loadTeachersData() {
             try {
+                if (window.MonirDB && window.MonirDB.isConfigured()) {
+                    const client = window.MonirDB.getClient();
+                    const { data } = await client.from('teachers').select('*').order('name');
+                    if (data && Array.isArray(data) && data.length > 0) {
+                        allTeachers = data;
+                        renderTeacherCourseGrid(allTeachers);
+                        return;
+                    }
+                }
                 const res = await fetch('/api/teachers');
-                allTeachers = await res.json();
+                const json = await res.json();
+                allTeachers = Array.isArray(json) ? json : (json?.teachers || []);
                 renderTeacherCourseGrid(allTeachers);
             } catch (err) {
                 console.error("Error loading teachers:", err);
@@ -6888,7 +6898,9 @@
 
         function renderTeacherCourseGrid(teachers) {
             const container = document.getElementById('teacherCourseGrid');
+            if (!container) return;
             container.innerHTML = '';
+            if (!Array.isArray(teachers)) return;
 
             teachers.forEach(t => {
                 const div = document.createElement('div');
