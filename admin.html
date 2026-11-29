@@ -2811,12 +2811,28 @@
 
                 if (window.MonirDB && window.MonirDB.isConfigured()) {
                     const client = window.MonirDB.getClient();
-                    const [{ data: sData, error: sErr }, { data: eData, error: eErr }] = await Promise.all([
-                        client.from('students').select('id, name, student_code, phone, parent_phone, age, qr_code, status').not('qr_code', 'is', null),
-                        client.from('enrollments').select('id, student_id, group_id, subscription_days, lecture_time, session_duration, teacher_id, remaining_credits, teachers(id, name)')
+                    async function fetchAllSchedRows(table, selectCols, filterFn) {
+                        let all = [];
+                        let page = 0;
+                        const pageSize = 1000;
+                        while (true) {
+                            let q = client.from(table).select(selectCols).order('id').range(page * pageSize, (page + 1) * pageSize - 1);
+                            if (filterFn) q = filterFn(q);
+                            const { data, error } = await q;
+                            if (error) throw error;
+                            if (!data || data.length === 0) break;
+                            all.push(...data);
+                            if (data.length < pageSize) break;
+                            page++;
+                        }
+                        return all;
+                    }
+                    const [sData, eData] = await Promise.all([
+                        fetchAllSchedRows('students', 'id, name, student_code, phone, parent_phone, age, qr_code, status', q => q.not('qr_code', 'is', null)),
+                        fetchAllSchedRows('enrollments', 'id, student_id, course_name, group_id, subscription_days, lecture_time, session_duration, teacher_id, remaining_credits, teachers(id, name)')
                     ]);
 
-                    if (!sErr && sData && sData.length > 0) {
+                    if (sData && sData.length > 0) {
                         const stMap = {};
                         sData.forEach(s => { stMap[s.id] = s; });
 
@@ -2828,12 +2844,13 @@
 
                             rawGids.split(/[,،\s]+/).forEach(gid => {
                                 gid = gid.trim();
-                                if (!gid.startsWith('G')) return;
+                                if (!gid.startsWith('G') && !gid.startsWith('C')) return;
 
                                 if (!groupsMap[gid]) {
                                     groupsMap[gid] = {
                                         group_id: gid,
-                                        days: e.subscription_days || sObj.qr_code || '',
+                                        course_name: e.course_name || '',
+                                        days: e.subscription_days || '',
                                         time: e.lecture_time || '',
                                         duration: e.session_duration || '20 دقيقة',
                                         teacher_name: tObj.name || 'غير محدد',
@@ -2846,9 +2863,11 @@
                                     if (tObj.name && groupsMap[gid].teacher_name === 'غير محدد') groupsMap[gid].teacher_name = tObj.name;
                                 }
 
-                                if (sObj.id && !groupsMap[gid].students.some(st => st.id === sObj.id)) {
+                                if (sObj.id && !groupsMap[gid].students.some(st => st.id === sObj.id && st.enrollment_id === e.id)) {
                                     groupsMap[gid].students.push({
                                         id: sObj.id,
+                                        enrollment_id: e.id,
+                                        course_name: e.course_name || '',
                                         name: sObj.name || 'طالب الأكاديمية',
                                         code: sObj.student_code || '—',
                                         phone: sObj.phone || sObj.parent_phone || '',
@@ -3250,53 +3269,99 @@
                 if (window.MonirDB && window.MonirDB.isConfigured()) {
                     try {
                         const client = window.MonirDB.getClient();
-                        // Fetch all students with their enrollments and teacher info
-                        const { data: students, error } = await client
-                            .from('students')
-                            .select('id, name, student_code, age, phone, parent_name, parent_phone, qr_code, status')
-                            .not('qr_code', 'is', null)
-                            .order('qr_code', { ascending: true });
-
-                        if (!error && students && students.length > 0) {
-                            // Fetch enrollments directly from Supabase (avoiding URI length limit of .in() with 780+ IDs)
-                            const { data: enrollments } = await client
-                                .from('enrollments')
-                                .select('student_id, remaining_credits, teacher_id, course_name, excuse_count, current_surah, current_aya, teachers(name)')
-                                .limit(5000);
-
-                            const enrMap = {};
-                            if (enrollments) {
-                                enrollments.forEach(e => { enrMap[e.student_id] = e; });
+                        async function fetchAllGroupRows(table, selectCols) {
+                            let all = [];
+                            let page = 0;
+                            const pageSize = 1000;
+                            while (true) {
+                                const { data, error } = await client
+                                    .from(table)
+                                    .select(selectCols)
+                                    .order('id')
+                                    .range(page * pageSize, (page + 1) * pageSize - 1);
+                                if (error) throw error;
+                                if (!data || data.length === 0) break;
+                                all.push(...data);
+                                if (data.length < pageSize) break;
+                                page++;
                             }
+                            return all;
+                        }
 
-                            // Group by qr_code (group_id)
+                        const [students, enrollments] = await Promise.all([
+                            fetchAllGroupRows('students', 'id, name, student_code, age, phone, parent_name, parent_phone, qr_code, status'),
+                            fetchAllGroupRows('enrollments', 'id, student_id, group_id, remaining_credits, teacher_id, course_name, subscription_days, lecture_time, session_duration, excuse_count, current_surah, current_aya, teachers(name)')
+                        ]);
+
+                        if (students && students.length > 0) {
+                            const stMap = {};
+                            students.forEach(s => { stMap[s.id] = s; });
+
                             const groupMap = {};
+                            const coveredStudentIds = new Set();
+
+                            (enrollments || []).forEach(enr => {
+                                const s = stMap[enr.student_id];
+                                if (!s) return;
+                                coveredStudentIds.add(s.id);
+                                const rawGid = (enr.group_id || s.qr_code || 'G000').trim();
+                                const gids = rawGid.split(/[,،\s]+/).map(x => x.trim()).filter(Boolean);
+                                if (gids.length === 0) gids.push('G000');
+
+                                gids.forEach(gid => {
+                                    if (!groupMap[gid]) {
+                                        groupMap[gid] = {
+                                            group_id: gid,
+                                            course_name: enr.course_name || '',
+                                            teacher_name: '',
+                                            teacher_id: null,
+                                            subscription_days: enr.subscription_days || '',
+                                            lecture_time: enr.lecture_time || '',
+                                            students: []
+                                        };
+                                    }
+                                    if (enr.teachers && enr.teachers.name && !groupMap[gid].teacher_name) {
+                                        groupMap[gid].teacher_name = enr.teachers.name;
+                                    }
+                                    if (enr.teacher_id && !groupMap[gid].teacher_id) {
+                                        groupMap[gid].teacher_id = enr.teacher_id;
+                                    }
+                                    if (!groupMap[gid].students.some(st => st.id === s.id && st.enrollment_id === enr.id)) {
+                                        groupMap[gid].students.push({
+                                            ...s,
+                                            enrollment_id: enr.id,
+                                            group_id: gid,
+                                            remaining_credits: enr.remaining_credits || 0,
+                                            teacher_name: enr.teachers ? enr.teachers.name : '',
+                                            teacher_id: enr.teacher_id,
+                                            subscription_days: enr.subscription_days || '',
+                                            lecture_time: enr.lecture_time || '',
+                                            session_duration: enr.session_duration || '20 دقيقة',
+                                            excuse_count: enr.excuse_count || 0,
+                                            current_surah: enr.current_surah || '',
+                                            current_aya: enr.current_aya || 1,
+                                            course_name: enr.course_name || 'مسار القرآن الكريم والتدبر'
+                                        });
+                                    }
+                                });
+                            });
+
+                            // Include any students without enrollments who still have qr_code
                             students.forEach(s => {
-                                const gid = s.qr_code || 'G000';
+                                if (coveredStudentIds.has(s.id) || !s.qr_code) return;
+                                const gid = s.qr_code.trim() || 'G000';
                                 if (!groupMap[gid]) {
-                                    groupMap[gid] = {
-                                        group_id: gid,
-                                        teacher_name: '',
-                                        teacher_id: null,
-                                        students: []
-                                    };
-                                }
-                                const enr = enrMap[s.id] || {};
-                                if (enr.teachers && enr.teachers.name) {
-                                    groupMap[gid].teacher_name = enr.teachers.name;
-                                }
-                                if (enr.teacher_id) {
-                                    groupMap[gid].teacher_id = enr.teacher_id;
+                                    groupMap[gid] = { group_id: gid, teacher_name: '', teacher_id: null, students: [] };
                                 }
                                 groupMap[gid].students.push({
                                     ...s,
-                                    remaining_credits: enr.remaining_credits || 0,
-                                    teacher_name: enr.teachers ? enr.teachers.name : '',
-                                    teacher_id: enr.teacher_id,
-                                    excuse_count: enr.excuse_count || 0,
-                                    current_surah: enr.current_surah || '',
-                                    current_aya: enr.current_aya || 1,
-                                    course_name: enr.course_name || 'مسار القرآن الكريم والتدبر'
+                                    remaining_credits: 0,
+                                    teacher_name: '',
+                                    teacher_id: null,
+                                    excuse_count: 0,
+                                    current_surah: '',
+                                    current_aya: 1,
+                                    course_name: 'مسار القرآن الكريم والتدبر'
                                 });
                             });
 
@@ -4575,7 +4640,6 @@
                         });
                         if (!scopedAttendance) {
                             window._monirDailyStudentsCache = studentsList;
-                            window.bsAllStudents = studentsList;
                         }
                     }
                 } catch(e) {
@@ -5087,26 +5151,35 @@
                 return;
             }
 
-            const confirmMsg = `تأكيد الرصد الرسمي بواسطة الإشراف:\n\n• الطالب: ${studentName} (${studentCode})\n• التاريخ المختار: ${dateStr}\n• الإجراء: ${statusLabel}\n\nسيتم تسجيل الحضور رسمياً في السحابة وتعديل الرصيد تلقائياً وقفل التسجيل المزدوج أمام المعلم.\nهل تود تأكيد العملية؟`;
+            if (!window.MonirDB || !window.MonirDB.isConfigured()) {
+                alert('قاعدة البيانات غير متصلة.');
+                return;
+            }
+            const client = window.MonirDB.getClient();
+
+            let enr = null;
+            try {
+                const { data: fetchedEnr, error: enrollmentError } = await client.from('enrollments')
+                    .select('id, group_id, course_name, remaining_credits').eq('id', enrollmentId).eq('student_id', studentId).single();
+                if (enrollmentError || !fetchedEnr?.course_name) throw enrollmentError || new Error('لم يتم العثور على الاشتراك المحدد.');
+                enr = fetchedEnr;
+            } catch (fetchErr) {
+                console.error('Error loading enrollment before attendance:', fetchErr);
+                alert('تعذّر التحقق من مسار الطالب: ' + (fetchErr.message || fetchErr));
+                return;
+            }
+
+            const confirmMsg = `تأكيد الرصد الرسمي بواسطة الإشراف:\n\n• الطالب: ${studentName} (${studentCode})\n• المسار / الكورس: ${enr.course_name}\n• المجموعة: ${enr.group_id || '—'} (الرصيد الحالي: ${enr.remaining_credits ?? 0} حصة)\n• التاريخ المختار: ${dateStr}\n• الإجراء: ${statusLabel}\n\nسيتم تسجيل الحضور رسمياً لهذا المسار فقط وتعديل رصيده تلقائياً وقفل التسجيل المزدوج أمام المعلم.\nهل تود تأكيد العملية؟`;
 
             let confirmed = false;
             if (window.MonirPopup && typeof window.MonirPopup.confirm === 'function') {
-                confirmed = await window.MonirPopup.confirm(confirmMsg, 'تأكيد الرصد الرسمي', 'question', ' تأكيد الرصد', 'إلغاء');
+                confirmed = await window.MonirPopup.confirm(confirmMsg, 'تأكيد الرصد الرسمي', 'question', 'تأكيد الرصد', 'إلغاء');
             } else {
                 confirmed = confirm(confirmMsg);
             }
             if (!confirmed) return;
 
             try {
-                if (!window.MonirDB || !window.MonirDB.isConfigured()) {
-                    alert('قاعدة البيانات غير متصلة.');
-                    return;
-                }
-                const client = window.MonirDB.getClient();
-
-                const { data: enr, error: enrollmentError } = await client.from('enrollments')
-                    .select('id, group_id, course_name').eq('id', enrollmentId).eq('student_id', studentId).single();
-                if (enrollmentError || !enr?.course_name) throw enrollmentError || new Error('لم يتم العثور على الاشتراك المحدد.');
                 const activeSub = (typeof getGroupSubstitution === 'function') ? getGroupSubstitution(enr.group_id, dateStr) : null;
                 const { data, error } = await saveSupervisorAttendance(client, {
                     p_student_id: studentId,
@@ -8556,8 +8629,12 @@
                     if (!sSurah.includes(surahF)) return false;
                 }
                 // Group ID: text input uses partial match (contains), dropdown matches if any group matches
-                const gid = (s.group_id || '').toLowerCase();
-                const sGroups = (s.group_ids && s.group_ids.length > 0) ? s.group_ids : (s.group_id ? s.group_id.split(/[,،\s]+/).filter(Boolean) : []);
+                const sEnrGroups = (s.enrollments || []).map(e => (e.group_id || '').trim()).filter(Boolean);
+                const sGroups = [...new Set([
+                    ...((s.group_ids && s.group_ids.length > 0) ? s.group_ids : (s.group_id ? s.group_id.split(/[,،\s]+/).filter(Boolean) : [])),
+                    ...sEnrGroups
+                ])];
+                const gid = sGroups.join(', ').toLowerCase();
                 if (groupText && !gid.includes(groupText)) return false;
                 if (groupSel && !sGroups.includes(groupSel)) return false;
                 // Other filters
@@ -8565,10 +8642,23 @@
                 if (bsActiveTrackFilter === 'quran' && !s.is_quran) return false;
                 if (bsActiveTrackFilter === 'courses' && !s.is_courses) return false;
 
-                if (teacherF && String(s.teacher_id) !== teacherF) return false;
+                if (teacherF) {
+                    const hasMatchingTeacher = (s.enrollments && s.enrollments.length > 0)
+                        ? s.enrollments.some(e => String(e.teacher_id) === teacherF)
+                        : String(s.teacher_id) === teacherF;
+                    if (!hasMatchingTeacher) return false;
+                }
                 if (status   && s.status !== status) return false;
                 if (gender   && s.gender !== gender) return false;
-                if (hasCredFilter && (s.remaining_credits < credMin || s.remaining_credits > credMax)) return false;
+                if (hasCredFilter) {
+                    const credMatch = (s.enrollments && s.enrollments.length > 0)
+                        ? s.enrollments.some(e => {
+                            const c = e.remaining_credits ?? 0;
+                            return c >= credMin && c <= credMax;
+                        })
+                        : (s.remaining_credits >= credMin && s.remaining_credits <= credMax);
+                    if (!credMatch) return false;
+                }
                 const age = parseInt(s.age) || 0;
                 if (age < ageMin || age > ageMax) return false;
                 return true;
@@ -8687,10 +8777,37 @@
                         </button>
                     </td>
                     <td class="p-2.5">
-                        <span class="bg-[#1F274B] text-[#57BA9E] font-mono font-black text-[10px] px-2 py-0.5 rounded-lg">${s.group_id}</span>
+                        ${(s.enrollments && s.enrollments.length > 1)
+                            ? `<div class="flex flex-col gap-1">
+                                ${s.enrollments.map(e => {
+                                    const cn = String(e.course_name || '');
+                                    const isC = cn.includes('صلاة') || cn.includes('دورة') || cn.includes('كورس') || cn.includes('كتالوج') || cn.includes('وعي') || cn.includes('قصص') || (!cn.includes('قرآن') && e.group_id && /^C/i.test(String(e.group_id).trim()));
+                                    const badgeCls = isC ? 'bg-indigo-900 text-indigo-100' : 'bg-[#1F274B] text-[#57BA9E]';
+                                    return `<div class="flex items-center gap-1 whitespace-nowrap">
+                                        <span class="text-[9px] font-black ${isC ? 'text-indigo-700' : 'text-emerald-700'}">${isC ? 'صلاة:' : 'قرآن:'}</span>
+                                        <span class="${badgeCls} font-mono font-black text-[10px] px-1.5 py-0.5 rounded-md">${e.group_id || '—'}</span>
+                                    </div>`;
+                                }).join('')}
+                               </div>`
+                            : `<span class="bg-[#1F274B] text-[#57BA9E] font-mono font-black text-[10px] px-2 py-0.5 rounded-lg">${s.group_id}</span>`
+                        }
                     </td>
-                    <td class="p-2.5 text-slate-700 max-w-[120px]">
-                        <div class="truncate text-[11px]" title="${s.teacher_name}">${s.teacher_name || '—'}</div>
+                    <td class="p-2.5 text-slate-700 max-w-[160px]">
+                        ${(s.enrollments && s.enrollments.length > 1)
+                            ? `<div class="flex flex-col gap-1">
+                                ${s.enrollments.map(e => {
+                                    const cn = String(e.course_name || '');
+                                    const isC = cn.includes('صلاة') || cn.includes('دورة') || cn.includes('كورس') || cn.includes('كتالوج') || cn.includes('وعي') || cn.includes('قصص') || (!cn.includes('قرآن') && e.group_id && /^C/i.test(String(e.group_id).trim()));
+                                    const tObj = e.teachers || (window.bsTeachersList || []).find(t => String(t.id) === String(e.teacher_id));
+                                    const tName = tObj ? tObj.name : (e.teacher_name || '—');
+                                    return `<div class="flex items-center gap-1 text-[10px] truncate" title="${isC ? 'الصلاة' : 'القرآن'}: ${tName}">
+                                        <span class="px-1 py-0.5 rounded text-[9px] font-black ${isC ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">${isC ? 'صلاة' : 'قرآن'}</span>
+                                        <span class="truncate font-bold text-slate-800">${tName}</span>
+                                    </div>`;
+                                }).join('')}
+                               </div>`
+                            : `<div class="truncate text-[11px]" title="${s.teacher_name}">${s.teacher_name || '—'}</div>`
+                        }
                     </td>
                     <td class="p-2.5 whitespace-nowrap">
                         <span class="bg-emerald-50 text-emerald-900 border border-emerald-200 font-bold px-2 py-0.5 rounded-lg text-[11px] block max-w-[130px] truncate" title="${formatSurahForDisplay(s.current_surah, s.current_aya)}">${formatSurahForDisplay(s.current_surah, s.current_aya)}</span>
@@ -8699,7 +8816,8 @@
                         ${(s.enrollments && s.enrollments.length > 1) 
                             ? `<div class="flex flex-col gap-1">
                                 ${s.enrollments.map(e => {
-                                    const isC = (e.course_name && (e.course_name.includes('صلاة') || e.course_name.includes('دورة') || e.course_name.includes('كورس'))) || (e.group_id && /^C/i.test(e.group_id));
+                                    const cn = String(e.course_name || '');
+                                    const isC = cn.includes('صلاة') || cn.includes('دورة') || cn.includes('كورس') || cn.includes('كتالوج') || cn.includes('وعي') || cn.includes('قصص') || (!cn.includes('قرآن') && e.group_id && /^C/i.test(String(e.group_id).trim()));
                                     const rc = e.remaining_credits ?? 0;
                                     const clr = rc === 0 ? 'bg-slate-100 text-slate-500' : (rc <= 2 ? 'bg-red-100 text-red-800' : 'bg-blue-50 text-blue-800');
                                     return `<button type="button" onclick="event.stopPropagation(); openAddCreditsModal(${s.id}, ${e.id})" title="شحن رصيد ${isC ? 'كورس الصلاة' : 'مسار القرآن الكريم'} (انقر لتحديد هذا المسار مباشرة)" class="${clr} border border-slate-200 px-2 py-0.5 rounded text-[10px] font-black whitespace-nowrap hover:ring-2 hover:ring-emerald-500 transition cursor-pointer text-right flex items-center justify-between gap-1.5 shadow-2xs">
@@ -8714,9 +8832,27 @@
                         }
                     </td>
                     <td class="p-2.5 text-[11px] text-slate-600">
-                        <div class="font-bold">${s.subscription_days || '—'}</div>
-                        <div class="text-slate-400">${s.lecture_time || ''}</div>
-                        <div class="mt-1"><span class="inline-flex items-center gap-1 bg-teal-50 text-teal-800 border border-teal-200 px-1.5 py-0.5 rounded-md text-[10px] font-black">️ ${s.session_duration || '20 دقيقة'}</span></div>
+                        ${(s.enrollments && s.enrollments.length > 1)
+                            ? `<div class="flex flex-col gap-1.5">
+                                ${s.enrollments.map(e => {
+                                    const cn = String(e.course_name || '');
+                                    const isC = cn.includes('صلاة') || cn.includes('دورة') || cn.includes('كورس') || cn.includes('كتالوج') || cn.includes('وعي') || cn.includes('قصص') || (!cn.includes('قرآن') && e.group_id && /^C/i.test(String(e.group_id).trim()));
+                                    const boxCls = isC ? 'bg-indigo-50/60 border-indigo-200' : 'bg-emerald-50/60 border-emerald-200';
+                                    const tagCls = isC ? 'text-indigo-800' : 'text-emerald-800';
+                                    return `<div class="p-1.5 rounded-lg border ${boxCls} leading-tight">
+                                        <div class="flex items-center justify-between gap-1">
+                                            <span class="text-[9px] font-black ${tagCls}">${isC ? 'الصلاة' : 'القرآن'}</span>
+                                            <span class="text-[9px] font-bold text-teal-800">${e.session_duration || '20 دقيقة'}</span>
+                                        </div>
+                                        <div class="font-bold text-slate-800 text-[10px]">${e.subscription_days || '—'}</div>
+                                        <div class="text-slate-500 text-[10px]">${e.lecture_time || '—'}</div>
+                                    </div>`;
+                                }).join('')}
+                               </div>`
+                            : `<div class="font-bold">${s.subscription_days || '—'}</div>
+                               <div class="text-slate-400">${s.lecture_time || ''}</div>
+                               <div class="mt-1"><span class="inline-flex items-center gap-1 bg-teal-50 text-teal-800 border border-teal-200 px-1.5 py-0.5 rounded-md text-[10px] font-black">${s.session_duration || '20 دقيقة'}</span></div>`
+                        }
                     </td>
                     <td class="p-2.5">${statusBadge}</td>
                     <td class="p-2.5 text-center">
@@ -8975,57 +9111,66 @@
             const count = bsSelectedIds.size;
             subtitleEl.innerText = `سيُطبَّق التعديل على ${count} طالب محدد`;
 
+            const defaultTrackVal = (typeof bsActiveTrackFilter !== 'undefined' && bsActiveTrackFilter === 'courses') ? 'courses' : 'quran';
+            const trackSelectorHTML = (selectId = 'bulkTargetTrack') => `
+                <div class="p-3 bg-amber-50/70 border border-amber-200 rounded-xl">
+                    <label class="block font-black text-amber-950 text-xs mb-1.5">المسار / الكورس المستهدف للتعديل (لضمان عدم تغيير المسار الآخر):</label>
+                    <select id="${selectId}" class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 outline-none focus:border-[#41519C] font-bold text-xs text-slate-800">
+                        <option value="quran" ${defaultTrackVal === 'quran' ? 'selected' : ''}>مسار القرآن الكريم فقط (لا يؤثر على كورسات الصلاة)</option>
+                        <option value="courses" ${defaultTrackVal === 'courses' ? 'selected' : ''}>مسار الكورسات فقط (الصلاة وغيرها - لا يؤثر على القرآن)</option>
+                        <option value="all">كافة مسارات الطالب المشترك فيها</option>
+                    </select>
+                </div>`;
+
             let title = '', bodyHTML = '';
 
             if (action === 'group') {
-                title = ' تعيين مجموعة جماعياً';
-                const groups = [...new Set(bsAllStudents.map(s => s.group_id).filter(g => g && g !== '—'))].sort();
+                title = 'تعيين مجموعة جماعياً';
+                const groups = [...new Set(bsAllStudents.flatMap(s => (s.enrollments || []).map(e => e.group_id).concat([s.group_id])).filter(g => g && g !== '—'))].sort();
                 bodyHTML = `
-                    <div>
-                        <label class="block font-bold text-slate-700 mb-1.5">المجموعة الجديدة (Group ID)</label>
-                        <input type="text" id="bulkGroupInput" list="bsGroupsList" placeholder="مثال: G182"
-                            oninput="onBulkGroupChanged(this.value)" onchange="onBulkGroupChanged(this.value)"
-                            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 outline-none focus:border-[#41519C] font-mono font-black text-lg text-center">
-                        <datalist id="bsGroupsList">${groups.map(g => `<option value="${g}">`).join('')}</datalist>
-                        <p class="text-[11px] text-slate-400 mt-2">أو اكتب Group ID جديد لنقل الطلاب إليه</p>
+                    <div class="space-y-3">
+                        ${trackSelectorHTML('bulkTargetTrack')}
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1.5">المجموعة الجديدة (Group ID)</label>
+                            <input type="text" id="bulkGroupInput" list="bsGroupsList" placeholder="مثال: G182 أو C06"
+                                oninput="onBulkGroupChanged(this.value)" onchange="onBulkGroupChanged(this.value)"
+                                class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 outline-none focus:border-[#41519C] font-mono font-black text-lg text-center">
+                            <datalist id="bsGroupsList">${groups.map(g => `<option value="${g}">`).join('')}</datalist>
+                            <p class="text-[11px] text-slate-400 mt-2">أو اكتب Group ID جديد لنقل الطلاب إليه في المسار المحدد فقط</p>
 
-                        <!-- Auto-link banner for bulk group -->
-                        <div id="bulkGroupAutoBox" class="mt-3 hidden p-3.5 rounded-2xl border border-emerald-300 bg-emerald-50 text-slate-700">
-                            <div class="flex items-center gap-2 mb-1.5">
-                                <span class="text-base"></span>
-                                <span class="font-extrabold text-xs text-emerald-900">بيانات المجموعة المتصلة تلقائياً:</span>
+                            <!-- Auto-link banner for bulk group -->
+                            <div id="bulkGroupAutoBox" class="mt-3 hidden p-3.5 rounded-2xl border border-emerald-300 bg-emerald-50 text-slate-700">
+                                <div class="flex items-center gap-2 mb-1.5">
+                                    <span class="font-extrabold text-xs text-emerald-900">بيانات المجموعة المتصلة تلقائياً:</span>
+                                </div>
+                                <div class="text-[11px] font-semibold text-slate-700 space-y-0.5 mr-5" id="bulkGroupAutoDetails"></div>
+                                <label class="flex items-center gap-2 mt-2.5 pt-2 border-t border-emerald-200 cursor-pointer font-black text-xs text-emerald-900">
+                                    <input type="checkbox" id="bulkSyncTeacherSchedule" checked class="w-4 h-4 accent-emerald-600 rounded">
+                                    <span>تحديث المعلم والمواعيد تلقائياً للمسار المحدد فقط في قاعدة البيانات</span>
+                                </label>
                             </div>
-                            <div class="text-[11px] font-semibold text-slate-700 space-y-0.5 mr-5" id="bulkGroupAutoDetails"></div>
-                            <label class="flex items-center gap-2 mt-2.5 pt-2 border-t border-emerald-200 cursor-pointer font-black text-xs text-emerald-900">
-                                <input type="checkbox" id="bulkSyncTeacherSchedule" checked class="w-4 h-4 accent-emerald-600 rounded">
-                                <span>تحديث المعلم والمواعيد تلقائياً لجميع الطلاب المحددين في قاعدة البيانات</span>
-                            </label>
                         </div>
                     </div>`;
 
             } else if (action === 'teacher') {
-                title = ' تعيين معلم جماعياً';
+                title = 'تعيين معلم جماعياً';
                 bodyHTML = `
-                    <div>
-                        <label class="block font-bold text-slate-700 mb-1.5">المعلم الجديد</label>
-                        <select id="bulkTeacherInput" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 outline-none focus:border-[#41519C] font-bold">
-                            <option value="">— إزالة المعلم —</option>
-                            ${bsTeachersList.map(t => `<option value="${t.id}">${t.name}</option>`).join('')}
-                        </select>
+                    <div class="space-y-3">
+                        ${trackSelectorHTML('bulkTargetTrack')}
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1.5">المعلم الجديد</label>
+                            <select id="bulkTeacherInput" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 outline-none focus:border-[#41519C] font-bold">
+                                <option value="">— إزالة المعلم —</option>
+                                ${bsTeachersList.map(t => `<option value="${t.id}">${t.name}</option>`).join('')}
+                            </select>
+                        </div>
                     </div>`;
 
             } else if (action === 'credits') {
-                title = ' تعديل رصيد الحصص جماعياً';
+                title = 'تعديل رصيد الحصص جماعياً';
                 bodyHTML = `
                     <div class="space-y-3">
-                        <div>
-                            <label class="block font-bold text-slate-700 mb-1.5">المسار / الكورس المستهدف للتعديل</label>
-                            <select id="bulkCreditsTargetTrack" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 outline-none focus:border-[#41519C] font-bold">
-                                <option value="quran">مسار القرآن الكريم فقط (لا يؤثر على كورسات الصلاة)</option>
-                                <option value="courses">مسار الكورسات فقط (الصلاة وغيرها - لا يؤثر على القرآن)</option>
-                                <option value="all">كافة مسارات الطالب المشترك فيها</option>
-                            </select>
-                        </div>
+                        ${trackSelectorHTML('bulkCreditsTargetTrack')}
                         <div>
                             <label class="block font-bold text-slate-700 mb-1.5">نوع التعديل</label>
                             <select id="bulkCreditsMode" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 outline-none focus:border-[#41519C] font-bold">
@@ -9042,9 +9187,10 @@
                     </div>`;
 
             } else if (action === 'schedule') {
-                title = ' تعديل اليوم والوقت جماعياً (موعد أو أكثر)';
+                title = 'تعديل اليوم والوقت جماعياً (موعد أو أكثر)';
                 bodyHTML = `
                     <div class="space-y-4">
+                        ${trackSelectorHTML('bulkTargetTrack')}
                         <div class="p-3 bg-blue-50/80 border border-blue-200 rounded-2xl text-xs text-blue-950 flex items-start gap-2">
                             <span class="text-base leading-none"></span>
                             <div class="leading-relaxed">
@@ -9103,9 +9249,10 @@
                     </div>`;
 
             } else if (action === 'duration') {
-                title = '️ تعديل مدة الحلقة جماعياً';
+                title = 'تعديل مدة الحلقة جماعياً';
                 bodyHTML = `
                     <div class="space-y-4">
+                        ${trackSelectorHTML('bulkTargetTrack')}
                         <div class="p-3 bg-teal-50/80 border border-teal-200 rounded-2xl text-xs text-teal-950 flex items-start gap-2">
                             <span class="text-base leading-none">️</span>
                             <div class="leading-relaxed">
@@ -9301,36 +9448,50 @@
             btn.disabled = true;
             btn.innerText = ' جاري الحفظ...';
 
+            const isCourseEnrollment = (e) => {
+                if (!e) return false;
+                const cn = String(e.course_name || '');
+                if (cn.includes('صلاة') || cn.includes('دورة') || cn.includes('كورس') || cn.includes('كتالوج') || cn.includes('وعي') || cn.includes('قصص')) return true;
+                if (cn.includes('قرآن')) return false;
+                return Boolean(e.group_id && /^C/i.test(String(e.group_id).trim()));
+            };
+            const filterEnrollmentsByTrack = (enrList, track) => {
+                if (!Array.isArray(enrList) || enrList.length === 0) return [];
+                if (track === 'all') return enrList;
+                if (track === 'courses') {
+                    const matched = enrList.filter(e => isCourseEnrollment(e));
+                    return matched.length > 0 ? matched : (enrList.length === 1 ? enrList : []);
+                }
+                const matched = enrList.filter(e => !isCourseEnrollment(e));
+                return matched.length > 0 ? matched : (enrList.length === 1 ? enrList : []);
+            };
+            const targetTrack = (action === 'credits')
+                ? (document.getElementById('bulkCreditsTargetTrack')?.value || 'quran')
+                : (document.getElementById('bulkTargetTrack')?.value || 'quran');
+
             try {
                 if (window.MonirDB && window.MonirDB.isConfigured()) {
                     const client = window.MonirDB.getClient();
 
-                    // Update students table
+                    // Update students table (excluding enrollment-only & helper fields)
                     const studentsUpdate = { ...updatePayload };
                     delete studentsUpdate._credits_mode;
                     delete studentsUpdate._credits_amount;
+                    delete studentsUpdate._credits_track;
+                    delete studentsUpdate.qr_code; // qr_code is synced per student from all enrollments below
 
                     if (Object.keys(studentsUpdate).length > 0) {
                         await client.from('students').update(studentsUpdate).in('id', ids);
                     }
 
-                    // Update enrollments
+                    // Update enrollments strictly scoped to targetTrack
                     if (action === 'credits') {
                         const mode = updatePayload._credits_mode;
                         const amt = updatePayload._credits_amount;
-                        const track = updatePayload._credits_track || 'quran';
                         const enrolled = bsAllStudents.filter(s => ids.includes(s.id));
 
                         for (const s of enrolled) {
-                            const enrList = s.enrollments || [];
-                            let targets = enrList;
-                            if (track === 'quran') {
-                                targets = enrList.filter(e => !e.course_name || e.course_name.includes('قرآن') || (e.group_id && /^G/i.test(e.group_id)));
-                            } else if (track === 'courses') {
-                                targets = enrList.filter(e => (e.course_name && (e.course_name.includes('صلاة') || e.course_name.includes('دورة') || e.course_name.includes('كورس'))) || (e.group_id && /^C/i.test(e.group_id)));
-                            }
-                            if (targets.length === 0) targets = enrList;
-
+                            const targets = filterEnrollmentsByTrack(s.enrollments || [], targetTrack);
                             for (const targetEnr of targets) {
                                 if (!targetEnr || !targetEnr.id) continue;
                                 const cur = targetEnr.remaining_credits ?? 0;
@@ -9340,28 +9501,110 @@
                                     .eq('id', targetEnr.id);
                                 targetEnr.remaining_credits = newCred;
                             }
-                            if (s.remaining_credits !== undefined) {
-                                if (targets[0] && targets[0].remaining_credits !== undefined) {
-                                    s.remaining_credits = targets[0].remaining_credits;
-                                }
+                            if (s.remaining_credits !== undefined && targets[0] && targets[0].remaining_credits !== undefined) {
+                                s.remaining_credits = targets[0].remaining_credits;
                             }
                             await client.from('students').update({ status: 'active' }).eq('id', s.id);
                         }
                     } else if (Object.keys(enrollPayload).length > 0) {
-                        // Get enrollment IDs for these students
+                        // Fetch enrollments with course_name & group_id to strictly isolate tracks
                         const { data: enrRows } = await client
-                            .from('enrollments').select('id').in('student_id', ids);
-                        if (enrRows && enrRows.length > 0) {
-                            const enrIds = enrRows.map(e => e.id);
-                            await client.from('enrollments').update(enrollPayload).in('id', enrIds);
+                            .from('enrollments')
+                            .select('id, student_id, course_name, group_id')
+                            .in('student_id', ids);
+
+                        const byStudent = new Map();
+                        (enrRows || []).forEach(r => {
+                            if (!byStudent.has(r.student_id)) byStudent.set(r.student_id, []);
+                            byStudent.get(r.student_id).push(r);
+                        });
+
+                        const targetEnrIds = [];
+                        for (const sid of ids) {
+                            const stEnrs = byStudent.get(sid) || [];
+                            const targets = filterEnrollmentsByTrack(stEnrs, targetTrack);
+                            targets.forEach(t => { if (t.id) targetEnrIds.push(t.id); });
+                        }
+
+                        if (targetEnrIds.length > 0) {
+                            await client.from('enrollments').update(enrollPayload).in('id', targetEnrIds);
+                        }
+
+                        // If group changed, rebuild students.qr_code preserving all track groups
+                        if (updatePayload.qr_code) {
+                            for (const sid of ids) {
+                                const stEnrs = byStudent.get(sid) || [];
+                                const targetSet = new Set(filterEnrollmentsByTrack(stEnrs, targetTrack).map(t => t.id));
+                                const rebuiltGroups = [...new Set(
+                                    stEnrs.map(e => targetSet.has(e.id) ? updatePayload.qr_code : e.group_id).filter(Boolean)
+                                )];
+                                const finalQr = rebuiltGroups.length > 0 ? rebuiltGroups.join(', ') : updatePayload.qr_code;
+                                await client.from('students').update({ qr_code: finalQr }).eq('id', sid);
+                            }
                         }
                     }
 
                 } else {
-                    // Mock fallback: update in-memory
+                    // Mock fallback: update in-memory scoped to targetTrack
                     bsAllStudents.forEach(s => {
                         if (!ids.includes(s.id)) return;
                         if (updatePayload.status) s.status = updatePayload.status;
+                        const targets = filterEnrollmentsByTrack(s.enrollments || [], targetTrack);
+                        targets.forEach(e => {
+                            if (updatePayload.qr_code) e.group_id = updatePayload.qr_code;
+                            if (enrollPayload.teacher_id !== undefined) {
+                                e.teacher_id = enrollPayload.teacher_id;
+                                const t = bsTeachersList.find(t => t.id === enrollPayload.teacher_id);
+                                e.teachers = t ? { id: t.id, name: t.name } : null;
+                                e.teacher_name = t ? t.name : '—';
+                            }
+                            if (enrollPayload.subscription_days) e.subscription_days = enrollPayload.subscription_days;
+                            if (enrollPayload.lecture_time) e.lecture_time = enrollPayload.lecture_time;
+                            if (enrollPayload.session_duration) e.session_duration = enrollPayload.session_duration;
+                            if (updatePayload._credits_mode === 'set') e.remaining_credits = updatePayload._credits_amount;
+                            if (updatePayload._credits_mode === 'add') e.remaining_credits = Math.max(0, (e.remaining_credits || 0) + updatePayload._credits_amount);
+                            if (updatePayload._credits_mode === 'subtract') e.remaining_credits = Math.max(0, (e.remaining_credits || 0) - updatePayload._credits_amount);
+                        });
+                    });
+                }
+
+                // Also update in-memory for UI refresh (strictly scoped to targetTrack enrollments)
+                bsAllStudents.forEach(s => {
+                    if (!ids.includes(s.id)) return;
+                    if (updatePayload.status) s.status = updatePayload.status;
+                    const targets = filterEnrollmentsByTrack(s.enrollments || [], targetTrack);
+                    const targetIds = new Set(targets.map(e => e.id));
+
+                    (s.enrollments || []).forEach(e => {
+                        if (!targetIds.has(e.id)) return;
+                        if (updatePayload.qr_code) e.group_id = updatePayload.qr_code;
+                        if (enrollPayload.teacher_id !== undefined) {
+                            e.teacher_id = enrollPayload.teacher_id;
+                            const t = bsTeachersList.find(x => x.id === enrollPayload.teacher_id);
+                            e.teachers = t ? { id: t.id, name: t.name } : null;
+                            e.teacher_name = t ? t.name : '—';
+                        }
+                        if (enrollPayload.subscription_days) e.subscription_days = enrollPayload.subscription_days;
+                        if (enrollPayload.lecture_time) e.lecture_time = enrollPayload.lecture_time;
+                        if (enrollPayload.session_duration) e.session_duration = enrollPayload.session_duration;
+                    });
+
+                    if (s.enrollments && s.enrollments.length > 0) {
+                        const allGids = [...new Set(s.enrollments.map(e => e.group_id).filter(Boolean))];
+                        if (allGids.length > 0) {
+                            s.group_ids = allGids;
+                            s.group_id = allGids.join(', ');
+                        }
+                        const primary = s.enrollments[0];
+                        if (primary) {
+                            s.teacher_id = primary.teacher_id ?? s.teacher_id;
+                            const pt = primary.teachers || bsTeachersList.find(x => x.id === primary.teacher_id);
+                            if (pt) s.teacher_name = pt.name;
+                            if (primary.subscription_days) s.subscription_days = primary.subscription_days;
+                            if (primary.lecture_time) s.lecture_time = primary.lecture_time;
+                            if (primary.session_duration) s.session_duration = primary.session_duration;
+                        }
+                    } else {
                         if (updatePayload.qr_code) {
                             s.group_id = updatePayload.qr_code;
                             s.group_ids = updatePayload.qr_code.split(/[,،\s]+/).map(x => x.trim()).filter(Boolean);
@@ -9375,29 +9618,7 @@
                         if (enrollPayload.subscription_days) s.subscription_days = enrollPayload.subscription_days;
                         if (enrollPayload.lecture_time) s.lecture_time = enrollPayload.lecture_time;
                         if (enrollPayload.session_duration) s.session_duration = enrollPayload.session_duration;
-                        if (updatePayload._credits_mode === 'set') s.remaining_credits = updatePayload._credits_amount;
-                        if (updatePayload._credits_mode === 'add') s.remaining_credits = Math.max(0, s.remaining_credits + updatePayload._credits_amount);
-                        if (updatePayload._credits_mode === 'subtract') s.remaining_credits = Math.max(0, s.remaining_credits - updatePayload._credits_amount);
-                    });
-                }
-
-                // Also update in-memory for UI refresh
-                bsAllStudents.forEach(s => {
-                    if (!ids.includes(s.id)) return;
-                    if (updatePayload.status) s.status = updatePayload.status;
-                    if (updatePayload.qr_code) {
-                        s.group_id = updatePayload.qr_code;
-                        s.group_ids = updatePayload.qr_code.split(/[,،\s]+/).map(x => x.trim()).filter(Boolean);
                     }
-                    if (enrollPayload.remaining_credits !== undefined) s.remaining_credits = enrollPayload.remaining_credits;
-                    if (enrollPayload.teacher_id !== undefined) {
-                        s.teacher_id = enrollPayload.teacher_id;
-                        const t = bsTeachersList.find(t => t.id === enrollPayload.teacher_id);
-                        s.teacher_name = t ? t.name : '—';
-                    }
-                    if (enrollPayload.subscription_days) s.subscription_days = enrollPayload.subscription_days;
-                    if (enrollPayload.lecture_time) s.lecture_time = enrollPayload.lecture_time;
-                    if (enrollPayload.session_duration) s.session_duration = enrollPayload.session_duration;
                 });
 
                 // Sync schedule overrides to localStorage
@@ -10532,8 +10753,9 @@
                                 s.group_id = newGroupStr;
                             }
                         } else {
-                            // Transfer / overwrite with full teacher and schedule synchronization
-                            await client.from('students').update({ qr_code: targetGroup }).eq('id', sid);
+                            // Transfer / overwrite strictly scoped to the matching track enrollment (Quran vs Courses)
+                            const isTargetCourseGroup = /^C/i.test(targetGroup) ||
+                                Boolean(targetTemplate?.course_name && (targetTemplate.course_name.includes('صلاة') || targetTemplate.course_name.includes('دورة') || targetTemplate.course_name.includes('كورس')));
 
                             const transferPayload = { group_id: targetGroup };
                             let groupMeta = targetTemplate || (typeof window.getGroupMetadata === 'function' ? window.getGroupMetadata(targetGroup) : null);
@@ -10546,18 +10768,76 @@
                                 if (groupMeta.lecture_time && groupMeta.lecture_time !== '—' && groupMeta.lecture_time !== 'null') transferPayload.lecture_time = groupMeta.lecture_time;
                                 if (groupMeta.session_duration && groupMeta.session_duration !== '—') transferPayload.session_duration = groupMeta.session_duration;
                             }
-                            await client.from('enrollments').update(transferPayload).eq('student_id', sid);
+
+                            const { data: studentEnrs } = await client
+                                .from('enrollments')
+                                .select('id, course_name, group_id')
+                                .eq('student_id', sid);
+
+                            const isEnrCourse = (e) => {
+                                const cn = String(e.course_name || '');
+                                if (cn.includes('صلاة') || cn.includes('دورة') || cn.includes('كورس') || cn.includes('كتالوج') || cn.includes('وعي') || cn.includes('قصص')) return true;
+                                if (cn.includes('قرآن')) return false;
+                                return Boolean(e.group_id && /^C/i.test(String(e.group_id).trim()));
+                            };
+
+                            const matchingEnrs = (studentEnrs || []).filter(e => isTargetCourseGroup ? isEnrCourse(e) : !isEnrCourse(e));
+                            const targetEnr = matchingEnrs[0] || ((studentEnrs || []).length === 1 ? studentEnrs[0] : null);
+
+                            if (targetEnr) {
+                                await client.from('enrollments').update(transferPayload).eq('id', targetEnr.id);
+                                const rebuiltGroups = [...new Set(
+                                    (studentEnrs || []).map(e => e.id === targetEnr.id ? targetGroup : e.group_id).filter(Boolean)
+                                )];
+                                await client.from('students').update({ qr_code: rebuiltGroups.join(', ') || targetGroup }).eq('id', sid);
+                            } else {
+                                // Student has no enrollment for this track yet — insert new enrollment instead of overwriting the other track
+                                maxEnrId++;
+                                await client.from('enrollments').insert([{
+                                    id: maxEnrId,
+                                    student_id: sid,
+                                    group_id: targetGroup,
+                                    teacher_id: transferPayload.teacher_id || (s?.teacher_id || 1),
+                                    course_name: targetTemplate?.course_name || (isTargetCourseGroup ? 'الصلاة R6' : 'مسار القرآن الكريم والتدبر'),
+                                    remaining_credits: 8,
+                                    subscription_days: transferPayload.subscription_days || '—',
+                                    lecture_time: transferPayload.lecture_time || '—',
+                                    session_duration: transferPayload.session_duration || '20 دقيقة',
+                                    status: 'active'
+                                }]);
+                                const rebuiltGroups = [...new Set([...(studentEnrs || []).map(e => e.group_id).filter(Boolean), targetGroup])];
+                                await client.from('students').update({ qr_code: rebuiltGroups.join(', ') }).eq('id', sid);
+                            }
 
                             if (s) {
-                                s.group_ids = [targetGroup];
-                                s.group_id = targetGroup;
-                                if (transferPayload.teacher_id) {
-                                    s.teacher_id = transferPayload.teacher_id;
-                                    const tList = window.bsTeachersList || [];
-                                    const t = tList.find(x => x.id === transferPayload.teacher_id);
-                                    s.teacher_name = t ? t.name : (groupMeta?.teacher_name || s.teacher_name);
+                                if (s.enrollments && targetEnr) {
+                                    const memEnr = s.enrollments.find(e => e.id === targetEnr.id);
+                                    if (memEnr) {
+                                        memEnr.group_id = targetGroup;
+                                        if (transferPayload.teacher_id) {
+                                            memEnr.teacher_id = transferPayload.teacher_id;
+                                            const tList = window.bsTeachersList || [];
+                                            const t = tList.find(x => x.id === transferPayload.teacher_id);
+                                            if (t) { memEnr.teachers = { id: t.id, name: t.name }; memEnr.teacher_name = t.name; }
+                                        }
+                                        if (transferPayload.subscription_days) memEnr.subscription_days = transferPayload.subscription_days;
+                                        if (transferPayload.lecture_time) memEnr.lecture_time = transferPayload.lecture_time;
+                                        if (transferPayload.session_duration) memEnr.session_duration = transferPayload.session_duration;
+                                    }
+                                    const allG = [...new Set(s.enrollments.map(e => e.group_id).filter(Boolean))];
+                                    s.group_ids = allG;
+                                    s.group_id = allG.join(', ');
+                                } else {
+                                    s.group_ids = [targetGroup];
+                                    s.group_id = targetGroup;
+                                    if (transferPayload.teacher_id) {
+                                        s.teacher_id = transferPayload.teacher_id;
+                                        const tList = window.bsTeachersList || [];
+                                        const t = tList.find(x => x.id === transferPayload.teacher_id);
+                                        s.teacher_name = t ? t.name : (groupMeta?.teacher_name || s.teacher_name);
+                                    }
+                                    if (transferPayload.subscription_days) s.subscription_days = transferPayload.subscription_days;
                                 }
-                                if (transferPayload.subscription_days) s.subscription_days = transferPayload.subscription_days;
                                 if (transferPayload.lecture_time) s.lecture_time = transferPayload.lecture_time;
                                 if (transferPayload.session_duration) s.session_duration = transferPayload.session_duration;
                             }
@@ -12892,14 +13172,45 @@ function handleCompModalSearch() {
         return;
     }
 
-    const pool = window.bsAllStudents || window._monirDailyStudentsCache || [];
+    // Prefer per-enrollment daily cache; otherwise expand bsAllStudents by each enrollment so dual-track students are strictly separated
+    let pool = [];
+    if (Array.isArray(window._monirDailyStudentsCache) && window._monirDailyStudentsCache.length > 0) {
+        pool = window._monirDailyStudentsCache;
+    } else if (Array.isArray(window.bsAllStudents) && window.bsAllStudents.length > 0) {
+        window.bsAllStudents.forEach(s => {
+            if (Array.isArray(s.enrollments) && s.enrollments.length > 0) {
+                s.enrollments.forEach(e => {
+                    const tObj = e.teachers || (window.bsTeachersList || []).find(t => String(t.id) === String(e.teacher_id));
+                    pool.push({
+                        id: s.id,
+                        name: s.name,
+                        student_code: s.student_code,
+                        phone: s.phone,
+                        parent_phone: s.parent_phone,
+                        enrollment_id: e.id,
+                        course_name: e.course_name || 'مسار القرآن الكريم والتدبر',
+                        group_id: e.group_id || s.group_id || '—',
+                        teacher_id: e.teacher_id || null,
+                        teacher_name: tObj ? tObj.name : (e.teacher_name || 'غير محدد'),
+                        remaining_credits: e.remaining_credits ?? 0,
+                        subscription_days: e.subscription_days || '—',
+                        lecture_time: e.lecture_time || '—'
+                    });
+                });
+            } else {
+                pool.push(s);
+            }
+        });
+    }
+
     const matches = pool.filter(s => {
         const name = (s.name || '').toLowerCase();
         const code = (s.student_code || '').toLowerCase();
         const phone = (s.phone || '') + ' ' + (s.parent_phone || '');
         const group = (s.group_id || '').toLowerCase();
-        return name.includes(q) || code.includes(q) || phone.includes(q) || group.includes(q);
-    }).slice(0, 8);
+        const course = (s.course_name || '').toLowerCase();
+        return name.includes(q) || code.includes(q) || phone.includes(q) || group.includes(q) || course.includes(q);
+    }).slice(0, 12);
 
     if (matches.length === 0) {
         resultsBox.innerHTML = '<div class="p-3 text-center text-slate-400 font-bold">لا يوجد طلاب مطابقين للبحث</div>';
@@ -12907,17 +13218,26 @@ function handleCompModalSearch() {
         return;
     }
 
-    resultsBox.innerHTML = matches.map(s => `
-        <div onclick='selectCompModalStudent(${JSON.stringify(s).replace(/'/g, "&#39;")})' class="p-2.5 hover:bg-emerald-50 cursor-pointer flex items-center justify-between transition">
+    resultsBox.innerHTML = matches.map(s => {
+        const cn = String(s.course_name || '');
+        const isCourse = cn.includes('صلاة') || cn.includes('دورة') || cn.includes('كورس') || (!cn.includes('قرآن') && /^C/i.test(String(s.group_id || '').trim()));
+        const trackBadge = isCourse
+            ? `<span class="bg-indigo-100 text-indigo-800 border border-indigo-200 px-1.5 py-0.5 rounded text-[9px] font-black">${cn || 'كورس الصلاة'}</span>`
+            : `<span class="bg-emerald-100 text-emerald-800 border border-emerald-200 px-1.5 py-0.5 rounded text-[9px] font-black">${cn || 'مسار القرآن'}</span>`;
+        return `
+        <div onclick='selectCompModalStudent(${JSON.stringify(s).replace(/'/g, "&#39;")})' class="p-2.5 hover:bg-emerald-50 cursor-pointer flex items-center justify-between transition border-b border-slate-100 last:border-b-0">
             <div>
-                <span class="font-black text-slate-900 block">${s.name}</span>
-                <span class="text-[10px] text-slate-500 font-mono">${s.student_code} • ${s.course_name || s.group_id || 'بدون مجموعة'} • مع: ${s.teacher_name || 'غير محدد'}</span>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="font-black text-slate-900">${s.name}</span>
+                    ${trackBadge}
+                </div>
+                <span class="text-[10px] text-slate-500 font-mono block mt-0.5">${s.student_code} • مجموعة: ${s.group_id || 'بدون مجموعة'} • مع: ${s.teacher_name || 'غير محدد'}</span>
             </div>
             <div class="text-right">
                 <span class="text-emerald-700 font-extrabold text-[11px]">${s.remaining_credits || 0} حصة</span>
             </div>
-        </div>
-    `).join('');
+        </div>`;
+    }).join('');
     resultsBox.classList.remove('hidden');
 }
 
@@ -12927,12 +13247,12 @@ function selectCompModalStudent(student) {
     if (resultsBox) resultsBox.classList.add('hidden');
 
     const searchInput = document.getElementById('compModalSearchInput');
-    if (searchInput) searchInput.value = `${student.name} (${student.student_code})`;
+    if (searchInput) searchInput.value = `${student.name} (${student.student_code}) — ${student.course_name || ''}`;
 
     const card = document.getElementById('compModalStudentCard');
     if (card) {
         card.classList.remove('hidden');
-        document.getElementById('compCardStudentName').innerText = student.name || '—';
+        document.getElementById('compCardStudentName').innerText = `${student.name || '—'} — [${student.course_name || 'مسار القرآن'}]`;
         document.getElementById('compCardStudentCode').innerText = student.student_code || '—';
         document.getElementById('compCardCredits').innerText = (student.remaining_credits || 0) + ' حصة';
         document.getElementById('compCardTeacher').innerText = student.teacher_name || 'غير محدد';

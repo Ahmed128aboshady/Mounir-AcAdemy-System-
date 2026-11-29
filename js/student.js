@@ -488,7 +488,8 @@ async function loadStudentProfile() {
         }
         
         if (!selectedCourseName && enrolledCoursesList.length > 0) {
-            selectedCourseName = enrolledCoursesList[0].course_name;
+            const firstQuran = enrolledCoursesList.find(c => classifyCourseTrack(c) === 'quran');
+            selectedCourseName = (firstQuran || enrolledCoursesList[0]).course_name;
         }
         
         const curCourseForBottom = (enrolledCoursesList && enrolledCoursesList.find(c => c.course_name === selectedCourseName)) || (enrolledCoursesList && enrolledCoursesList[0]) || {};
@@ -689,12 +690,12 @@ function renderUpcomingScheduleList() {
                         } else if (rc <= 0 && !hasPass) {
                             return `<button type="button" data-renewal-course="${encodeURIComponent(cName)}" onclick="openPaymobModal(decodeURIComponent(this.dataset.renewalCourse))" class="text-amber-800 bg-amber-100 hover:bg-amber-200 px-2 py-0.5 rounded-md font-black text-[10px] transition cursor-pointer">رصيد 0 • تجديد</button>`;
                         } else if (rc <= 0 && hasPass) {
-                            return `<button type="button" onclick="selectCourseTab('${cName}'); joinMeet(null, '${meetUrl}')" class="text-emerald-950 bg-emerald-100 hover:bg-emerald-200 border border-emerald-500 px-2 py-0.5 rounded-md font-black text-[10px] transition cursor-pointer flex items-center gap-1 shadow-xs">
+                            return `<button type="button" onclick="selectCourseTab('${cName}'); joinMeet(null, '${meetUrl}', '${cName}')" class="text-emerald-950 bg-emerald-100 hover:bg-emerald-200 border border-emerald-500 px-2 py-0.5 rounded-md font-black text-[10px] transition cursor-pointer flex items-center gap-1 shadow-xs">
                                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
                                 <span>إعادة الدخول (مجاني حتى 12:00) ←</span>
                                </button>`;
                         } else {
-                            return `<button type="button" onclick="selectCourseTab('${cName}'); joinMeet(null, '${meetUrl}')" class="text-emerald-700 hover:text-emerald-800 font-black flex items-center gap-1 cursor-pointer">
+                            return `<button type="button" onclick="selectCourseTab('${cName}'); joinMeet(null, '${meetUrl}', '${cName}')" class="text-emerald-700 hover:text-emerald-800 font-black flex items-center gap-1 cursor-pointer">
                                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                                 <span>دخول القاعة الذكية ←</span>
                                </button>`;
@@ -1792,7 +1793,7 @@ function renderEnrolledCoursesTabs(courses) {
 
                     <!-- Actions -->
                     <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 pt-1">
-                        <button type="button" onclick="selectCourseTab('${cName}'); joinMeet(null, '${meetUrl}')" class="w-full sm:flex-1 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 active:scale-95 text-white font-black text-xs py-2.5 px-3 rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 text-center cursor-pointer">
+                        <button type="button" onclick="selectCourseTab('${cName}'); joinMeet(null, '${meetUrl}', '${cName}')" class="w-full sm:flex-1 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 active:scale-95 text-white font-black text-xs py-2.5 px-3 rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 text-center cursor-pointer">
                             <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
                             <span>دخول القاعة الذكية</span>
                         </button>
@@ -1886,12 +1887,12 @@ function renderEnrolledCoursesTabs(courses) {
                                 <span>رصيدك منتهي (0) — تجديد الآن</span>
                             </button>`;
                         } else if (remCredits <= 0 && hasPass) {
-                            return `<button type="button" onclick="event.stopPropagation(); selectCourseTab('${cName}'); joinMeet(null, '${meetUrl}');" class="w-full sm:flex-1 bg-gradient-to-r from-emerald-700 to-teal-700 hover:from-emerald-800 active:scale-95 text-white font-black text-xs py-2.5 px-3 rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 text-center cursor-pointer ring-2 ring-emerald-400">
+                            return `<button type="button" onclick="event.stopPropagation(); selectCourseTab('${cName}'); joinMeet(null, '${meetUrl}', '${cName}');" class="w-full sm:flex-1 bg-gradient-to-r from-emerald-700 to-teal-700 hover:from-emerald-800 active:scale-95 text-white font-black text-xs py-2.5 px-3 rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 text-center cursor-pointer ring-2 ring-emerald-400">
                                 <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
                                 <span>إعادة دخول القاعة الذكية (ساري اليوم)</span>
                             </button>`;
                         } else {
-                            return `<button type="button" onclick="event.stopPropagation(); selectCourseTab('${cName}'); joinMeet(null, '${meetUrl}');" class="w-full sm:flex-1 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 active:scale-95 text-white font-black text-xs py-2.5 px-3 rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 text-center cursor-pointer">
+                            return `<button type="button" onclick="event.stopPropagation(); selectCourseTab('${cName}'); joinMeet(null, '${meetUrl}', '${cName}');" class="w-full sm:flex-1 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 active:scale-95 text-white font-black text-xs py-2.5 px-3 rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 text-center cursor-pointer">
                                 <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
                                 <span>دخول القاعة الذكية</span>
                             </button>`;
@@ -3119,10 +3120,14 @@ async function copyConfirmedClassroomLink() {
     }
 }
 
-function joinMeet(lectureId, meetUrl) {
+function joinMeet(lectureId, meetUrl, explicitCourseName = null) {
+    const activeCourseName = explicitCourseName || (typeof selectedCourseName !== 'undefined' && selectedCourseName) || 'مسار القرآن الكريم والتدبر';
+    if (explicitCourseName && typeof selectedCourseName !== 'undefined') {
+        selectedCourseName = explicitCourseName;
+    }
     // If meetUrl is an official Google Meet link, ALWAYS respect it directly! (Quran circles)
     if (meetUrl && meetUrl.includes('meet.google.com')) {
-        requestClassroomJoin(meetUrl, typeof selectedCourseName !== 'undefined' ? selectedCourseName : 'حلقة القرآن الكريم', lectureId);
+        requestClassroomJoin(meetUrl, activeCourseName, lectureId);
         return;
         window.open(meetUrl, '_blank');
         try {
@@ -3240,7 +3245,7 @@ function joinMeet(lectureId, meetUrl) {
                 : 'https://zoom.us/j/98264506630';
         }
     }
-    requestClassroomJoin(targetUrl, typeof selectedCourseName !== 'undefined' ? selectedCourseName : 'حلقة القرآن الكريم', lectureId);
+    requestClassroomJoin(targetUrl, activeCourseName, lectureId);
     return;
     window.open(targetUrl, '_blank');
     try {
