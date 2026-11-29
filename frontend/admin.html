@@ -322,7 +322,7 @@
         <header class="fixed top-0 left-0 right-0 lg:right-72 h-16 bg-white/95 backdrop-blur-md border-b border-slate-200 z-40 shadow-xs flex items-center justify-between px-3 sm:px-6">
             <!-- Right Side: Hamburger Button (Mobile) + Breadcrumb -->
             <div class="flex items-center gap-2.5 min-w-0">
-                <button type="button" id="adminMobileMenuBtn" onclick="toggleAdminSidebar()" class="lg:hidden w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 flex items-center justify-center transition shadow-2xs cursor-pointer shrink-0" aria-label="فتح القائمة الجانبية" title="القائمة الرئيسية">
+                <button type="button" id="adminNavToggleBtn" onclick="toggleAdminSidebar()" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-[#1F274B] flex items-center justify-center transition shadow-2xs cursor-pointer shrink-0 border border-slate-200/80" aria-label="فتح أو طي القائمة الجانبية" title="القائمة الجانبية (3 شرط)">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 6h16M4 12h16M4 18h16"/></svg>
                 </button>
                 <div class="min-w-0 flex items-center gap-2 text-xs sm:text-sm">
@@ -357,7 +357,7 @@
         </header>
 
         <!-- Main Container -->
-        <main class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-6 sm:space-y-8 w-full flex-1">
+        <main class="w-full max-w-[1850px] mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 sm:space-y-8 flex-1 transition-all duration-300">
         <!-- Database Backup & Persistence Management Section -->
         <section id="sectionDatabaseBackup" class="admin-tab-pane bg-white border-2 border-indigo-200 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-sm space-y-4">
             <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3 sm:gap-4 pb-3 sm:pb-4 border-b border-slate-100">
@@ -13448,20 +13448,27 @@ function exportDailyTeachersScheduleExcel() {
 
     
 
-    <!-- Admin SPA Tab Navigation & Mobile Drawer Controller -->
+    
+
+    <!-- Admin SPA Tab Navigation & Mobile/Desktop Drawer Controller -->
     <script>
         function toggleAdminSidebar() {
-            const sidebar = document.getElementById('adminSidebar');
-            if (!sidebar) return;
-            const isClosed = sidebar.classList.contains('translate-x-full');
-            if (isClosed) {
-                openAdminSidebar();
+            const isMobile = window.innerWidth < 1024;
+            if (isMobile) {
+                const sidebar = document.getElementById('adminSidebar');
+                if (!sidebar) return;
+                const isClosed = sidebar.classList.contains('translate-x-full');
+                if (isClosed) {
+                    openAdminSidebarMobile();
+                } else {
+                    closeAdminSidebarMobile();
+                }
             } else {
-                closeAdminSidebar();
+                toggleAdminSidebarDesktop();
             }
         }
 
-        function openAdminSidebar() {
+        function openAdminSidebarMobile() {
             const sidebar = document.getElementById('adminSidebar');
             const backdrop = document.getElementById('adminSidebarBackdrop');
             if (!sidebar) return;
@@ -13473,10 +13480,10 @@ function exportDailyTeachersScheduleExcel() {
                     backdrop.classList.add('opacity-100');
                 }, 10);
             }
-            document.body.classList.add('overflow-hidden', 'lg:overflow-auto');
+            document.body.classList.add('overflow-hidden');
         }
 
-        function closeAdminSidebar() {
+        function closeAdminSidebarMobile() {
             const sidebar = document.getElementById('adminSidebar');
             const backdrop = document.getElementById('adminSidebarBackdrop');
             if (!sidebar) return;
@@ -13488,7 +13495,50 @@ function exportDailyTeachersScheduleExcel() {
                     backdrop.classList.add('hidden');
                 }, 300);
             }
-            document.body.classList.remove('overflow-hidden', 'lg:overflow-auto');
+            document.body.classList.remove('overflow-hidden');
+        }
+
+        function toggleAdminSidebarDesktop() {
+            const sidebar = document.getElementById('adminSidebar');
+            const canvas = document.getElementById('adminAppCanvas');
+            const header = document.querySelector('header');
+            if (!sidebar) return;
+
+            const isCollapsed = sidebar.classList.contains('lg:translate-x-full');
+            if (isCollapsed) {
+                // Expand Sidebar
+                sidebar.classList.remove('lg:translate-x-full');
+                sidebar.classList.add('lg:translate-x-0');
+                if (canvas) {
+                    canvas.classList.remove('lg:mr-0');
+                    canvas.classList.add('lg:mr-72');
+                }
+                if (header) {
+                    header.classList.remove('lg:right-0');
+                    header.classList.add('lg:right-72');
+                }
+                localStorage.setItem('monir_admin_sidebar_collapsed', 'false');
+            } else {
+                // Collapse Sidebar to give maximum space to tables and content
+                sidebar.classList.remove('lg:translate-x-0');
+                sidebar.classList.add('lg:translate-x-full');
+                if (canvas) {
+                    canvas.classList.remove('lg:mr-72');
+                    canvas.classList.add('lg:mr-0');
+                }
+                if (header) {
+                    header.classList.remove('lg:right-72');
+                    header.classList.add('lg:right-0');
+                }
+                localStorage.setItem('monir_admin_sidebar_collapsed', 'true');
+            }
+        }
+
+        // Close sidebar helper (used when clicking outside or mobile links)
+        function closeAdminSidebar() {
+            if (window.innerWidth < 1024) {
+                closeAdminSidebarMobile();
+            }
         }
 
         const adminTabMap = {
@@ -13533,7 +13583,7 @@ function exportDailyTeachersScheduleExcel() {
             try {
                 // Close mobile drawer if open
                 if (window.innerWidth < 1024) {
-                    closeAdminSidebar();
+                    closeAdminSidebarMobile();
                 }
 
                 // 1. Hide all tab panes
@@ -13616,8 +13666,16 @@ function exportDailyTeachersScheduleExcel() {
         window.ensureOpenAndLoadPerformance = function() { switchAdminTab('performance'); };
         window.ensureOpenAndLoadPausedStudents = function() { switchAdminTab('paused-students'); };
 
-        // Check URL hash on page load
+        // Initialize state on DOMContentLoaded
         document.addEventListener('DOMContentLoaded', () => {
+            // Restore desktop sidebar collapsed state if previously set
+            if (window.innerWidth >= 1024) {
+                const savedState = localStorage.getItem('monir_admin_sidebar_collapsed');
+                if (savedState === 'true') {
+                    toggleAdminSidebarDesktop();
+                }
+            }
+
             const hash = (window.location.hash || '').replace('#', '').trim();
             if (hash && adminTabMap[hash]) {
                 switchAdminTab(hash);
