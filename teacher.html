@@ -1276,9 +1276,15 @@
                                 </svg>
                             </button>
                         </h3>
-                        ${meetUrl ? `<a ${roomHref} id="meet-link-${idSafe}" data-room-link class="teacher-room-action">دخول القاعة</a>` : roomEntries.length > 1 ? `
-                            <button type="button" class="teacher-room-action" aria-controls="content-${idSafe}" onclick="openTeacherRoomChoices(this)">اختيار القاعة</button>` : `
-                            <button type="button" class="teacher-room-action" disabled>رابط القاعة غير متاح</button>`}
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button type="button" onclick="event.stopPropagation(); postponeGroupSession('${cleanGid}', '${idSafe}', this)" class="inline-flex items-center justify-center gap-1 bg-indigo-50 hover:bg-indigo-100 active:scale-95 border border-indigo-200 text-indigo-900 font-bold px-3 py-2 rounded-xl text-xs shadow-2xs transition cursor-pointer" title="تأجيل جلسة اليوم للمجموعة بالكامل دون خصم رصيد أو استهلاك عذر">
+                                <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                <span>تأجيل المجموعة</span>
+                            </button>
+                            ${meetUrl ? `<a ${roomHref} id="meet-link-${idSafe}" data-room-link class="teacher-room-action">دخول القاعة</a>` : roomEntries.length > 1 ? `
+                                <button type="button" class="teacher-room-action" aria-controls="content-${idSafe}" onclick="openTeacherRoomChoices(this)">اختيار القاعة</button>` : `
+                                <button type="button" class="teacher-room-action" disabled>رابط القاعة غير متاح</button>`}
+                        </div>
                     </div>
 
                     <!-- Students Table & Tools (Collapsible Content) -->
@@ -1745,7 +1751,6 @@
                             <span class="bg-slate-100 text-slate-500 border border-slate-200 font-bold px-2 py-1 rounded-lg text-[11px] select-none inline-flex items-center gap-1 shadow-2xs cursor-default" title="يتم رصد الحضور آلياً فور دخول الطالب للقاعة الذكية عبر المنصة دون حاجة لتدخل المعلم"><span>رصد آلي عند الدخول</span></span>
                             ${excuseButtonHtml}
                             <button onclick="recordSession(${s.id}, 'absent', ${s.enrollment_id || 'null'}, this)" class="bg-red-50 hover:bg-red-100 text-red-800 border border-red-300 font-bold px-2 py-1 rounded-lg text-[11px] transition cursor-pointer" title="غياب بدون عذر">غياب</button>
-                            <button onclick="postponeStudentSession(${s.id}, ${s.enrollment_id || 'null'}, this)" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold px-2 py-1 rounded-lg text-[11px] transition cursor-pointer" title="تأجيل حصة الطالب لليوم دون خصم أي رصيد ودون استهلاك عذر">تأجيل</button>
                         `;
                     }
                 }
