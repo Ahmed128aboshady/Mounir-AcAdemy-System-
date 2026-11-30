@@ -3089,14 +3089,34 @@ async function proceedClassroomEntry() {
         const link = document.getElementById('classroomJoinLink');
         link.href = target.url;
         status.textContent = Number.isInteger(balance)
-            ? `تم تسجيل الحصة في المنصة. الرصيد المتبقي في المسار: ${balance}.`
-            : 'تم تسجيل الحصة في المنصة. افتح رابط القاعة للانضمام.';
+            ? `تم تسجيل الحصة بنجاح. الرصيد المتبقي في المسار: ${balance}. اضغط "فتح القاعة" إذا لم تفتح تلقائياً.`
+            : 'تم تسجيل الحصة بنجاح. اضغط "فتح القاعة" إذا لم تفتح تلقائياً.';
         proceed.classList.add('hidden');
         document.getElementById('classroomJoinOptions').classList.remove('hidden');
+        link.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         link.focus();
+        // Auto-open the classroom immediately so students enter without extra clicks (link stays visible as fallback)
+        try { window.open(target.url, '_blank', 'noopener,noreferrer'); } catch (openErr) {}
     } catch (error) {
         console.warn('[Student attendance]', error);
-        if (pendingClassroomTarget === target) status.textContent = 'تعذّر تأكيد الحصة. حاول مرة أخرى أو تواصل مع الدعم.';
+        const errMsg = String(error?.message || error || '');
+        const alreadyRecorded = errMsg.includes('Attendance already recorded') || errMsg.includes('already recorded');
+        if (pendingClassroomTarget === target) {
+            if (alreadyRecorded) {
+                // Allow student to enter their compensation / re-entry session without being locked out
+                const link = document.getElementById('classroomJoinLink');
+                link.href = target.url;
+                status.textContent = 'يوجد رصد سابق لهذا اليوم — يمكنك فتح رابط القاعة للانضمام للحصة الآن.';
+                proceed.classList.add('hidden');
+                document.getElementById('classroomJoinOptions').classList.remove('hidden');
+                link.focus();
+                try { window.open(target.url, '_blank', 'noopener,noreferrer'); } catch (openErr) {}
+            } else if (errMsg.includes('No remaining credits')) {
+                status.textContent = 'عفواً، رصيد الحصص لهذا المسار هو 0. يرجى تجديد الاشتراك للمتابعة.';
+            } else {
+                status.textContent = 'تعذّر تأكيد الحصة تلقائياً. حاول مرة أخرى أو تواصل مع الدعم.';
+            }
+        }
     } finally {
         classroomEntryPending = false;
         proceed.disabled = false;
@@ -3125,32 +3145,16 @@ function joinMeet(lectureId, meetUrl, explicitCourseName = null) {
     if (explicitCourseName && typeof selectedCourseName !== 'undefined') {
         selectedCourseName = explicitCourseName;
     }
-    // If meetUrl is an official Google Meet link, ALWAYS respect it directly! (Quran circles)
-    if (meetUrl && meetUrl.includes('meet.google.com')) {
-        requestClassroomJoin(meetUrl, activeCourseName, lectureId);
-        return;
-        window.open(meetUrl, '_blank');
-        try {
-            if (lectureId) {
-                fetch('/api/lectures/' + lectureId + '/join', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ student_id: currentStudentId, duration_minutes: 60 })
-                }).catch(() => {});
-            }
-        } catch (err) {}
-        return;
-    }
 
-    // Strict Competition Track check (Tajweed, Hadith, Tafsir — ALWAYS Free, NEVER deduct credits, NEVER JITSI):
-    const curCourseInfoForJoin = (enrolledCoursesList && enrolledCoursesList.find(c => c.course_name === selectedCourseName)) || (enrolledCoursesList && enrolledCoursesList[0]) || {};
+    // Strict Competition Track check FIRST (Tajweed, Hadith, Tafsir — ALWAYS Free, NEVER deduct credits, open directly!)
+    const curCourseInfoForJoin = (enrolledCoursesList && enrolledCoursesList.find(c => c.course_name === activeCourseName)) || (enrolledCoursesList && enrolledCoursesList[0]) || {};
     const curGidForJoin = curCourseInfoForJoin.group_id || '';
     const isCompTrackContext = (
         (meetUrl && (meetUrl.includes('CMP-') || meetUrl.includes('98264506630') || meetUrl.includes('99924246069') || meetUrl.includes('che-nnub-mxf'))) ||
         String(curGidForJoin).startsWith('CMP-') ||
         (curCourseInfoForJoin && curCourseInfoForJoin.track_name === 'competition') ||
         (typeof currentPortalTrack !== 'undefined' && currentPortalTrack === 'competition') ||
-        (typeof selectedCourseName !== 'undefined' && (selectedCourseName.includes('الحديث') || selectedCourseName.includes('التجويد') || selectedCourseName.includes('التفسير والتدبر')))
+        (activeCourseName && (activeCourseName.includes('الحديث') || activeCourseName.includes('التجويد') || activeCourseName.includes('التفسير والتدبر') || activeCourseName.includes('المسار التنافسي')))
     );
 
     if (isCompTrackContext) {
@@ -3159,23 +3163,22 @@ function joinMeet(lectureId, meetUrl, explicitCourseName = null) {
             if (curCourseInfoForJoin && curCourseInfoForJoin.google_meet_url && !curCourseInfoForJoin.google_meet_url.includes('meet.jit.si')) {
                 compTarget = curCourseInfoForJoin.google_meet_url;
             } else if (typeof window !== 'undefined' && window.getGroupMeetUrl) {
-                compTarget = window.getGroupMeetUrl(curGidForJoin || 'CMP-H01', curCourseInfoForJoin.teacher_id, selectedCourseName);
+                compTarget = window.getGroupMeetUrl(curGidForJoin || 'CMP-H01', curCourseInfoForJoin.teacher_id, activeCourseName);
             } else {
                 compTarget = 'https://zoom.us/j/98264506630';
             }
         }
-        requestClassroomJoin(compTarget, typeof selectedCourseName !== 'undefined' ? selectedCourseName : 'المسار التنافسي', lectureId);
+        // Free competition broadcast — open directly without credit deduction RPC!
+        const opened = window.open(compTarget, '_blank', 'noopener,noreferrer');
+        if (!opened) {
+            window.location.href = compTarget;
+        }
         return;
-        window.open(compTarget, '_blank');
-        try {
-            if (lectureId) {
-                fetch('/api/lectures/' + lectureId + '/join', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ student_id: currentStudentId, duration_minutes: 60 })
-                }).catch(() => {});
-            }
-        } catch (err) {}
+    }
+
+    // If meetUrl is an official Google Meet link for a paid circle, confirm attendance first
+    if (meetUrl && meetUrl.includes('meet.google.com')) {
+        requestClassroomJoin(meetUrl, activeCourseName, lectureId);
         return;
     }
     const curCourse = (enrolledCoursesList && enrolledCoursesList.find(c => c.course_name === selectedCourseName)) || (enrolledCoursesList && enrolledCoursesList[0]) || {};
