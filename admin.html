@@ -1136,6 +1136,25 @@
                     </div>
                 </div>
 
+                <!-- Date Range Filter Bar for Payroll -->
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex flex-wrap items-end gap-2.5 text-xs">
+                    <div class="flex flex-col gap-1">
+                        <label for="payrollDateFrom" class="font-extrabold text-slate-700 text-[11px]">من تاريخ:</label>
+                        <input type="date" id="payrollDateFrom" onchange="loadPayrollData()" class="bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-mono font-bold text-slate-800 outline-none focus:border-[#1F274B]">
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label for="payrollDateTo" class="font-extrabold text-slate-700 text-[11px]">إلى تاريخ:</label>
+                        <input type="date" id="payrollDateTo" onchange="loadPayrollData()" class="bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-mono font-bold text-slate-800 outline-none focus:border-[#1F274B]">
+                    </div>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <button type="button" onclick="applyDateRangePreset('payrollDateFrom','payrollDateTo','this_month', loadPayrollData)" class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold text-[11px] px-2.5 py-1.5 rounded-xl cursor-pointer transition">هذا الشهر</button>
+                        <button type="button" onclick="applyDateRangePreset('payrollDateFrom','payrollDateTo','last_month', loadPayrollData)" class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold text-[11px] px-2.5 py-1.5 rounded-xl cursor-pointer transition">الشهر الماضي</button>
+                        <button type="button" onclick="applyDateRangePreset('payrollDateFrom','payrollDateTo','last_30', loadPayrollData)" class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold text-[11px] px-2.5 py-1.5 rounded-xl cursor-pointer transition">آخر 30 يوم</button>
+                        <button type="button" onclick="applyDateRangePreset('payrollDateFrom','payrollDateTo','all', loadPayrollData)" class="bg-[#1F274B] hover:bg-[#161C36] text-white font-bold text-[11px] px-2.5 py-1.5 rounded-xl cursor-pointer transition">الكل</button>
+                    </div>
+                    <span id="payrollDateFilterBadge" class="mr-auto bg-amber-50 text-amber-900 border border-amber-200 font-extrabold text-[11px] px-2.5 py-1 rounded-xl">كافة الفترات</span>
+                </div>
+
                 <!-- KPI Summary Chips -->
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
                     <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-2.5">
@@ -1209,7 +1228,27 @@
             </div>
 
             <!-- Performance Table (Collapsible Dropdown Content) -->
-            <div id="teacherPerformanceContent" class="hidden overflow-x-auto transition-all duration-300 pt-1" tabindex="0" role="region" aria-label="جدول البيانات، يمكن تمريره أفقياً">
+            <div id="teacherPerformanceContent" class="hidden transition-all duration-300 pt-1 space-y-3">
+                <!-- Date Range Filter Bar for Performance -->
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex flex-wrap items-end gap-2.5 text-xs">
+                    <div class="flex flex-col gap-1">
+                        <label for="perfDateFrom" class="font-extrabold text-slate-700 text-[11px]">من تاريخ:</label>
+                        <input type="date" id="perfDateFrom" onchange="loadPerformanceReport()" class="bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-mono font-bold text-slate-800 outline-none focus:border-[#1F274B]">
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label for="perfDateTo" class="font-extrabold text-slate-700 text-[11px]">إلى تاريخ:</label>
+                        <input type="date" id="perfDateTo" onchange="loadPerformanceReport()" class="bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-mono font-bold text-slate-800 outline-none focus:border-[#1F274B]">
+                    </div>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <button type="button" onclick="applyDateRangePreset('perfDateFrom','perfDateTo','this_month', loadPerformanceReport)" class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold text-[11px] px-2.5 py-1.5 rounded-xl cursor-pointer transition">هذا الشهر</button>
+                        <button type="button" onclick="applyDateRangePreset('perfDateFrom','perfDateTo','last_month', loadPerformanceReport)" class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold text-[11px] px-2.5 py-1.5 rounded-xl cursor-pointer transition">الشهر الماضي</button>
+                        <button type="button" onclick="applyDateRangePreset('perfDateFrom','perfDateTo','last_30', loadPerformanceReport)" class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold text-[11px] px-2.5 py-1.5 rounded-xl cursor-pointer transition">آخر 30 يوم</button>
+                        <button type="button" onclick="applyDateRangePreset('perfDateFrom','perfDateTo','all', loadPerformanceReport)" class="bg-[#1F274B] hover:bg-[#161C36] text-white font-bold text-[11px] px-2.5 py-1.5 rounded-xl cursor-pointer transition">الكل</button>
+                    </div>
+                    <span id="perfDateFilterBadge" class="mr-auto bg-indigo-50 text-indigo-900 border border-indigo-200 font-extrabold text-[11px] px-2.5 py-1 rounded-xl">كافة الفترات</span>
+                </div>
+
+                <div class="overflow-x-auto" tabindex="0" role="region" aria-label="جدول البيانات، يمكن تمريره أفقياً">
                 <table class="w-full text-right text-xs min-w-[650px]">
                     <thead>
                         <tr class="bg-slate-50 text-slate-600 font-extrabold border-b border-slate-200">
@@ -1226,6 +1265,7 @@
                         <!-- Injected via JS -->
                     </tbody>
                 </table>
+                </div>
             </div>
         </section>
 
@@ -1402,14 +1442,35 @@
             </div>
 
             <!-- Paused Students Table (Collapsible Dropdown Content) -->
-            <div id="pausedStudentsContent" class="hidden overflow-x-auto transition-all duration-300 pt-1" tabindex="0" role="region" aria-label="جدول البيانات، يمكن تمريره أفقياً">
-                <table class="w-full text-right text-xs min-w-[650px]">
+            <div id="pausedStudentsContent" class="hidden transition-all duration-300 pt-1 space-y-3">
+                <!-- Date Range Filter Bar -->
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex flex-wrap items-end gap-2.5 text-xs">
+                    <div class="flex flex-col gap-1">
+                        <label for="pausedDateFrom" class="font-extrabold text-slate-700 text-[11px]">من تاريخ:</label>
+                        <input type="date" id="pausedDateFrom" onchange="renderFilteredPausedStudents()" class="bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-mono font-bold text-slate-800 outline-none focus:border-[#1F274B]">
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label for="pausedDateTo" class="font-extrabold text-slate-700 text-[11px]">إلى تاريخ:</label>
+                        <input type="date" id="pausedDateTo" onchange="renderFilteredPausedStudents()" class="bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-mono font-bold text-slate-800 outline-none focus:border-[#1F274B]">
+                    </div>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <button type="button" onclick="applyDateRangePreset('pausedDateFrom','pausedDateTo','this_month', renderFilteredPausedStudents)" class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold text-[11px] px-2.5 py-1.5 rounded-xl cursor-pointer transition">هذا الشهر</button>
+                        <button type="button" onclick="applyDateRangePreset('pausedDateFrom','pausedDateTo','last_month', renderFilteredPausedStudents)" class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold text-[11px] px-2.5 py-1.5 rounded-xl cursor-pointer transition">الشهر الماضي</button>
+                        <button type="button" onclick="applyDateRangePreset('pausedDateFrom','pausedDateTo','last_30', renderFilteredPausedStudents)" class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold text-[11px] px-2.5 py-1.5 rounded-xl cursor-pointer transition">آخر 30 يوم</button>
+                        <button type="button" onclick="applyDateRangePreset('pausedDateFrom','pausedDateTo','all', renderFilteredPausedStudents)" class="bg-[#1F274B] hover:bg-[#161C36] text-white font-bold text-[11px] px-2.5 py-1.5 rounded-xl cursor-pointer transition">الكل</button>
+                    </div>
+                    <span id="pausedDateFilterBadge" class="mr-auto bg-red-50 text-red-800 border border-red-200 font-extrabold text-[11px] px-2.5 py-1 rounded-xl">كافة الفترات</span>
+                </div>
+
+                <div class="overflow-x-auto" tabindex="0" role="region" aria-label="جدول البيانات، يمكن تمريره أفقياً">
+                <table class="w-full text-right text-xs min-w-[720px]">
                     <thead>
                         <tr class="bg-slate-50 text-slate-600 font-extrabold border-b border-slate-200">
                             <th class="p-3">الطالب</th>
                             <th class="p-3">الكود</th>
                             <th class="p-3">المسار</th>
                             <th class="p-3">حالة التوقف</th>
+                            <th class="p-3">تاريخ آخر نشاط / توقف</th>
                             <th class="p-3">ولي الأمر والهاتف</th>
                             <th class="p-3 text-center">التواصل والاستعادة</th>
                         </tr>
@@ -1418,6 +1479,7 @@
                         <!-- Injected via JS -->
                     </tbody>
                 </table>
+                </div>
             </div>
         </section>
 
@@ -3963,13 +4025,31 @@
                         return rows;
                     }
 
+                    const payrollFrom = (document.getElementById('payrollDateFrom')?.value || '').trim();
+                    const payrollTo = (document.getElementById('payrollDateTo')?.value || '').trim();
+                    const payrollBadge = document.getElementById('payrollDateFilterBadge');
+                    if (payrollBadge) {
+                        payrollBadge.innerText = (payrollFrom || payrollTo)
+                            ? `الفترة: من ${payrollFrom || '...'} إلى ${payrollTo || '...'}`
+                            : 'كافة الفترات';
+                    }
+
                     const [teachers, enrollments, attendance, payouts] = await Promise.all([
                         fetchSupabaseDirect('teachers', 'id,name,phone'),
                         fetchSupabaseDirect('enrollments', 'student_id,teacher_id,course_name', 'order=id'),
                         fetchSupabaseDirect('attendance', 'student_id,course_name,joined_at,duration_minutes,status', 'status=in.(present,attended,late)&order=id'),
-                        fetchSupabaseDirect('teacher_payouts', 'teacher_id,amount', 'order=id')
+                        fetchSupabaseDirect('teacher_payouts', 'teacher_id,amount,created_at', 'order=id')
                             .catch(error => { if (scopedAttendance) throw error; return []; })
                     ]);
+
+                    const inPayrollRange = (isoVal) => {
+                        if (!payrollFrom && !payrollTo) return true;
+                        const d = MonirAttendance.date(isoVal);
+                        if (!d) return false;
+                        if (payrollFrom && d < payrollFrom) return false;
+                        if (payrollTo && d > payrollTo) return false;
+                        return true;
+                    };
 
                     const enrollmentsByTeacher = new Map();
                     const scopes = new Set();
@@ -3986,17 +4066,19 @@
 
                     const recordsByScope = new Map();
                     for (const record of attendance) {
+                        if (!inPayrollRange(record.joined_at)) continue;
                         const scope = MonirAttendance.key(record.student_id, record.course_name);
                         const records = recordsByScope.get(scope) || [];
                         records.push(record);
                         recordsByScope.set(scope, records);
                     }
 
-                    // Map payouts per teacher
+                    // Map payouts per teacher (scoped to selected date range if provided)
                     const teacherPayouts = {};
                     for (const p of payouts) {
                         const tid = p.teacher_id;
                         if (!tid) continue;
+                        if ((payrollFrom || payrollTo) && p.created_at && !inPayrollRange(p.created_at)) continue;
                         teacherPayouts[tid] = (teacherPayouts[tid] || 0) + (parseFloat(p.amount) || 0);
                     }
 
@@ -4354,12 +4436,157 @@
 
         // ---------------- 3. Teacher Performance Report ----------------
         async function loadPerformanceReport() {
+            const tbody = document.getElementById('performanceTableBody');
+            if (tbody) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center py-6 text-slate-400 font-bold">جاري تحميل وتحديث تقرير أداء المعلمين...</td></tr>';
+            }
+
+            const perfFrom = (document.getElementById('perfDateFrom')?.value || '').trim();
+            const perfTo = (document.getElementById('perfDateTo')?.value || '').trim();
+            const perfBadge = document.getElementById('perfDateFilterBadge');
+            if (perfBadge) {
+                perfBadge.innerText = (perfFrom || perfTo)
+                    ? `الفترة: من ${perfFrom || '...'} إلى ${perfTo || '...'}`
+                    : 'كافة الفترات';
+            }
+
             try {
-                const res = await fetch('/api/admin/teachers/performance-report');
-                const teachers = await res.json();
-                
-                const tbody = document.getElementById('performanceTableBody');
+                let teachers = [];
+
+                if (window.MonirDB && window.MonirDB.isConfigured()) {
+                    const client = window.MonirDB.getClient();
+                    async function fetchAllPerfRows(table, selectCols) {
+                        let all = [];
+                        let page = 0;
+                        const pageSize = 1000;
+                        while (true) {
+                            const { data, error } = await client
+                                .from(table)
+                                .select(selectCols)
+                                .order('id')
+                                .range(page * pageSize, (page + 1) * pageSize - 1);
+                            if (error) throw error;
+                            if (!data || data.length === 0) break;
+                            all.push(...data);
+                            if (data.length < pageSize) break;
+                            page++;
+                        }
+                        return all;
+                    }
+
+                    const [tRows, enrRows, stRows, attRows] = await Promise.all([
+                        fetchAllPerfRows('teachers', 'id, name, specialty, late_count, cancellation_count'),
+                        fetchAllPerfRows('enrollments', 'id, student_id, teacher_id, course_name, remaining_credits, status'),
+                        fetchAllPerfRows('students', 'id, status, created_at'),
+                        fetchAllPerfRows('attendance', 'student_id, course_name, status, joined_at')
+                    ]);
+
+                    const stMap = {};
+                    stRows.forEach(s => { stMap[s.id] = s; });
+
+                    const inPerfRange = (isoVal) => {
+                        if (!perfFrom && !perfTo) return true;
+                        const d = MonirAttendance.date(isoVal);
+                        if (!d) return false;
+                        if (perfFrom && d < perfFrom) return false;
+                        if (perfTo && d > perfTo) return false;
+                        return true;
+                    };
+
+                    // Track latest attendance date per student and attendance records per (student, course)
+                    const lastAttByStudent = {};
+                    const attByScope = new Map();
+                    attRows.forEach(r => {
+                        const d = MonirAttendance.date(r.joined_at);
+                        if (d && (!lastAttByStudent[r.student_id] || d > lastAttByStudent[r.student_id])) {
+                            lastAttByStudent[r.student_id] = d;
+                        }
+                        if (!inPerfRange(r.joined_at)) return;
+                        const sc = MonirAttendance.key(r.student_id, r.course_name);
+                        if (!attByScope.has(sc)) attByScope.set(sc, []);
+                        attByScope.get(sc).push(r);
+                    });
+
+                    const enrsByTeacher = new Map();
+                    enrRows.forEach(e => {
+                        if (!e.teacher_id) return;
+                        if (!enrsByTeacher.has(e.teacher_id)) enrsByTeacher.set(e.teacher_id, []);
+                        enrsByTeacher.get(e.teacher_id).push(e);
+                    });
+
+                    teachers = tRows.map(t => {
+                        const assigned = enrsByTeacher.get(t.id) || [];
+                        const uniqueStudentIds = new Set(assigned.map(e => e.student_id));
+                        const totalAssigned = uniqueStudentIds.size;
+
+                        let postponedCount = 0;
+                        let lateCount = 0;
+                        let presentCount = 0;
+
+                        const seenScopes = new Set();
+                        assigned.forEach(e => {
+                            const sc = MonirAttendance.key(e.student_id, e.course_name);
+                            if (seenScopes.has(sc)) return;
+                            seenScopes.add(sc);
+                            const recs = attByScope.get(sc) || [];
+                            recs.forEach(r => {
+                                const cn = String(r.course_name || '');
+                                if (cn.includes('[تأجيل')) postponedCount++;
+                                else if (r.status === 'late') { lateCount++; presentCount++; }
+                                else if (r.status === 'present' || r.status === 'attended') presentCount++;
+                            });
+                        });
+
+                        // If no date range is active, include legacy teacher late_count/cancellation_count as baseline
+                        const finalLate = (perfFrom || perfTo) ? lateCount : Math.max(lateCount, Number(t.late_count) || 0);
+                        const finalCancel = (perfFrom || perfTo) ? 0 : (Number(t.cancellation_count) || 0);
+
+                        // Dropouts: inactive/expired students under this teacher (filtered by last activity date when range is active)
+                        let dropouts = 0;
+                        uniqueStudentIds.forEach(sid => {
+                            const st = stMap[sid];
+                            const rawSt = String(st?.status || '').toLowerCase().trim();
+                            const isPaused = ['inactive', 'موقوف', 'غير نشط', 'frozen', 'paused', 'stopped', 'expired'].includes(rawSt);
+                            if (!isPaused) return;
+                            if (perfFrom || perfTo) {
+                                const lastD = lastAttByStudent[sid] || (st?.created_at ? MonirAttendance.date(st.created_at) : '');
+                                if (!lastD) return;
+                                if (perfFrom && lastD < perfFrom) return;
+                                if (perfTo && lastD > perfTo) return;
+                            }
+                            dropouts++;
+                        });
+
+                        const dropoutPct = totalAssigned > 0 ? Math.round((dropouts / totalAssigned) * 100) : 0;
+                        const penalty = (postponedCount + finalCancel) * 3 + finalLate * 2 + Math.round(dropoutPct * 0.4);
+                        const commitmentScore = Math.max(40, Math.min(100, 100 - penalty));
+
+                        return {
+                            id: t.id,
+                            name: t.name || 'معلم',
+                            specialty: t.specialty || 'معلم القرآن الكريم',
+                            total_assigned_students: totalAssigned,
+                            cancellations_count: finalCancel,
+                            postponed_lectures_count: postponedCount,
+                            late_starts_count: finalLate,
+                            dropouts_count: dropouts,
+                            dropout_rate_pct: dropoutPct,
+                            commitment_score: commitmentScore,
+                            present_count: presentCount
+                        };
+                    }).sort((a, b) => b.total_assigned_students - a.total_assigned_students);
+                } else {
+                    const res = await fetch('/api/admin/teachers/performance-report');
+                    teachers = await res.json();
+                }
+
+                if (!tbody) return;
                 tbody.innerHTML = '';
+
+                if (!teachers || teachers.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="text-center py-6 text-slate-400 font-bold">لا توجد بيانات معلمين في الفترة المحددة.</td></tr>';
+                    return;
+                }
 
                 teachers.forEach(t => {
                     const tr = document.createElement('tr');
@@ -6990,6 +7217,7 @@
                             status: s.remaining_credits === 0 ? 'expired' : 'paused',
                             parent_name: s.parent_name || ('ولي أمر ' + s.name),
                             parent_phone: s.parent_phone || s.phone || '—',
+                            last_activity_date: s.created_at ? MonirAttendance.date(s.created_at) : '',
                             whatsapp_reactivation_url: `https://wa.me/${pPhone}?text=${waMsg}`
                         };
                     });
@@ -7001,47 +7229,149 @@
                     if (statEl) statEl.innerText = pausedCount + ' طالب';
                 }
 
-                const tbody = document.getElementById('pausedStudentsTableBody');
-                if (tbody) {
-                    tbody.innerHTML = '';
-                    if (pausedList.length === 0) {
-                        tbody.innerHTML = '<tr><td colspan="6" class="text-center py-6 text-slate-400">لا يوجد طلاب متوقفين حالياً، كافة الاشتراكات سارية بنجاح.</td></tr>';
-                        return;
-                    }
-
-                    pausedList.forEach(s => {
-                        const tr = document.createElement('tr');
-                        tr.className = 'hover:bg-slate-50 transition';
-
-                        let statusBadge = '';
-                        if (s.status === 'expired') {
-                            statusBadge = '<span class="bg-red-100 text-red-800 font-black px-2 py-0.5 rounded text-[10px]">متوقف (انتهاء الرصيد)</span>';
-                        } else {
-                            statusBadge = '<span class="bg-amber-100 text-amber-900 font-bold px-2 py-0.5 rounded text-[10px]">حساب موقوف</span>';
+                // Enrich paused students with their exact last attendance / activity date from Supabase
+                if (pausedList.length > 0 && window.MonirDB && window.MonirDB.isConfigured()) {
+                    try {
+                        const client = window.MonirDB.getClient();
+                        const pausedIds = pausedList.map(s => s.id).filter(Boolean);
+                        const lastDateBySid = {};
+                        for (let i = 0; i < pausedIds.length; i += 300) {
+                            const chunk = pausedIds.slice(i, i + 300);
+                            const { data: attRows } = await client
+                                .from('attendance')
+                                .select('student_id, joined_at')
+                                .in('student_id', chunk)
+                                .order('joined_at', { ascending: false })
+                                .limit(1000);
+                            (attRows || []).forEach(r => {
+                                const d = MonirAttendance.date(r.joined_at);
+                                if (d && (!lastDateBySid[r.student_id] || d > lastDateBySid[r.student_id])) {
+                                    lastDateBySid[r.student_id] = d;
+                                }
+                            });
                         }
-
-                        tr.innerHTML = `
-                            <td class="p-3 font-bold text-slate-900">${s.name} (${s.age || '—'} سنة)</td>
-                            <td class="p-3 font-mono text-slate-500">${s.student_code}</td>
-                            <td class="p-3 font-medium text-blue-900">${s.courses_str || '—'}</td>
-                            <td class="p-3">${statusBadge}</td>
-                            <td class="p-3">
-                                <span class="block text-slate-800">${s.parent_name || '—'}</span>
-                                <span class="text-slate-400 font-mono text-[10px]">${s.parent_phone || '—'}</span>
-                            </td>
-                            <td class="p-3 text-center">
-                                <a href="${s.whatsapp_reactivation_url || '#'}" target="_blank" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg text-[11px] transition inline-block">
-                                    تذكير عبر WhatsApp
-                                </a>
-                            </td>
-                        `;
-                        tbody.appendChild(tr);
-                    });
+                        const missingIds = pausedIds.filter(id => !lastDateBySid[id]);
+                        if (missingIds.length > 0) {
+                            for (let i = 0; i < missingIds.length; i += 300) {
+                                const chunk = missingIds.slice(i, i + 300);
+                                const { data: stRows } = await client
+                                    .from('students')
+                                    .select('id, created_at')
+                                    .in('id', chunk);
+                                (stRows || []).forEach(r => {
+                                    if (r.created_at) lastDateBySid[r.id] = MonirAttendance.date(r.created_at);
+                                });
+                            }
+                        }
+                        pausedList.forEach(s => {
+                            if (lastDateBySid[s.id]) s.last_activity_date = lastDateBySid[s.id];
+                        });
+                    } catch (enrichErr) {
+                        console.warn('[PausedStudents] last activity lookup skipped:', enrichErr);
+                    }
                 }
+
+                window._allPausedStudentsList = pausedList;
+                renderFilteredPausedStudents();
             } catch (err) {
                 console.error("Error loading paused students:", err);
             }
         }
+
+        function applyDateRangePreset(fromId, toId, preset, onChangeFn) {
+            const fromEl = document.getElementById(fromId);
+            const toEl = document.getElementById(toId);
+            if (!fromEl || !toEl) return;
+
+            const todayStr = MonirAttendance.date();
+            const [y, m] = todayStr.split('-').map(Number);
+
+            if (preset === 'all') {
+                fromEl.value = '';
+                toEl.value = '';
+            } else if (preset === 'this_month') {
+                fromEl.value = `${y}-${String(m).padStart(2, '0')}-01`;
+                toEl.value = todayStr;
+            } else if (preset === 'last_month') {
+                const prevY = m === 1 ? y - 1 : y;
+                const prevM = m === 1 ? 12 : m - 1;
+                const lastDay = new Date(Date.UTC(prevY, prevM, 0)).getUTCDate();
+                fromEl.value = `${prevY}-${String(prevM).padStart(2, '0')}-01`;
+                toEl.value = `${prevY}-${String(prevM).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+            } else if (preset === 'last_30') {
+                const d = new Date(todayStr + 'T00:00:00Z');
+                d.setUTCDate(d.getUTCDate() - 30);
+                fromEl.value = d.toISOString().slice(0, 10);
+                toEl.value = todayStr;
+            }
+
+            if (typeof onChangeFn === 'function') onChangeFn();
+        }
+        window.applyDateRangePreset = applyDateRangePreset;
+
+        function renderFilteredPausedStudents() {
+            const tbody = document.getElementById('pausedStudentsTableBody');
+            if (!tbody) return;
+
+            const fromVal = (document.getElementById('pausedDateFrom')?.value || '').trim();
+            const toVal = (document.getElementById('pausedDateTo')?.value || '').trim();
+            const badge = document.getElementById('pausedDateFilterBadge');
+
+            const source = Array.isArray(window._allPausedStudentsList) ? window._allPausedStudentsList : [];
+            const filtered = source.filter(s => {
+                if (!fromVal && !toVal) return true;
+                const d = (s.last_activity_date || '').trim();
+                if (!d) return false;
+                if (fromVal && d < fromVal) return false;
+                if (toVal && d > toVal) return false;
+                return true;
+            });
+
+            if (badge) {
+                if (fromVal || toVal) {
+                    badge.innerText = `المعروض: ${filtered.length} من ${source.length} (${fromVal || '...'} إلى ${toVal || '...'})`;
+                } else {
+                    badge.innerText = `كافة الفترات (${source.length} طالب)`;
+                }
+            }
+
+            tbody.innerHTML = '';
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center py-6 text-slate-400 font-bold">لا يوجد طلاب متوقفين ضمن الفترة الزمنية المحددة.</td></tr>';
+                return;
+            }
+
+            filtered.forEach(s => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition';
+
+                let statusBadge = '';
+                if (s.status === 'expired') {
+                    statusBadge = '<span class="bg-red-100 text-red-800 font-black px-2 py-0.5 rounded text-[10px]">متوقف (انتهاء الرصيد)</span>';
+                } else {
+                    statusBadge = '<span class="bg-amber-100 text-amber-900 font-bold px-2 py-0.5 rounded text-[10px]">حساب موقوف</span>';
+                }
+
+                tr.innerHTML = `
+                    <td class="p-3 font-bold text-slate-900">${s.name} (${s.age || '—'} سنة)</td>
+                    <td class="p-3 font-mono text-slate-500">${s.student_code}</td>
+                    <td class="p-3 font-medium text-blue-900">${s.courses_str || '—'}</td>
+                    <td class="p-3">${statusBadge}</td>
+                    <td class="p-3 font-mono text-slate-700 font-bold text-[11px]">${s.last_activity_date || '—'}</td>
+                    <td class="p-3">
+                        <span class="block text-slate-800">${s.parent_name || '—'}</span>
+                        <span class="text-slate-400 font-mono text-[10px]">${s.parent_phone || '—'}</span>
+                    </td>
+                    <td class="p-3 text-center">
+                        <a href="${s.whatsapp_reactivation_url || '#'}" target="_blank" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg text-[11px] transition inline-block">
+                            تذكير عبر WhatsApp
+                        </a>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+        window.renderFilteredPausedStudents = renderFilteredPausedStudents;
 
         // ---------------- 5. Teacher Assignment Hub ----------------
         async function loadTeachersData() {
