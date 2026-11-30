@@ -765,10 +765,21 @@
                         if (tData) {
                             teacherName = tData.name;
                             currentTeacherName = tData.name;
-                            if (tData.bio && tData.bio.startsWith('http')) {
+                            if (tData.bio && String(tData.bio).trim().startsWith('http')) {
+                                const cleanBio = String(tData.bio).trim();
                                 if (!window.TEACHER_MEET_LINKS) window.TEACHER_MEET_LINKS = {};
-                                window.TEACHER_MEET_LINKS[String(tData.id)] = tData.bio;
-                                window.TEACHER_MEET_LINKS[tData.name] = tData.bio;
+                                window.TEACHER_MEET_LINKS[String(tData.id)] = cleanBio;
+                                window.TEACHER_MEET_LINKS[tData.name] = cleanBio;
+                                if (typeof window.normalizeTeacherName === 'function' && tData.name) {
+                                    const normT = window.normalizeTeacherName(tData.name);
+                                    if (normT) {
+                                        for (const k of Object.keys(window.TEACHER_MEET_LINKS)) {
+                                            if (window.normalizeTeacherName(k) === normT) {
+                                                window.TEACHER_MEET_LINKS[k] = cleanBio;
+                                            }
+                                        }
+                                    }
+                                }
                             }
                             document.getElementById('teacherName').innerText = 'أ. ' + tData.name;
                             document.getElementById('teacherContact').textContent = tData.email || '';

@@ -7094,9 +7094,12 @@
                             ${coursesList || '<span class="text-[10px] text-slate-400">لا يوجد</span>'}
                         </div>
                     </div>
-                    <div class="pt-2 border-t border-slate-200 flex justify-between items-center text-xs">
+                    <div class="pt-2 border-t border-slate-200 flex justify-between items-center gap-1.5 text-xs flex-wrap">
                         <a href="/teacher.html?id=${t.id}" target="_blank" class="text-blue-700 hover:underline font-bold text-[11px]">بوابة المعلم ←</a>
-                        <button onclick="promptReassignTeacher(${t.id}, '${t.name}')" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-[10px] px-2 py-1 rounded">إعادة تعيين</button>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="openEditTeacherMeetModal(${t.id}, '${encodeURIComponent(t.name || '')}')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-extrabold text-[10px] px-2 py-1 rounded-lg transition cursor-pointer">تغيير رابط Meet</button>
+                            <button onclick="promptReassignTeacher(${t.id}, '${t.name}')" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-[10px] px-2 py-1 rounded">إعادة تعيين</button>
+                        </div>
                     </div>
                 `;
                 container.appendChild(div);
@@ -11687,10 +11690,14 @@
                                 <p class="text-[11px] text-slate-500 truncate">${spec} ${t.phone ? '• ' + t.phone : ''}</p>
                             </div>
                         </div>
-                        <a href="teacher.html?id=${t.id}" target="_blank" class="bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs px-3 py-1.5 rounded-xl shadow-sm transition flex items-center gap-1 shrink-0">
-                            <span>دخول البوابة</span>
-                            <span></span>
-                        </a>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="openEditTeacherMeetModal(${t.id}, '${encodeURIComponent(t.name || '')}')" class="bg-blue-50 hover:bg-blue-100 text-[#1F274B] border border-blue-200 font-extrabold text-[11px] px-2.5 py-1.5 rounded-xl shadow-2xs transition cursor-pointer">
+                                تغيير رابط Meet
+                            </button>
+                            <a href="teacher.html?id=${t.id}" target="_blank" class="bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs px-3 py-1.5 rounded-xl shadow-sm transition flex items-center gap-1">
+                                <span>دخول البوابة</span>
+                            </a>
+                        </div>
                     </div>
                 `;
             }).join('');
@@ -13423,7 +13430,13 @@ async function submitCompensationAttendance() {
                                     ${t.teacher_name.charAt(0)}
                                 </div>
                                 <div>
-                                    <strong class="font-black text-slate-900 block text-xs sm:text-sm">${t.teacher_name}</strong>
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <strong class="font-black text-slate-900 text-xs sm:text-sm">${t.teacher_name}</strong>
+                                        <button type="button" onclick="openEditTeacherMeetModal(${t.teacher_id || 'null'}, '${encodeURIComponent(t.teacher_name || '')}')" class="bg-blue-50 hover:bg-blue-100 text-[#1F274B] border border-blue-200 font-extrabold text-[10px] px-2 py-0.5 rounded-lg transition cursor-pointer inline-flex items-center gap-1 shadow-2xs" title="تغيير رابط جوجل ميت الخاص بهذا المعلم وتعميمه على كافة مجموعاته وطلابه">
+                                            <svg class="w-3 h-3 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                                            <span>تغيير رابط Meet</span>
+                                        </button>
+                                    </div>
                                     <span class="text-[10px] text-slate-500 font-bold">${t.total_students} طلاب مسجلين اليوم</span>
                                 </div>
                             </div>
@@ -13999,7 +14012,263 @@ function exportDailyTeachersScheduleExcel() {
             } else {
                 switchAdminTab('overview');
             }
+
+            if (typeof syncCloudTeacherMeetLinks === 'function') {
+                syncCloudTeacherMeetLinks();
+            }
         });
+    </script>
+
+    <!-- Modal: Edit Teacher Google Meet Link (تغيير رابط جوجل ميت للمعلم ومجموعاته) -->
+    <div id="editTeacherMeetModal" class="fixed inset-0 z-[120] hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4" dir="rtl" onclick="if (event.target === this) closeEditTeacherMeetModal()">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div>
+                    <h3 class="font-black text-slate-900 text-base">تغيير رابط Google Meet للمعلم</h3>
+                    <p id="editMeetTeacherSubtitle" class="text-xs font-bold text-emerald-700 mt-0.5">—</p>
+                </div>
+                <button type="button" onclick="closeEditTeacherMeetModal()" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-black flex items-center justify-center cursor-pointer transition">×</button>
+            </div>
+
+            <div class="p-3 bg-blue-50/80 border border-blue-200 rounded-2xl text-xs text-slate-700 leading-relaxed">
+                عند حفظ الرابط الجديد، يتم تحديثه مباشرة في قاعدة البيانات السحابية وينعكس تلقائياً على جميع مجموعات وطلاب هذا المعلم في بوابة الطالب وبوابة المعلم ولوحة الإشراف.
+            </div>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-extrabold text-slate-700 mb-1">الرابط الحالي:</label>
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="editMeetCurrentUrl" readonly dir="ltr" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono text-slate-600 outline-none">
+                        <a id="editMeetOpenCurrentBtn" href="#" target="_blank" rel="noopener noreferrer" class="shrink-0 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-3 py-2 rounded-xl border border-slate-200 transition">فتح</a>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="editMeetNewUrlInput" class="block text-xs font-extrabold text-slate-800 mb-1">رابط Google Meet الجديد:</label>
+                    <input type="url" id="editMeetNewUrlInput" dir="ltr" placeholder="https://meet.google.com/xxx-xxxx-xxx" class="w-full bg-white border-2 border-slate-300 focus:border-[#1F274B] rounded-xl px-3 py-2.5 text-sm font-mono font-bold text-slate-900 outline-none transition">
+                    <p id="editMeetErrorText" class="hidden text-xs font-bold text-red-700 mt-1.5"></p>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                <button type="button" onclick="closeEditTeacherMeetModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-4 py-2.5 rounded-xl transition cursor-pointer">إلغاء</button>
+                <button type="button" id="editMeetSaveBtn" onclick="saveTeacherMeetLink()" class="bg-[#1F274B] hover:bg-[#161C36] text-white font-black text-xs px-5 py-2.5 rounded-xl shadow-md transition cursor-pointer">حفظ وتعميم الرابط على المجموعات</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let _activeEditMeetTeacherId = null;
+        let _activeEditMeetTeacherName = '';
+
+        function applyTeacherMeetLinkToMemory(teacherId, teacherName, meetUrl) {
+            if (!meetUrl || !String(meetUrl).startsWith('http')) return;
+            const cleanUrl = String(meetUrl).trim();
+            if (!window.TEACHER_MEET_LINKS) window.TEACHER_MEET_LINKS = {};
+            if (teacherId) window.TEACHER_MEET_LINKS[String(teacherId)] = cleanUrl;
+            if (teacherName) {
+                const cleanName = String(teacherName).trim();
+                window.TEACHER_MEET_LINKS[cleanName] = cleanUrl;
+                if (typeof window.normalizeTeacherName === 'function') {
+                    const normTarget = window.normalizeTeacherName(cleanName);
+                    if (normTarget) {
+                        for (const existingKey of Object.keys(window.TEACHER_MEET_LINKS)) {
+                            if (window.normalizeTeacherName(existingKey) === normTarget) {
+                                window.TEACHER_MEET_LINKS[existingKey] = cleanUrl;
+                            }
+                        }
+                    }
+                }
+            }
+            const updateArr = (arr) => {
+                if (!Array.isArray(arr)) return;
+                arr.forEach(t => {
+                    if (!t) return;
+                    if ((teacherId && String(t.id) === String(teacherId)) || (teacherName && String(t.name || '').trim() === String(teacherName).trim())) {
+                        t.bio = cleanUrl;
+                    }
+                });
+            };
+            updateArr(window.allTeachers);
+            updateArr(window._monirAllTeachersCache);
+            updateArr(window.bsTeachersList);
+            if (typeof __allQuickTeachers !== 'undefined') updateArr(__allQuickTeachers);
+        }
+        window.applyTeacherMeetLinkToMemory = applyTeacherMeetLinkToMemory;
+
+        async function syncCloudTeacherMeetLinks() {
+            try {
+                if (!window.MonirDB || !window.MonirDB.isConfigured()) return;
+                const client = window.MonirDB.getClient();
+                const { data, error } = await client.from('teachers').select('id, name, bio').limit(1000);
+                if (error || !Array.isArray(data)) return;
+                data.forEach(t => {
+                    if (t && t.bio && String(t.bio).trim().startsWith('http')) {
+                        applyTeacherMeetLinkToMemory(t.id, t.name, t.bio);
+                    }
+                });
+                // Refresh visible teacher tables if already rendered
+                if (Array.isArray(window._schedDailyTeachersData) && window._schedDailyTeachersData.length > 0 && typeof renderSchedTeachersRows === 'function') {
+                    renderSchedTeachersRows(window._schedDailyTeachersData);
+                }
+            } catch (e) {
+                console.warn('[syncCloudTeacherMeetLinks]', e);
+            }
+        }
+        window.syncCloudTeacherMeetLinks = syncCloudTeacherMeetLinks;
+
+        async function openEditTeacherMeetModal(teacherId, encodedTeacherName) {
+            const teacherName = decodeURIComponent(encodedTeacherName || '').trim();
+            let resolvedId = (teacherId !== null && teacherId !== undefined && teacherId !== '' && teacherId !== 'null') ? parseInt(teacherId, 10) : null;
+
+            // Resolve teacher_id from memory or Supabase if missing
+            if (!resolvedId && teacherName) {
+                const pools = [
+                    window.allTeachers || [],
+                    window._monirAllTeachersCache || [],
+                    window.bsTeachersList || [],
+                    (typeof __allQuickTeachers !== 'undefined' ? __allQuickTeachers : [])
+                ];
+                for (const pool of pools) {
+                    const match = pool.find(t => t && String(t.name || '').trim() === teacherName);
+                    if (match && match.id) { resolvedId = parseInt(match.id, 10); break; }
+                }
+                if (!resolvedId && window.MonirDB && window.MonirDB.isConfigured()) {
+                    try {
+                        const { data } = await window.MonirDB.getClient().from('teachers').select('id, name, bio').ilike('name', teacherName).limit(1);
+                        if (data && data[0]) {
+                            resolvedId = data[0].id;
+                            if (data[0].bio && data[0].bio.startsWith('http')) {
+                                applyTeacherMeetLinkToMemory(data[0].id, data[0].name, data[0].bio);
+                            }
+                        }
+                    } catch (e) {}
+                }
+            }
+
+            _activeEditMeetTeacherId = resolvedId;
+            _activeEditMeetTeacherName = teacherName || (resolvedId ? ('معلم #' + resolvedId) : 'معلم');
+
+            // Fetch latest bio directly from Supabase if available
+            let currentUrl = '';
+            if (resolvedId && window.MonirDB && window.MonirDB.isConfigured()) {
+                try {
+                    const { data } = await window.MonirDB.getClient().from('teachers').select('id, name, bio').eq('id', resolvedId).maybeSingle();
+                    if (data && data.bio && String(data.bio).trim().startsWith('http')) {
+                        currentUrl = String(data.bio).trim();
+                        applyTeacherMeetLinkToMemory(data.id, data.name || teacherName, currentUrl);
+                    }
+                } catch (e) {}
+            }
+            if (!currentUrl && typeof window.getGroupMeetUrl === 'function') {
+                currentUrl = window.getGroupMeetUrl('', resolvedId || teacherName) || '';
+            }
+
+            const modal = document.getElementById('editTeacherMeetModal');
+            const subEl = document.getElementById('editMeetTeacherSubtitle');
+            const curEl = document.getElementById('editMeetCurrentUrl');
+            const openBtn = document.getElementById('editMeetOpenCurrentBtn');
+            const newEl = document.getElementById('editMeetNewUrlInput');
+            const errEl = document.getElementById('editMeetErrorText');
+            const saveBtn = document.getElementById('editMeetSaveBtn');
+
+            if (subEl) subEl.innerText = `المعلم: أ. ${_activeEditMeetTeacherName}${resolvedId ? ' (#' + resolvedId + ')' : ''}`;
+            if (curEl) curEl.value = currentUrl || 'غير مسجل';
+            if (openBtn) {
+                if (currentUrl && currentUrl.startsWith('http')) {
+                    openBtn.href = currentUrl;
+                    openBtn.classList.remove('pointer-events-none', 'opacity-40');
+                } else {
+                    openBtn.href = '#';
+                    openBtn.classList.add('pointer-events-none', 'opacity-40');
+                }
+            }
+            if (newEl) {
+                newEl.value = currentUrl || '';
+                setTimeout(() => newEl.focus(), 60);
+            }
+            if (errEl) { errEl.innerText = ''; errEl.classList.add('hidden'); }
+            if (saveBtn) { saveBtn.disabled = false; saveBtn.innerText = 'حفظ وتعميم الرابط على المجموعات'; }
+            if (modal) modal.classList.remove('hidden');
+        }
+        window.openEditTeacherMeetModal = openEditTeacherMeetModal;
+
+        function closeEditTeacherMeetModal() {
+            const modal = document.getElementById('editTeacherMeetModal');
+            if (modal) modal.classList.add('hidden');
+            _activeEditMeetTeacherId = null;
+            _activeEditMeetTeacherName = '';
+        }
+        window.closeEditTeacherMeetModal = closeEditTeacherMeetModal;
+
+        async function saveTeacherMeetLink() {
+            const newEl = document.getElementById('editMeetNewUrlInput');
+            const errEl = document.getElementById('editMeetErrorText');
+            const saveBtn = document.getElementById('editMeetSaveBtn');
+            let rawUrl = (newEl ? newEl.value : '').trim();
+
+            if (errEl) { errEl.innerText = ''; errEl.classList.add('hidden'); }
+
+            if (!rawUrl) {
+                if (errEl) { errEl.innerText = 'يرجى إدخال رابط Google Meet الجديد.'; errEl.classList.remove('hidden'); }
+                return;
+            }
+            if (!/^https?:\/\//i.test(rawUrl)) {
+                rawUrl = 'https://' + rawUrl;
+            }
+            try {
+                const parsed = new URL(rawUrl);
+                if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') throw new Error('invalid');
+            } catch {
+                if (errEl) { errEl.innerText = 'صيغة الرابط غير صحيحة، يرجى إدخال رابط يبدأ بـ https://meet.google.com/...'; errEl.classList.remove('hidden'); }
+                return;
+            }
+
+            if (!_activeEditMeetTeacherId) {
+                if (errEl) { errEl.innerText = 'تعذّر تحديد رقم المعلم في قاعدة البيانات.'; errEl.classList.remove('hidden'); }
+                return;
+            }
+
+            if (saveBtn) { saveBtn.disabled = true; saveBtn.innerText = 'جاري حفظ وتعميم الرابط...'; }
+
+            try {
+                if (!window.MonirDB || !window.MonirDB.isConfigured()) {
+                    throw new Error('قاعدة البيانات السحابية غير متصلة.');
+                }
+                const client = window.MonirDB.getClient();
+                const { error } = await client
+                    .from('teachers')
+                    .update({ bio: rawUrl })
+                    .eq('id', _activeEditMeetTeacherId);
+                if (error) throw new Error(error.message);
+
+                applyTeacherMeetLinkToMemory(_activeEditMeetTeacherId, _activeEditMeetTeacherName, rawUrl);
+
+                // Refresh active views so the new Meet URL is immediately reflected on all groups
+                if (Array.isArray(window._schedDailyTeachersData) && window._schedDailyTeachersData.length > 0 && typeof renderSchedTeachersRows === 'function') {
+                    renderSchedTeachersRows(window._schedDailyTeachersData);
+                }
+                if (typeof renderSupervisorHourlySchedule === 'function' && typeof schedActiveDayKey !== 'undefined') {
+                    try { renderSupervisorHourlySchedule(schedActiveDayKey); } catch (e) {}
+                }
+                if (typeof renderAdminGroups === 'function' && Array.isArray(window.allAdminGroups) && window.allAdminGroups.length > 0) {
+                    try { renderAdminGroups(window.allAdminGroups); } catch (e) {}
+                }
+
+                const tNameSaved = _activeEditMeetTeacherName;
+                closeEditTeacherMeetModal();
+                if (window.MonirPopup && typeof window.MonirPopup.toast === 'function') {
+                    window.MonirPopup.toast(`تم تحديث رابط Meet للمعلم (${tNameSaved}) وتعميمه على كافة مجموعاته وطلابه بنجاح`, 'success');
+                } else {
+                    alert(`تم تحديث رابط Meet للمعلم (${tNameSaved}) وتعميمه على كافة مجموعاته وطلابه بنجاح`);
+                }
+            } catch (err) {
+                console.error('[saveTeacherMeetLink]', err);
+                if (errEl) { errEl.innerText = 'حدث خطأ أثناء الحفظ: ' + (err.message || err); errEl.classList.remove('hidden'); }
+                if (saveBtn) { saveBtn.disabled = false; saveBtn.innerText = 'حفظ وتعميم الرابط على المجموعات'; }
+            }
+        }
+        window.saveTeacherMeetLink = saveTeacherMeetLink;
     </script>
 
 </body>
