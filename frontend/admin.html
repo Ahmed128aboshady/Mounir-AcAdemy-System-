@@ -1249,14 +1249,15 @@
                 </div>
 
                 <div class="overflow-x-auto" tabindex="0" role="region" aria-label="جدول البيانات، يمكن تمريره أفقياً">
-                <table class="w-full text-right text-xs min-w-[650px]">
+                <table class="w-full text-right text-xs min-w-[760px]">
                     <thead>
                         <tr class="bg-slate-50 text-slate-600 font-extrabold border-b border-slate-200">
                             <th class="p-3">المعلم</th>
                             <th class="p-3">الطلاب المسندين</th>
                             <th class="p-3">الحصص المؤجلة</th>
                             <th class="p-3">مرات التأخير</th>
-                            <th class="p-3">تسرب الطلاب</th>
+                            <th class="p-3">طلاب متوقفون</th>
+                            <th class="p-3">طلاب منقولون</th>
                             <th class="p-3">معدل التسرب</th>
                             <th class="p-3">مؤشر الالتزام والجودة</th>
                         </tr>
@@ -4438,7 +4439,7 @@
         async function loadPerformanceReport() {
             const tbody = document.getElementById('performanceTableBody');
             if (tbody) {
-                tbody.innerHTML = '<tr><td colspan="7" class="text-center py-6 text-slate-400 font-bold">جاري تحميل وتحديث تقرير أداء المعلمين...</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center py-6 text-slate-400 font-bold">جاري تحميل وتحديث تقرير أداء المعلمين...</td></tr>';
             }
 
             const perfFrom = (document.getElementById('perfDateFrom')?.value || '').trim();
@@ -4455,16 +4456,18 @@
 
                 if (window.MonirDB && window.MonirDB.isConfigured()) {
                     const client = window.MonirDB.getClient();
-                    async function fetchAllPerfRows(table, selectCols) {
+                    async function fetchAllPerfRows(table, selectCols, filterFn) {
                         let all = [];
                         let page = 0;
                         const pageSize = 1000;
                         while (true) {
-                            const { data, error } = await client
+                            let q = client
                                 .from(table)
                                 .select(selectCols)
                                 .order('id')
                                 .range(page * pageSize, (page + 1) * pageSize - 1);
+                            if (filterFn) q = filterFn(q);
+                            const { data, error } = await q;
                             if (error) throw error;
                             if (!data || data.length === 0) break;
                             all.push(...data);
@@ -4474,15 +4477,17 @@
                         return all;
                     }
 
-                    const [tRows, enrRows, stRows, attRows] = await Promise.all([
+                    const [tRows, enrRows, stRows, attRows, transferNotifs, lateNotifs] = await Promise.all([
                         fetchAllPerfRows('teachers', 'id, name, specialty, late_count, cancellation_count'),
                         fetchAllPerfRows('enrollments', 'id, student_id, teacher_id, course_name, remaining_credits, status'),
                         fetchAllPerfRows('students', 'id, status, created_at'),
-                        fetchAllPerfRows('attendance', 'student_id, course_name, status, joined_at')
+                        fetchAllPerfRows('attendance', 'student_id, course_name, status, joined_at'),
+                        fetchAllPerfRows('notifications', 'id, type, student_id, created_at', q => q.like('type', 'teacher:%:student_removed')).catch(() => []),
+                        fetchAllPerfRows('notifications', 'id, type, created_at', q => q.like('type', 'teacher:%:late_entry')).catch(() => [])
                     ]);
 
                     const stMap = {};
-                    stRows.forEach(s => { stMap[s.id] = s; });
+                    stRows.forEach(s => { stMap[String(s.id)] = s; });
 
                     const inPerfRange = (isoVal) => {
                         if (!perfFrom && !perfTo) return true;
@@ -4498,8 +4503,9 @@
                     const attByScope = new Map();
                     attRows.forEach(r => {
                         const d = MonirAttendance.date(r.joined_at);
-                        if (d && (!lastAttByStudent[r.student_id] || d > lastAttByStudent[r.student_id])) {
-                            lastAttByStudent[r.student_id] = d;
+                        const sKey = String(r.student_id);
+                        if (d && (!lastAttByStudent[sKey] || d > lastAttByStudent[sKey])) {
+                            lastAttByStudent[sKey] = d;
                         }
                         if (!inPerfRange(r.joined_at)) return;
                         const sc = MonirAttendance.key(r.student_id, r.course_name);
@@ -4507,20 +4513,43 @@
                         attByScope.get(sc).push(r);
                     });
 
+                    // Map transferred students per teacher (type: 'teacher:<id>:student_removed')
+                    const transferredByTeacher = new Map();
+                    (transferNotifs || []).forEach(n => {
+                        if (!inPerfRange(n.created_at)) return;
+                        const m = String(n.type || '').match(/^teacher:(\d+):student_removed$/);
+                        if (!m) return;
+                        const tidKey = m[1];
+                        if (!transferredByTeacher.has(tidKey)) transferredByTeacher.set(tidKey, new Set());
+                        transferredByTeacher.get(tidKey).add(n.student_id ? String(n.student_id) : String(n.id));
+                    });
+
+                    // Map late room entries per teacher (type: 'teacher:<id>:late_entry')
+                    const lateEntriesByTeacher = new Map();
+                    (lateNotifs || []).forEach(n => {
+                        if (!inPerfRange(n.created_at)) return;
+                        const m = String(n.type || '').match(/^teacher:(\d+):late_entry$/);
+                        if (!m) return;
+                        const tidKey = m[1];
+                        lateEntriesByTeacher.set(tidKey, (lateEntriesByTeacher.get(tidKey) || 0) + 1);
+                    });
+
                     const enrsByTeacher = new Map();
                     enrRows.forEach(e => {
-                        if (!e.teacher_id) return;
-                        if (!enrsByTeacher.has(e.teacher_id)) enrsByTeacher.set(e.teacher_id, []);
-                        enrsByTeacher.get(e.teacher_id).push(e);
+                        if (e.teacher_id === null || e.teacher_id === undefined) return;
+                        const tidKey = String(e.teacher_id);
+                        if (!enrsByTeacher.has(tidKey)) enrsByTeacher.set(tidKey, []);
+                        enrsByTeacher.get(tidKey).push(e);
                     });
 
                     teachers = tRows.map(t => {
-                        const assigned = enrsByTeacher.get(t.id) || [];
-                        const uniqueStudentIds = new Set(assigned.map(e => e.student_id));
+                        const tidKey = String(t.id);
+                        const assigned = enrsByTeacher.get(tidKey) || [];
+                        const uniqueStudentIds = new Set(assigned.map(e => String(e.student_id)));
                         const totalAssigned = uniqueStudentIds.size;
 
                         let postponedCount = 0;
-                        let lateCount = 0;
+                        let attLateCount = 0;
                         let presentCount = 0;
 
                         const seenScopes = new Set();
@@ -4532,32 +4561,38 @@
                             recs.forEach(r => {
                                 const cn = String(r.course_name || '');
                                 if (cn.includes('[تأجيل')) postponedCount++;
-                                else if (r.status === 'late') { lateCount++; presentCount++; }
+                                else if (r.status === 'late') { attLateCount++; presentCount++; }
                                 else if (r.status === 'present' || r.status === 'attended') presentCount++;
                             });
                         });
 
-                        // If no date range is active, include legacy teacher late_count/cancellation_count as baseline
-                        const finalLate = (perfFrom || perfTo) ? lateCount : Math.max(lateCount, Number(t.late_count) || 0);
+                        const roomLateCount = lateEntriesByTeacher.get(tidKey) || 0;
+                        const combinedLate = roomLateCount + attLateCount;
+                        const finalLate = (perfFrom || perfTo) ? combinedLate : Math.max(combinedLate, Number(t.late_count) || 0);
                         const finalCancel = (perfFrom || perfTo) ? 0 : (Number(t.cancellation_count) || 0);
 
-                        // Dropouts: inactive/expired students under this teacher (filtered by last activity date when range is active)
-                        let dropouts = 0;
-                        uniqueStudentIds.forEach(sid => {
-                            const st = stMap[sid];
+                        // 1. Paused / Stopped students under this teacher
+                        let pausedDropouts = 0;
+                        uniqueStudentIds.forEach(sidKey => {
+                            const st = stMap[sidKey];
                             const rawSt = String(st?.status || '').toLowerCase().trim();
                             const isPaused = ['inactive', 'موقوف', 'غير نشط', 'frozen', 'paused', 'stopped', 'expired'].includes(rawSt);
                             if (!isPaused) return;
                             if (perfFrom || perfTo) {
-                                const lastD = lastAttByStudent[sid] || (st?.created_at ? MonirAttendance.date(st.created_at) : '');
+                                const lastD = lastAttByStudent[sidKey] || (st?.created_at ? MonirAttendance.date(st.created_at) : '');
                                 if (!lastD) return;
                                 if (perfFrom && lastD < perfFrom) return;
                                 if (perfTo && lastD > perfTo) return;
                             }
-                            dropouts++;
+                            pausedDropouts++;
                         });
 
-                        const dropoutPct = totalAssigned > 0 ? Math.round((dropouts / totalAssigned) * 100) : 0;
+                        // 2. Transferred students away from this teacher
+                        const transferredDropouts = transferredByTeacher.has(tidKey) ? transferredByTeacher.get(tidKey).size : 0;
+
+                        const totalDropouts = pausedDropouts + transferredDropouts;
+                        const denominator = totalAssigned + transferredDropouts;
+                        const dropoutPct = denominator > 0 ? Math.round((totalDropouts / denominator) * 100) : 0;
                         const penalty = (postponedCount + finalCancel) * 3 + finalLate * 2 + Math.round(dropoutPct * 0.4);
                         const commitmentScore = Math.max(40, Math.min(100, 100 - penalty));
 
@@ -4569,7 +4604,9 @@
                             cancellations_count: finalCancel,
                             postponed_lectures_count: postponedCount,
                             late_starts_count: finalLate,
-                            dropouts_count: dropouts,
+                            paused_dropouts_count: pausedDropouts,
+                            transferred_dropouts_count: transferredDropouts,
+                            dropouts_count: totalDropouts,
                             dropout_rate_pct: dropoutPct,
                             commitment_score: commitmentScore,
                             present_count: presentCount
@@ -4584,7 +4621,7 @@
                 tbody.innerHTML = '';
 
                 if (!teachers || teachers.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="7" class="text-center py-6 text-slate-400 font-bold">لا توجد بيانات معلمين في الفترة المحددة.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="8" class="text-center py-6 text-slate-400 font-bold">لا توجد بيانات معلمين في الفترة المحددة.</td></tr>';
                     return;
                 }
 
@@ -4601,6 +4638,9 @@
                         scoreBadge = '<span class="bg-amber-100 text-amber-900 font-black px-2 py-0.5 rounded text-[10px]">يحتاج متابعة (' + t.commitment_score + '%)</span>';
                     }
 
+                    const pausedCnt = t.paused_dropouts_count !== undefined ? t.paused_dropouts_count : (t.dropouts_count || 0);
+                    const transCnt = t.transferred_dropouts_count || 0;
+
                     tr.innerHTML = `
                         <td class="p-3">
                             <strong class="text-slate-900 block">${t.name}</strong>
@@ -4608,8 +4648,13 @@
                         </td>
                         <td class="p-3 font-bold text-slate-800">${t.total_assigned_students} طالب</td>
                         <td class="p-3 text-slate-700">${t.cancellations_count + t.postponed_lectures_count} حصة</td>
-                        <td class="p-3 text-slate-700">${t.late_starts_count} مرة</td>
-                        <td class="p-3 font-bold text-red-600">${t.dropouts_count} طالب</td>
+                        <td class="p-3 font-bold ${t.late_starts_count > 0 ? 'text-amber-700' : 'text-slate-700'}">${t.late_starts_count} مرة</td>
+                        <td class="p-3 font-bold text-red-600">
+                            <span class="bg-red-50 border border-red-200 px-2 py-0.5 rounded-lg">${pausedCnt} متوقف</span>
+                        </td>
+                        <td class="p-3 font-bold text-indigo-700">
+                            <span class="bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-lg">${transCnt} منقول</span>
+                        </td>
                         <td class="p-3 font-bold text-slate-700">${t.dropout_rate_pct}%</td>
                         <td class="p-3">${scoreBadge}</td>
                     `;
@@ -4617,6 +4662,9 @@
                 });
             } catch (err) {
                 console.error("Error loading performance report:", err);
+                if (tbody) {
+                    tbody.innerHTML = '<tr><td colspan="8" class="text-center py-6 text-red-600 font-bold">تعذّر تحميل التقرير: ' + (err.message || err) + '</td></tr>';
+                }
             }
         }
 

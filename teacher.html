@@ -1292,7 +1292,7 @@
                                 <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                                 <span>تأجيل المجموعة</span>
                             </button>
-                            ${meetUrl ? `<a ${roomHref} id="meet-link-${idSafe}" data-room-link class="teacher-room-action">دخول القاعة</a>` : roomEntries.length > 1 ? `
+                            ${meetUrl ? `<a ${roomHref} id="meet-link-${idSafe}" data-room-link onclick="recordTeacherRoomEntry('${cleanGid}', '${encodeURIComponent(scheduleDisplay || '')}', '${encodeURIComponent(courseName || '')}')" class="teacher-room-action">دخول القاعة</a>` : roomEntries.length > 1 ? `
                                 <button type="button" class="teacher-room-action" aria-controls="content-${idSafe}" onclick="openTeacherRoomChoices(this)">اختيار القاعة</button>` : `
                                 <button type="button" class="teacher-room-action" disabled>رابط القاعة غير متاح</button>`}
                         </div>
@@ -1302,7 +1302,7 @@
                     <div id="content-${idSafe}" class="teacher-group-content hidden border-t border-slate-200">
                         <div class="teacher-group-toolbar bg-slate-50 border-b border-slate-200 p-3 sm:px-5 flex flex-wrap items-center gap-1.5 sm:gap-2">
                                 ${roomEntries.length > 1 ? roomEntries.map(room => `
-                                    <a href="${escapeTeacherText(room.url)}" target="_blank" rel="noopener noreferrer" data-room-choice class="inline-flex items-center bg-teal-700 text-white font-black px-3 py-2 rounded-xl text-xs">قاعة ${escapeTeacherText(room.labels.join('، '))}</a>
+                                    <a href="${escapeTeacherText(room.url)}" target="_blank" rel="noopener noreferrer" data-room-choice onclick="recordTeacherRoomEntry('${cleanGid}', '${encodeURIComponent(scheduleDisplay || '')}', '${encodeURIComponent(courseName || '')}')" class="inline-flex items-center bg-teal-700 text-white font-black px-3 py-2 rounded-xl text-xs">قاعة ${escapeTeacherText(room.labels.join('، '))}</a>
                                 `).join('') : ''}
                                 ${roomEntries.length <= 1 && !isTeacherCompetitionGroup(cleanGid, courseName) ? `<button type="button" onclick="handleResetGroupMeet('${cleanGid}', '${idSafe}', this)" class="inline-flex items-center justify-center gap-1 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-bold px-2.5 py-2 rounded-xl text-[11px] shadow-sm transition cursor-pointer" title="استعادة إعدادات قاعة الأكاديمية الأصلية">
                                     
@@ -1354,6 +1354,108 @@
             setTeacherGroupOpen(card, true);
             card.querySelector('[data-room-choice]')?.focus();
         }
+
+        function parseTeacherScheduledMinutesForToday(scheduleStr) {
+            if (!scheduleStr) return null;
+            const normDigits = String(scheduleStr)
+                .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+                .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+            const norm = s => s.replace(/[أإآ]/g, 'ا').toLowerCase();
+
+            // Determine today's weekday in Africa/Cairo
+            const cairoParts = new Intl.DateTimeFormat('en-US', {
+                timeZone: 'Africa/Cairo', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false
+            }).formatToParts(new Date());
+            const wd = cairoParts.find(p => p.type === 'weekday')?.value || '';
+            const dayAliasesMap = {
+                Sun: ['احد'], Mon: ['اثنين', 'اتنين'], Tue: ['ثلاثاء', 'تلات'],
+                Wed: ['اربعاء', 'اربع'], Thu: ['خميس'], Fri: ['جمعه', 'جمعة'], Sat: ['سبت']
+            };
+            const todayAliases = dayAliasesMap[wd] || [];
+            const allDayWords = ['احد', 'اثنين', 'اتنين', 'ثلاثاء', 'تلات', 'اربعاء', 'اربع', 'خميس', 'جمعه', 'جمعة', 'سبت'];
+
+            // Pick the segment matching today if multiple day/time segments separated by '|'
+            const segments = normDigits.split('|').map(s => s.trim()).filter(Boolean);
+            let targetSeg = normDigits;
+            if (segments.length > 1) {
+                const matchedSeg = segments.find(seg => todayAliases.some(a => norm(seg).includes(a)));
+                if (matchedSeg) targetSeg = matchedSeg;
+            }
+            const hasAnyDayMention = allDayWords.some(w => norm(targetSeg).includes(w));
+            if (hasAnyDayMention && !todayAliases.some(a => norm(targetSeg).includes(a))) {
+                return null; // Not scheduled for today
+            }
+
+            const timeMatch = targetSeg.match(/(\d{1,2})(?::(\d{2}))?/);
+            if (!timeMatch) return null;
+            let hour = parseInt(timeMatch[1], 10);
+            const minute = timeMatch[2] ? parseInt(timeMatch[2], 10) : 0;
+            if (isNaN(hour) || hour > 23 || minute > 59) return null;
+
+            const isAM = /صباح|ص\b|am/i.test(targetSeg);
+            const isPM = /مساء|م\b|pm/i.test(targetSeg);
+            if (isPM && hour < 12) hour += 12;
+            else if (isAM && hour === 12) hour = 0;
+            else if (!isAM && !isPM && hour >= 1 && hour <= 11) hour += 12; // Academy circles are afternoon/evening by default
+
+            return hour * 60 + minute;
+        }
+
+        function recordTeacherRoomEntry(groupId, encodedSchedule, encodedCourse) {
+            try {
+                // Only track real teacher sessions (not supervisor previewing as admin)
+                const rawUser = JSON.parse(localStorage.getItem('monir_current_user') || 'null');
+                if (rawUser && rawUser.role === 'admin') return;
+                if (!currentTeacherId) return;
+
+                const todayStr = getMonirLocalDateStr();
+                const dedupKey = `monir_teacher_room_entry_${currentTeacherId}_${groupId}_${todayStr}`;
+                if (localStorage.getItem(dedupKey)) return;
+                localStorage.setItem(dedupKey, new Date().toISOString());
+
+                const scheduleStr = decodeURIComponent(encodedSchedule || '');
+                const courseName = decodeURIComponent(encodedCourse || '');
+                const schedMins = parseTeacherScheduledMinutesForToday(scheduleStr);
+
+                const cairoParts = new Intl.DateTimeFormat('en-US', {
+                    timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hour12: false
+                }).formatToParts(new Date());
+                const nowH = parseInt(cairoParts.find(p => p.type === 'hour')?.value || '0', 10);
+                const nowM = parseInt(cairoParts.find(p => p.type === 'minute')?.value || '0', 10);
+                const nowMins = (nowH === 24 ? 0 : nowH) * 60 + nowM;
+
+                const lateMinutes = (schedMins !== null) ? (nowMins - schedMins) : 0;
+                const isLate = (schedMins !== null && lateMinutes >= 5 && lateMinutes <= 90);
+
+                if (window.MonirDB && window.MonirDB.isConfigured()) {
+                    const client = window.MonirDB.getClient();
+                    const entryType = isLate ? `teacher:${currentTeacherId}:late_entry` : `teacher:${currentTeacherId}:room_entry`;
+                    const title = isLate ? 'رصد تأخير معلم عن موعد الحلقة' : 'دخول المعلم إلى قاعة الحلقة';
+                    const message = isLate
+                        ? `دخل المعلم أ. ${currentTeacherName || ('#' + currentTeacherId)} إلى قاعة المجموعة (${groupId}) متأخراً بـ ${lateMinutes} دقيقة عن الموعد (${scheduleStr || courseName}).`
+                        : `دخل المعلم أ. ${currentTeacherName || ('#' + currentTeacherId)} إلى قاعة المجموعة (${groupId}) في الموعد (${scheduleStr || courseName}).`;
+
+                    client.from('notifications').insert([{
+                        type: entryType,
+                        title: title,
+                        message: message,
+                        is_read: false
+                    }]).then(() => {}).catch(() => {});
+
+                    if (isLate) {
+                        client.from('teachers').select('late_count').eq('id', currentTeacherId).maybeSingle()
+                            .then(({ data }) => {
+                                const nextCount = (Number(data?.late_count) || 0) + 1;
+                                return client.from('teachers').update({ late_count: nextCount }).eq('id', currentTeacherId);
+                            })
+                            .catch(() => {});
+                    }
+                }
+            } catch (e) {
+                console.warn('[recordTeacherRoomEntry]', e);
+            }
+        }
+        window.recordTeacherRoomEntry = recordTeacherRoomEntry;
 
         function isTeacherCompetitionGroup(groupId, courseName) {
             return groupId.startsWith('CMP-') || /مسابقة|الحديث|التجويد|التفسير والتدبر/.test(courseName);
