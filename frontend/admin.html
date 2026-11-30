@@ -8822,12 +8822,28 @@
                     }
                     if (tErr) debugLog.push(` Teachers error: ${tErr.message}`);
 
-                    // Students — SELECT * to get all columns regardless of schema
-                    showStatus('️', 'جاري تحميل الطلاب...', 'يقرأ بيانات students من Supabase...');
-                    const { data: sData, error: sErr } = await client
-                        .from('students')
-                        .select('*')
-                        .order('student_code', { ascending: true });
+                    // Students — paginated fetch to guarantee retrieving ALL students beyond Supabase 1000-row cap (including ST20xx courses)
+                    showStatus('', 'جاري تحميل كافة الطلاب...', 'يقرأ بيانات students من Supabase...');
+                    let sData = [];
+                    let sErr = null;
+                    try {
+                        let sPage = 0;
+                        const sPageSize = 1000;
+                        while (true) {
+                            const { data: chunkData, error: chunkErr } = await client
+                                .from('students')
+                                .select('*')
+                                .order('student_code', { ascending: true })
+                                .range(sPage * sPageSize, (sPage + 1) * sPageSize - 1);
+                            if (chunkErr) { sErr = chunkErr; break; }
+                            if (!chunkData || chunkData.length === 0) break;
+                            sData = sData.concat(chunkData);
+                            if (chunkData.length < sPageSize) break;
+                            sPage++;
+                        }
+                    } catch (pErr) {
+                        sErr = pErr;
+                    }
 
                     if (sErr) {
                         debugLog.push(` Students error: ${sErr.message}`);
@@ -12188,9 +12204,22 @@
             try {
                 if (window.MonirDB && window.MonirDB.isConfigured()) {
                     const client = window.MonirDB.getClient();
-                    const { data, error } = await client.from('students').select('id, name, student_code, qr_code, age, phone, parent_name, parent_phone, status').order('name', { ascending: true }).limit(1000);
-                    if (!error && data && data.length > 0) {
-                        __allQuickStudents = data;
+                    let allQuick = [];
+                    let qPage = 0;
+                    const qSize = 1000;
+                    while (true) {
+                        const { data, error } = await client
+                            .from('students')
+                            .select('id, name, student_code, qr_code, age, phone, parent_name, parent_phone, status')
+                            .order('name', { ascending: true })
+                            .range(qPage * qSize, (qPage + 1) * qSize - 1);
+                        if (error || !data || data.length === 0) break;
+                        allQuick = allQuick.concat(data);
+                        if (data.length < qSize) break;
+                        qPage++;
+                    }
+                    if (allQuick.length > 0) {
+                        __allQuickStudents = allQuick;
                         renderQuickStudentsList(__allQuickStudents);
                         return;
                     }
