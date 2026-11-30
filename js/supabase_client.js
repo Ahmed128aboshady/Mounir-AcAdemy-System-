@@ -1111,8 +1111,41 @@
             const client = this.getClient();
             if (!client) return { data: [], error: 'Supabase client not initialized' };
             try {
-                const { data, error } = await client.from('quiz_submissions').select('*').order('submitted_at', { ascending: false });
-                return { data: data || [], error };
+                const [{ data, error }, { data: quizzesData }] = await Promise.all([
+                    client.from('quiz_submissions').select('*').order('submitted_at', { ascending: false }).limit(2000),
+                    client.from('quizzes').select('id, title, track_name, total_points').limit(500)
+                ]);
+                if (error) return { data: [], error };
+                const subs = data || [];
+                const quizMap = {};
+                (quizzesData || []).forEach(q => { quizMap[q.id] = q; });
+
+                // Fetch student names & codes in chunks so leaderboard/submissions never show "طالب مجهول"
+                const uniqueStudentIds = [...new Set(subs.map(s => s.student_id).filter(Boolean))];
+                const studentMap = {};
+                for (let i = 0; i < uniqueStudentIds.length; i += 300) {
+                    const chunk = uniqueStudentIds.slice(i, i + 300);
+                    const { data: stRows } = await client
+                        .from('students')
+                        .select('id, name, student_code')
+                        .in('id', chunk);
+                    (stRows || []).forEach(st => { studentMap[st.id] = st; });
+                }
+
+                const enriched = subs.map(sub => {
+                    const st = studentMap[sub.student_id] || {};
+                    const qz = quizMap[sub.quiz_id] || {};
+                    const ans = sub.answers_json || sub.answers || {};
+                    return {
+                        ...sub,
+                        student_name: sub.student_name || st.name || ans.student_name || ('طالب #' + sub.student_id),
+                        student_code: sub.student_code || st.student_code || ans.student_code || ('ST' + sub.student_id),
+                        quiz_title: sub.quiz_title || qz.title || ans.exam_title || '',
+                        track_name: sub.track_name || qz.track_name || ans.track_name || '',
+                        total_points: sub.total_points || sub.max_score || qz.total_points || ans.max_score || 15
+                    };
+                });
+                return { data: enriched, error: null };
             } catch(e) {
                 return { data: [], error: e.message };
             }

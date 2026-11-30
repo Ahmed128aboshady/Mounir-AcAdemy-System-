@@ -15,7 +15,7 @@
     <script src="js/meet_manager.js?v=20261012_v4"></script>
     <script src="js/student_genders.js?v=20260922_age1"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/supabase_client.js?v=20261128_scoped"></script>
+    <script src="js/supabase_client.js?v=20261130_quiz_names"></script>
     <script src="js/api_mock.js?v=20261127_access"></script>
 <script src="js/student_ledger.js?v=20261129_estimate"></script>
     <script src="js/teacher_notifications.js?v=20261003_v2"></script>
@@ -12375,8 +12375,8 @@
                 const key = sub.student_code || String(sub.student_id);
                 if (!studentMap[key]) {
                     studentMap[key] = {
-                        student_code: sub.student_code || ('ST' + sub.student_id),
-                        student_name: sub.student_name || 'طالب مجهول',
+                        student_code: sub.student_code || (sub.answers_json && sub.answers_json.student_code) || ('ST' + sub.student_id),
+                        student_name: sub.student_name || (sub.answers_json && sub.answers_json.student_name) || ('طالب #' + sub.student_id),
                         totalScore: 0,
                         maxScore: 0,
                         submissionsCount: 0,
@@ -12384,7 +12384,7 @@
                     };
                 }
                 studentMap[key].totalScore += (sub.score || 0);
-                studentMap[key].maxScore += (sub.total_points || 15);
+                studentMap[key].maxScore += (sub.total_points || sub.max_score || 15);
                 studentMap[key].submissionsCount += 1;
             });
 
