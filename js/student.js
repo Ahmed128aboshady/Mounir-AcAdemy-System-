@@ -3059,13 +3059,45 @@ async function proceedClassroomEntry() {
     try {
         if (!window.MonirDB?.isConfigured()) throw new Error('Attendance service unavailable');
         const client = window.MonirDB.getClient();
-        const { data, error } = window.MonirDB.requiresAttendanceAuth?.()
-            ? await client.rpc('student_portal_classroom_entry', { p_course_name: target.courseName })
-            : await client.rpc('record_student_classroom_entry', { p_student_id: student.id, p_course_name: target.courseName });
+        const invokeEntryRpc = async (courseNameToUse) => {
+            return window.MonirDB.requiresAttendanceAuth?.()
+                ? await client.rpc('student_portal_classroom_entry', { p_course_name: courseNameToUse })
+                : await client.rpc('record_student_classroom_entry', { p_student_id: student.id, p_course_name: courseNameToUse });
+        };
+
+        let resolvedCourseName = target.courseName;
+        let { data, error } = await invokeEntryRpc(resolvedCourseName);
+
+        // Fallback: if local/seed course_name (e.g. schedule string like "السبت و الثلاثاء 8") didn't match DB enrollments.course_name,
+        // fetch the student's real enrollment course_name from Supabase and retry automatically!
+        if ((error || !data) && !String(error?.message || '').includes('No remaining credits') && !String(error?.message || '').includes('already recorded')) {
+            try {
+                const { data: realEnrs } = await client
+                    .from('enrollments')
+                    .select('id, course_name, group_id, remaining_credits')
+                    .eq('student_id', student.id);
+                if (Array.isArray(realEnrs) && realEnrs.length > 0) {
+                    const wantsCourse = String(target.courseName || '').includes('صلاة') || String(target.courseName || '').includes('كورس');
+                    const picked = wantsCourse
+                        ? (realEnrs.find(e => String(e.course_name || '').includes('صلاة') || /^C/i.test(String(e.group_id || ''))) || realEnrs[0])
+                        : (realEnrs.find(e => String(e.course_name || '').includes('قرآن') || /^G/i.test(String(e.group_id || ''))) || realEnrs[0]);
+                    if (picked && picked.course_name && picked.course_name !== resolvedCourseName) {
+                        resolvedCourseName = picked.course_name;
+                        const retryRes = await invokeEntryRpc(resolvedCourseName);
+                        data = retryRes.data;
+                        error = retryRes.error;
+                    }
+                }
+            } catch (resolveErr) {
+                console.warn('[Student attendance course_name fallback]', resolveErr);
+            }
+        }
+
         if (error || !data) throw error || new Error('Attendance was not confirmed');
         if (window.currentStudentData?.student?.id !== student.id) return;
 
         confirmedClassroomPasses.set(target.courseName, getMonirLocalDateStr());
+        confirmedClassroomPasses.set(resolvedCourseName, getMonirLocalDateStr());
         const balance = data.remaining_credits;
         if (Number.isInteger(balance) && balance >= 0) {
             for (const courses of [enrolledCoursesList, window.currentStudentData.enrolled_courses || []]) {
