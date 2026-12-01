@@ -1425,28 +1425,53 @@
                 const nowMins = (nowH === 24 ? 0 : nowH) * 60 + nowM;
 
                 const lateMinutes = (schedMins !== null) ? (nowMins - schedMins) : 0;
-                const isLate = (schedMins !== null && lateMinutes >= 5 && lateMinutes <= 90);
+                const isLate = (schedMins !== null && lateMinutes >= 5 && lateMinutes <= 180);
 
                 if (window.MonirDB && window.MonirDB.isConfigured()) {
-                    const client = window.MonirDB.getClient();
+                    const cfg = window.MONIR_SUPABASE_CONFIG || {
+                        url: 'https://chwhrxquvaiskdsthips.supabase.co',
+                        anonKey: 'sb_publishable_EEpE3k9qqqWSpACYFD0wLw_77C-fYYP'
+                    };
                     const entryType = isLate ? `teacher:${currentTeacherId}:late_entry` : `teacher:${currentTeacherId}:room_entry`;
                     const title = isLate ? 'رصد تأخير معلم عن موعد الحلقة' : 'دخول المعلم إلى قاعة الحلقة';
                     const message = isLate
                         ? `دخل المعلم أ. ${currentTeacherName || ('#' + currentTeacherId)} إلى قاعة المجموعة (${groupId}) متأخراً بـ ${lateMinutes} دقيقة عن الموعد (${scheduleStr || courseName}).`
                         : `دخل المعلم أ. ${currentTeacherName || ('#' + currentTeacherId)} إلى قاعة المجموعة (${groupId}) في الموعد (${scheduleStr || courseName}).`;
 
-                    client.from('notifications').insert([{
-                        type: entryType,
-                        title: title,
-                        message: message,
-                        is_read: false
-                    }]).then(() => {}).catch(() => {});
+                    // Use fetch with keepalive so opening Meet tab never aborts the request; omit is_read (DB integer default)
+                    fetch(cfg.url + '/rest/v1/notifications', {
+                        method: 'POST',
+                        keepalive: true,
+                        headers: {
+                            'apikey': cfg.anonKey,
+                            'Authorization': 'Bearer ' + cfg.anonKey,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify([{
+                            type: entryType,
+                            title: title,
+                            message: message
+                        }])
+                    }).catch(() => {});
 
                     if (isLate) {
+                        if (window.MonirPopup && typeof window.MonirPopup.toast === 'function') {
+                            window.MonirPopup.toast(`تم تسجيل دخول القاعة (تأخير ${lateMinutes} دقيقة عن الموعد)`, 'warning');
+                        }
+                        const client = window.MonirDB.getClient();
                         client.from('teachers').select('late_count').eq('id', currentTeacherId).maybeSingle()
                             .then(({ data }) => {
                                 const nextCount = (Number(data?.late_count) || 0) + 1;
-                                return client.from('teachers').update({ late_count: nextCount }).eq('id', currentTeacherId);
+                                return fetch(cfg.url + '/rest/v1/teachers?id=eq.' + currentTeacherId, {
+                                    method: 'PATCH',
+                                    keepalive: true,
+                                    headers: {
+                                        'apikey': cfg.anonKey,
+                                        'Authorization': 'Bearer ' + cfg.anonKey,
+                                        'Content-Type': 'application/json'
+                                    },
+                                    body: JSON.stringify({ late_count: nextCount })
+                                });
                             })
                             .catch(() => {});
                     }

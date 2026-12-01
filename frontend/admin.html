@@ -15,7 +15,7 @@
     <script src="js/meet_manager.js?v=20261012_v4"></script>
     <script src="js/student_genders.js?v=20260922_age1"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/supabase_client.js?v=20261130_quiz_names"></script>
+    <script src="js/supabase_client.js?v=20261201_quiz_meta"></script>
     <script src="js/api_mock.js?v=20261127_access"></script>
 <script src="js/student_ledger.js?v=20261129_estimate"></script>
     <script src="js/teacher_notifications.js?v=20261003_v2"></script>
@@ -676,7 +676,26 @@
 
                         <!-- Search Input -->
                         <div>
-                            <input type="text" id="freqAbsenceSearchInput" oninput="renderFrequentAbsencesTable()" placeholder=" بحث سريع باسم الطالب، الكود (ST..)، رقم الهاتف، أو اسم المعلم..." class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs text-slate-900 outline-none focus:ring-2 focus:ring-red-500">
+                            <input type="text" id="freqAbsenceSearchInput" oninput="renderFrequentAbsencesTable()" placeholder="بحث سريع باسم الطالب، الكود (ST..)، رقم الهاتف، أو اسم المعلم..." class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs text-slate-900 outline-none focus:ring-2 focus:ring-red-500">
+                        </div>
+
+                        <!-- Date Range Filter Bar for Frequent Absences -->
+                        <div class="pt-2 border-t border-slate-200 flex flex-wrap items-end gap-2.5 text-xs">
+                            <div class="flex flex-col gap-1">
+                                <label for="freqAbsenceDateFrom" class="font-extrabold text-slate-700 text-[11px]">من تاريخ:</label>
+                                <input type="date" id="freqAbsenceDateFrom" onchange="loadFrequentAbsencesByDateRange()" class="bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-mono font-bold text-slate-800 outline-none focus:border-[#1F274B]">
+                            </div>
+                            <div class="flex flex-col gap-1">
+                                <label for="freqAbsenceDateTo" class="font-extrabold text-slate-700 text-[11px]">إلى تاريخ:</label>
+                                <input type="date" id="freqAbsenceDateTo" onchange="loadFrequentAbsencesByDateRange()" class="bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-mono font-bold text-slate-800 outline-none focus:border-[#1F274B]">
+                            </div>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <button type="button" onclick="applyDateRangePreset('freqAbsenceDateFrom','freqAbsenceDateTo','this_month', loadFrequentAbsencesByDateRange)" class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold text-[11px] px-2.5 py-1.5 rounded-xl cursor-pointer transition">هذا الشهر</button>
+                                <button type="button" onclick="applyDateRangePreset('freqAbsenceDateFrom','freqAbsenceDateTo','last_month', loadFrequentAbsencesByDateRange)" class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold text-[11px] px-2.5 py-1.5 rounded-xl cursor-pointer transition">الشهر الماضي</button>
+                                <button type="button" onclick="applyDateRangePreset('freqAbsenceDateFrom','freqAbsenceDateTo','last_30', loadFrequentAbsencesByDateRange)" class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold text-[11px] px-2.5 py-1.5 rounded-xl cursor-pointer transition">آخر 30 يوم</button>
+                                <button type="button" onclick="applyDateRangePreset('freqAbsenceDateFrom','freqAbsenceDateTo','all', loadFrequentAbsencesByDateRange)" class="bg-[#1F274B] hover:bg-[#161C36] text-white font-bold text-[11px] px-2.5 py-1.5 rounded-xl cursor-pointer transition">الكل</button>
+                            </div>
+                            <span id="freqAbsenceDateBadge" class="mr-auto bg-red-50 text-red-800 border border-red-200 font-extrabold text-[11px] px-2.5 py-1 rounded-xl">كافة الفترات</span>
                         </div>
                     </div>
 
@@ -5667,8 +5686,75 @@
 
         let _freqFilteredRecords = [];
 
+        window._freqAbsenceRangeCounts = null;
+
+        async function loadFrequentAbsencesByDateRange() {
+            const fromVal = (document.getElementById('freqAbsenceDateFrom')?.value || '').trim();
+            const toVal = (document.getElementById('freqAbsenceDateTo')?.value || '').trim();
+            const badge = document.getElementById('freqAbsenceDateBadge');
+
+            if (!fromVal && !toVal) {
+                window._freqAbsenceRangeCounts = null;
+                if (badge) badge.innerText = 'كافة الفترات';
+                renderFrequentAbsencesTable();
+                return;
+            }
+
+            if (badge) badge.innerText = `جاري الحساب (${fromVal || '...'} إلى ${toVal || '...'})...`;
+
+            try {
+                const countsByScope = new Map();
+                if (window.MonirDB && window.MonirDB.isConfigured()) {
+                    const client = window.MonirDB.getClient();
+                    let allAbs = [];
+                    let page = 0;
+                    const pageSize = 1000;
+                    while (true) {
+                        let q = client
+                            .from('attendance')
+                            .select('student_id, course_name, status, joined_at')
+                            .eq('status', 'absent')
+                            .order('id')
+                            .range(page * pageSize, (page + 1) * pageSize - 1);
+                        if (fromVal) q = q.gte('joined_at', new Date(Date.parse(fromVal + 'T00:00:00Z') - 4 * 3600000).toISOString());
+                        if (toVal) q = q.lte('joined_at', new Date(Date.parse(toVal + 'T23:59:59Z') + 4 * 3600000).toISOString());
+                        const { data, error } = await q;
+                        if (error) throw error;
+                        if (!data || data.length === 0) break;
+                        allAbs.push(...data);
+                        if (data.length < pageSize) break;
+                        page++;
+                    }
+                    allAbs.forEach(r => {
+                        const d = MonirAttendance.date(r.joined_at);
+                        if (!d) return;
+                        if (fromVal && d < fromVal) return;
+                        if (toVal && d > toVal) return;
+                        const sc = MonirAttendance.key(r.student_id, r.course_name);
+                        countsByScope.set(sc, (countsByScope.get(sc) || 0) + 1);
+                    });
+                }
+                window._freqAbsenceRangeCounts = countsByScope;
+                if (badge) badge.innerText = `الفترة: من ${fromVal || '...'} إلى ${toVal || '...'}`;
+                renderFrequentAbsencesTable();
+            } catch (e) {
+                console.error('[loadFrequentAbsencesByDateRange]', e);
+                if (badge) badge.innerText = 'تعذّر فلترة التاريخ';
+            }
+        }
+        window.loadFrequentAbsencesByDateRange = loadFrequentAbsencesByDateRange;
+
         function renderFrequentAbsencesTable() {
-            const allStudents = window._allStudentsFullList || window._monirDailyStudentsCache || [];
+            const rawStudents = window._allStudentsFullList || window._monirDailyStudentsCache || [];
+            const rangeMap = window._freqAbsenceRangeCounts;
+            const allStudents = rangeMap
+                ? rawStudents.map(s => {
+                    const sc = MonirAttendance.key(s.id, s.course_name);
+                    // If settled (absent_count === 0), keep it 0; otherwise use exact count in selected date range
+                    const periodAbs = (s.absent_count === 0) ? 0 : (rangeMap.get(sc) || 0);
+                    return { ...s, absent_count: periodAbs };
+                })
+                : rawStudents;
             const threshold = parseInt(document.getElementById('freqAbsenceThresholdFilter')?.value || '2', 10);
             const teacherFilter = document.getElementById('freqAbsenceTeacherFilter')?.value || '';
             const statusFilter = document.getElementById('freqAbsenceStatusFilter')?.value || 'active';
@@ -12474,14 +12560,16 @@
                 if (!subs) subs = [];
                 __allAdminQuizSubmissions = subs;
 
-                // Update Stats
-                const leaders = subs.filter(s => s.percentage >= 100);
-                const avg = subs.length > 0 ? Math.round(subs.reduce((acc, s) => acc + (s.percentage || 0), 0) / subs.length) : 0;
+                // Update Stats (count UNIQUE students with 100% score, not duplicate submission rows)
+                const uniquePerfectStudents = new Set(
+                    subs.filter(s => Number(s.percentage) >= 100).map(s => s.student_code || String(s.student_id))
+                );
+                const avg = subs.length > 0 ? Math.round(subs.reduce((acc, s) => acc + (Number(s.percentage) || 0), 0) / subs.length) : 0;
 
                 const lCountEl = document.getElementById('adminQuizStatLeaderCount');
                 const tSubsEl = document.getElementById('adminQuizStatTotalSubs');
                 const avgEl = document.getElementById('adminQuizStatAvgScore');
-                if (lCountEl) lCountEl.textContent = leaders.length;
+                if (lCountEl) lCountEl.textContent = uniquePerfectStudents.size;
                 if (tSubsEl) tSubsEl.textContent = subs.length;
                 if (avgEl) avgEl.textContent = avg + '%';
 

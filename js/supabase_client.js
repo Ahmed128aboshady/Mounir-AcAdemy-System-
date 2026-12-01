@@ -1111,9 +1111,18 @@
             const client = this.getClient();
             if (!client) return { data: [], error: 'Supabase client not initialized' };
             try {
+                const MONTHLY_QUIZ_META = {
+                    1001: { title: 'اختبار التفسير «من يدلّني؟» — أقل من 10 سنوات', track_name: 'tafsir', total_points: 40 },
+                    1002: { title: 'اختبار الحديث «من يدلني؟» — أقل من 10 سنوات', track_name: 'hadith', total_points: 40 },
+                    1003: { title: 'اختبار محققي التجويد — أحكام النون الساكنة والتنوين', track_name: 'tajweed', total_points: 40 },
+                    1004: { title: 'اختبار حفظ القرآن الكريم الشهري', track_name: 'quran', total_points: 20 },
+                    1005: { title: 'اختبار التفسير «من يدلّني؟» — من 10 إلى 16 سنة', track_name: 'tafsir', total_points: 40 },
+                    1006: { title: 'اختبار الحديث «من يدلني؟» — من 10 إلى 16 سنة', track_name: 'hadith', total_points: 40 }
+                };
+
                 const [{ data, error }, { data: quizzesData }] = await Promise.all([
                     client.from('quiz_submissions').select('*').order('submitted_at', { ascending: false }).limit(2000),
-                    client.from('quizzes').select('id, title, track_name, total_points').limit(500)
+                    client.from('quizzes').select('id, title').limit(500).catch(() => ({ data: [] }))
                 ]);
                 if (error) return { data: [], error };
                 const subs = data || [];
@@ -1135,14 +1144,23 @@
                 const enriched = subs.map(sub => {
                     const st = studentMap[sub.student_id] || {};
                     const qz = quizMap[sub.quiz_id] || {};
+                    const meta = MONTHLY_QUIZ_META[Number(sub.quiz_id)] || {};
                     const ans = sub.answers_json || sub.answers || {};
+                    const resolvedTitle = sub.quiz_title || meta.title || qz.title || ans.exam_title || '';
+                    let resolvedTrack = sub.track_name || meta.track_name || qz.track_name || ans.track_name || '';
+                    if (!resolvedTrack && resolvedTitle) {
+                        if (resolvedTitle.includes('تجويد')) resolvedTrack = 'tajweed';
+                        else if (resolvedTitle.includes('تفسير')) resolvedTrack = 'tafsir';
+                        else if (resolvedTitle.includes('حديث')) resolvedTrack = 'hadith';
+                        else if (resolvedTitle.includes('قرآن')) resolvedTrack = 'quran';
+                    }
                     return {
                         ...sub,
                         student_name: sub.student_name || st.name || ans.student_name || ('طالب #' + sub.student_id),
                         student_code: sub.student_code || st.student_code || ans.student_code || ('ST' + sub.student_id),
-                        quiz_title: sub.quiz_title || qz.title || ans.exam_title || '',
-                        track_name: sub.track_name || qz.track_name || ans.track_name || '',
-                        total_points: sub.total_points || sub.max_score || qz.total_points || ans.max_score || 15
+                        quiz_title: resolvedTitle,
+                        track_name: resolvedTrack,
+                        total_points: sub.total_points || sub.max_score || meta.total_points || ans.max_score || 15
                     };
                 });
                 return { data: enriched, error: null };
