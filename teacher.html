@@ -1888,7 +1888,7 @@
                         recordButtonsHtml = `
                             <span class="bg-slate-100 text-slate-500 border border-slate-200 font-bold px-2 py-1 rounded-lg text-[11px] select-none inline-flex items-center gap-1 shadow-2xs cursor-default" title="يتم رصد الحضور آلياً فور دخول الطالب للقاعة الذكية عبر المنصة دون حاجة لتدخل المعلم"><span>رصد آلي عند الدخول</span></span>
                             ${excuseButtonHtml}
-                            <button onclick="recordSession(${s.id}, 'absent', ${s.enrollment_id || 'null'}, this)" class="bg-red-50 hover:bg-red-100 text-red-800 border border-red-300 font-bold px-2 py-1 rounded-lg text-[11px] transition cursor-pointer" title="غياب بدون عذر">غياب</button>
+                            <button onclick="recordSession(${s.id}, 'absent', ${s.enrollment_id || 'null'}, this)" class="bg-red-50 hover:bg-red-100 text-red-800 border border-red-300 font-bold px-2 py-1 rounded-lg text-[11px] transition cursor-pointer" title="غياب">غياب</button>
                         `;
                     }
                 }
@@ -2102,7 +2102,7 @@
                     return;
                 }
 
-                const labels = { 'present': 'حضور وخصم حصة', 'excused': 'عذر', 'absent': 'غياب بدون عذر' };
+                const labels = { 'present': 'حضور وخصم حصة', 'excused': 'عذر', 'absent': 'غياب' };
                 const statusNames = { 'present': 'حضور', 'excused': 'عذر', 'absent': 'غياب' };
 
                 const todayDateStr = getMonirLocalDateStr();
@@ -2160,7 +2160,7 @@
                     confirmBtn = ' تأكيد العذر';
                     modalType = (curCredits <= 0) ? 'warning' : 'question';
                 } else if (sessionStatus === 'absent') {
-                    confirmTitle = 'تأكيد تسجيل غياب بدون عذر';
+                    confirmTitle = 'تأكيد تسجيل غياب';
                     confirmMsg = `الطالب: ${stName} ${stCode ? '(' + stCode + ')' : ''}${zeroCreditWarning}\n\nهل تود تأكيد تسجيل غياب الطالب؟`;
                     confirmBtn = ' تأكيد الغياب';
                     modalType = 'warning';

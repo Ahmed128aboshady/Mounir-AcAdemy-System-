@@ -743,7 +743,7 @@
 
                     <!-- Absent Sessions -->
                     <div class="p-3 rounded-2xl border border-red-200 bg-red-50/70 text-red-950 flex flex-col justify-between">
-                        <span class="text-[10px] text-red-800 font-bold block">غياب بدون عذر (مخصومة)</span>
+                        <span class="text-[10px] text-red-800 font-bold block">غياب (مخصومة)</span>
                         <div class="text-xl sm:text-2xl font-black text-red-700 mt-1 leading-none">
                             ${absentCount} <span class="text-xs font-bold">حصة</span>
                         </div>
@@ -902,7 +902,7 @@
                 statusBadge = `<span class="bg-emerald-100 text-emerald-900 border border-emerald-300 font-black px-2 py-0.5 rounded-lg text-[10px] inline-flex items-center gap-1"><span>حضور وتواصل</span> ${roleBadge}</span>`;
                 creditImpact = '<span class="font-mono text-red-600 font-black">-1 حصة</span>';
             } else if (r.status === 'absent') {
-                statusBadge = `<span class="bg-red-100 text-red-900 border border-red-300 font-black px-2 py-0.5 rounded-lg text-[10px] inline-flex items-center gap-1"><span>غياب بدون عذر</span> ${roleBadge}</span>`;
+                statusBadge = `<span class="bg-red-100 text-red-900 border border-red-300 font-black px-2 py-0.5 rounded-lg text-[10px] inline-flex items-center gap-1"><span>غياب</span> ${roleBadge}</span>`;
                 creditImpact = '<span class="font-mono text-red-600 font-black">-1 حصة</span>';
             } else if (r.status === 'excused') {
                 statusBadge = `<span class="bg-amber-100 text-amber-900 border border-amber-300 font-black px-2 py-0.5 rounded-lg text-[10px] inline-flex items-center gap-1"><span>عذر رسمي مقبول</span> ${roleBadge}</span>`;
@@ -1126,7 +1126,7 @@
                     events.push({
                         type: 'debit',
                         date: evDate,
-                        title: 'حصة غياب بدون عذر مسبق',
+                        title: 'حصة غياب',
                         details: 'خصم حصة طبقا للائحة الأكاديمية',
                         delta: -1,
                         badge: 'غياب'

@@ -2259,7 +2259,7 @@ async function loadSelectedCourseLectures() {
                     absBanner.classList.add('flex');
                     const subEl = document.getElementById('absenceWarningSubtitle');
                     if (subEl) {
-                        subEl.innerText = `تم تسجيل ${curAbsCount} حصص غياب بدون عذر مسبق. يُرجى مراجعة إدارة الأكاديمية فوراً لتسوية الموقف وترتيب تعويض الحصص لضمان عدم إيقاف الاشتراك.`;
+                        subEl.innerText = `تم تسجيل ${curAbsCount} حصص غياب. يُرجى مراجعة إدارة الأكاديمية فوراً لتسوية الموقف وترتيب تعويض الحصص لضمان عدم إيقاف الاشتراك.`;
                     }
                 } else {
                     absBanner.classList.add('hidden');
