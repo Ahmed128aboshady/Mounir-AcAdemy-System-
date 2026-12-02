@@ -3928,6 +3928,11 @@ function getStudentPackagesCategory(courseName) {
     return 'other';
 }
 
+function formatEgpPrice(price) {
+    const num = Number(price) || 0;
+    return Number.isInteger(num) ? num.toLocaleString('en-US') : num.toFixed(2);
+}
+
 function renderRenewalPackageCards(category) {
     const container = document.getElementById('paymobPackageOptions');
     if (!container) return;
@@ -3946,33 +3951,41 @@ function renderRenewalPackageCards(category) {
     container.innerHTML = pkgs.map(p => {
         const isSelected = (p.id === selectedRenewalPackageId);
         const isGroup = (p.type === 'group');
-        const badgeHtml = p.badge 
-            ? `<span class="absolute top-2.5 left-2.5 ${isGroup ? 'bg-indigo-600 text-white' : 'bg-amber-500 text-slate-950'} text-[9px] font-black px-2 py-0.5 rounded-full">${p.badge}</span>`
-            : '';
-        const borderClass = isSelected
-            ? (isGroup ? 'border-2 border-indigo-600 bg-indigo-50/70 shadow-2xs' : 'border-2 border-emerald-600 bg-emerald-50/70 shadow-2xs')
-            : 'border-2 border-slate-200 hover:border-slate-300 bg-white';
+        const badgeCls = isGroup
+            ? 'bg-[#14263d] text-white'
+            : 'bg-amber-100 text-amber-950 border border-amber-300';
+        const badgeHtml = p.badge
+            ? `<span class="${badgeCls} text-[10px] font-black px-2.5 py-0.5 rounded-full whitespace-nowrap">${p.badge}</span>`
+            : '<span></span>';
+        const cardStateClass = isSelected
+            ? 'border-2 border-[#0f766e] bg-emerald-50/50 ring-2 ring-teal-500/15 shadow-sm'
+            : 'border border-slate-200 hover:border-teal-400/70 bg-white shadow-2xs';
         const indClass = isSelected
-            ? (isGroup ? 'pkg-indicator font-black text-indigo-700' : 'pkg-indicator font-black text-emerald-700')
-            : 'pkg-indicator font-bold text-slate-400';
-        const indText = isSelected ? 'مُحدد ◉' : 'اختيار ◯';
+            ? 'pkg-indicator inline-flex items-center gap-1 text-[11px] font-black px-2.5 py-0.5 rounded-full bg-[#0f766e] text-white whitespace-nowrap'
+            : 'pkg-indicator inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200 whitespace-nowrap';
+        const indText = isSelected ? '✓ مُحدد' : 'اختيار';
         const perSession = (p.credits > 0) ? Math.round(p.price / p.credits) : p.price;
 
         return `
-            <label id="pkgCard_${p.id}" class="pkg-card cursor-pointer ${borderClass} p-3.5 rounded-2xl flex flex-col justify-between transition relative text-right" onclick="selectRenewalPackage('${p.id}')">
+            <label id="pkgCard_${p.id}" class="pkg-card cursor-pointer ${cardStateClass} p-4 rounded-2xl flex flex-col justify-between gap-3 transition text-right" onclick="selectRenewalPackage('${p.id}')">
                 <input type="radio" name="paymobPkg" value="${p.id}" ${isSelected ? 'checked' : ''} class="hidden" onchange="selectRenewalPackage('${p.id}')">
-                ${badgeHtml}
-                <div>
-                    <strong class="block text-slate-900 font-black text-sm pr-1">${p.name}</strong>
-                    <span class="text-slate-500 text-[11px] block mt-0.5 pr-1">${p.subtitle}</span>
-                </div>
-                <div class="mt-3 pt-2 border-t border-slate-100 flex justify-between items-baseline">
-                    <span class="text-slate-950 font-black text-base">${p.price.toFixed(2)} <small class="text-xs font-bold text-slate-600">ج.م</small></span>
-                    <span class="text-[10px] ${isGroup ? 'text-indigo-700' : 'text-purple-700'} font-bold">${perSession} ج.م / حصة</span>
-                </div>
-                <div class="mt-2 text-left pt-1 border-t border-slate-50 flex items-center justify-between text-[11px]">
-                    <span class="text-slate-400 font-medium">المدة: ${p.duration}</span>
+
+                <div class="flex items-center justify-between gap-2">
+                    ${badgeHtml}
                     <span class="${indClass}">${indText}</span>
+                </div>
+
+                <div class="space-y-1">
+                    <strong class="block text-[#14263d] font-black text-sm sm:text-[15px] leading-snug">${p.name}</strong>
+                    <span class="text-slate-500 text-[11px] font-medium block leading-relaxed">${p.subtitle}</span>
+                </div>
+
+                <div class="mt-auto bg-slate-50/90 border border-slate-200/70 rounded-xl px-3 py-2.5 flex items-center justify-between gap-2">
+                    <div class="flex items-baseline gap-1">
+                        <span class="text-[#14263d] font-black text-lg leading-none">${formatEgpPrice(p.price)}</span>
+                        <small class="text-[11px] font-bold text-slate-500">ج.م</small>
+                    </div>
+                    <span class="text-[11px] font-black text-teal-900 bg-teal-50 border border-teal-200/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap">${formatEgpPrice(perSession)} ج.م / حصة</span>
                 </div>
             </label>
         `;
@@ -4074,29 +4087,22 @@ function selectRenewalPackage(pkgId) {
         if (rad) rad.checked = isSelected;
 
         if (isSelected) {
-            if (p.type === 'group') {
-                card.className = 'pkg-card cursor-pointer border-2 border-indigo-600 bg-indigo-50/70 rounded-2xl p-3.5 transition relative flex flex-col justify-between shadow-2xs text-right';
-                if (ind) {
-                    ind.className = 'pkg-indicator font-black text-indigo-700';
-                    ind.innerText = 'مُحدد ◉';
-                }
-            } else {
-                card.className = 'pkg-card cursor-pointer border-2 border-emerald-600 bg-emerald-50/70 rounded-2xl p-3.5 transition relative flex flex-col justify-between shadow-2xs text-right';
-                if (ind) {
-                    ind.className = 'pkg-indicator font-black text-emerald-700';
-                    ind.innerText = 'مُحدد ◉';
-                }
+            card.className = 'pkg-card cursor-pointer border-2 border-[#0f766e] bg-emerald-50/50 ring-2 ring-teal-500/15 shadow-sm p-4 rounded-2xl flex flex-col justify-between gap-3 transition text-right';
+            if (ind) {
+                ind.className = 'pkg-indicator inline-flex items-center gap-1 text-[11px] font-black px-2.5 py-0.5 rounded-full bg-[#0f766e] text-white whitespace-nowrap';
+                ind.innerText = '✓ مُحدد';
             }
         } else {
-            card.className = 'pkg-card cursor-pointer border-2 border-slate-200 hover:border-slate-300 rounded-2xl p-3.5 transition bg-white relative flex flex-col justify-between text-right';
+            card.className = 'pkg-card cursor-pointer border border-slate-200 hover:border-teal-400/70 bg-white shadow-2xs p-4 rounded-2xl flex flex-col justify-between gap-3 transition text-right';
             if (ind) {
-                ind.className = 'pkg-indicator font-bold text-slate-400';
-                ind.innerText = 'اختيار ◯';
+                ind.className = 'pkg-indicator inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200 whitespace-nowrap';
+                ind.innerText = 'اختيار';
             }
         }
     });
 
     // Update Summary Details
+    const formattedPrice = formatEgpPrice(pkg.price) + ' ج.م';
     const sName = document.getElementById('paymobServiceName');
     if (sName) sName.innerText = pkg.name + ' (' + pkg.typeName + ')';
     
@@ -4104,19 +4110,19 @@ function selectRenewalPackage(pkgId) {
     if (credAdd) credAdd.innerText = '+' + pkg.credits + ' حصص جديدة (' + pkg.duration + ')';
 
     const amt = document.getElementById('paymobAmountText');
-    if (amt) amt.innerText = pkg.price.toFixed(2) + ' ج.م';
+    if (amt) amt.innerText = formattedPrice;
 
     const howTo = document.getElementById('howToAmount');
-    if (howTo) howTo.innerText = pkg.price.toFixed(2) + ' ج.م';
+    if (howTo) howTo.innerText = formattedPrice;
 
     const instapayAmt = document.getElementById('instapayAmountDisplay');
-    if (instapayAmt) instapayAmt.innerText = pkg.price.toFixed(2) + ' ج.م';
+    if (instapayAmt) instapayAmt.innerText = formattedPrice;
 
     const vodafoneAmt = document.getElementById('vodafoneAmountDisplay');
-    if (vodafoneAmt) vodafoneAmt.innerText = pkg.price.toFixed(2) + ' ج.م';
+    if (vodafoneAmt) vodafoneAmt.innerText = formattedPrice;
 
     const btnTxt = document.getElementById('btnPaymobSubmitText');
-    if (btnTxt) btnTxt.innerText = 'تسجيل إشعار سداد (' + pkg.price.toFixed(2) + ' ج.م) - قيد المراجعة';
+    if (btnTxt) btnTxt.innerText = 'تسجيل إشعار سداد (' + formattedPrice + ') - قيد المراجعة';
 
     updateWhatsAppTransferLink();
 }
