@@ -8484,81 +8484,96 @@ function loadQuizzesList() {
     const now = new Date();
     const defaultDeadline = new Date('2026-10-24T00:59:59+02:00');
 
+    const trackThemeMap = {
+        quran:   { label: 'حفظ القرآن',      pill: 'bg-amber-50 text-amber-900 border-amber-200',     accent: 'border-t-amber-500' },
+        tajweed: { label: 'أحكام التجويد',   pill: 'bg-teal-50 text-teal-900 border-teal-200',        accent: 'border-t-teal-600' },
+        tafsir:  { label: 'التفسير والتدبر', pill: 'bg-sky-50 text-sky-900 border-sky-200',           accent: 'border-t-sky-600' },
+        hadith:  { label: 'الحديث الشريف',   pill: 'bg-violet-50 text-violet-900 border-violet-200',  accent: 'border-t-violet-600' }
+    };
+
     container.innerHTML = monthlyQuizzes.map(q => {
-        const sub = (cachedStudentSubmissions || []).find(s => s.quiz_id === q.id || (s.quiz_title || '').includes(q.title));
+        const sub = (cachedStudentSubmissions || []).find(s => Number(s.quiz_id) === Number(q.id) || (s.quiz_title || '').includes(q.title));
         const qDeadline = q.close_date ? new Date(q.close_date) : defaultDeadline;
-        const isExpired = (Number(q.id) !== 1004) && (now > qDeadline);
+        const isQuranEval = Number(q.id) === 1004;
+        const isExpired = !isQuranEval && (now > qDeadline);
+        const theme = trackThemeMap[q.track] || trackThemeMap.tajweed;
+        const maxPts = isQuranEval ? 20 : (sub?.total_points || q.total_points || 40);
 
         let statusBadge = '';
         let actionBtn = '';
 
         if (sub) {
             statusBadge = `
-                <span class="text-[10px] sm:text-[11px] font-black text-emerald-800 bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 rounded-full">
-                    تم الحل بنجاح (${sub.score} / ${(Number(q.id) === 1004 ? 20 : (sub.total_points || q.total_points || 40))})
+                <span class="inline-flex items-center gap-1 text-[11px] font-black text-emerald-900 bg-emerald-100/90 border border-emerald-300 px-2.5 py-0.5 rounded-full whitespace-nowrap">
+                    <span>✓</span>
+                    <span>${sub.score} / ${maxPts}</span>
                 </span>
-                ${!isExpired ? `<span class="text-[10px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md">مفتوح للإعادة أو التعديل</span>` : ''}
             `;
             actionBtn = `
-                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
-                    <button type="button" onclick="viewQuizReview(${q.id})" class="w-full sm:w-auto bg-[#1F274B] hover:bg-[#2D396E] text-white text-xs sm:text-sm font-black px-5 py-3 rounded-xl sm:rounded-2xl transition shadow-xs cursor-pointer block text-center whitespace-nowrap">
-                        مراجعة الإجابات والنتيجة
+                <div class="grid ${(!isExpired && !isQuranEval) ? 'grid-cols-2' : 'grid-cols-1'} gap-2 w-full">
+                    <button type="button" onclick="viewQuizReview(${q.id})" class="w-full bg-[#14263d] hover:bg-[#1e3a5f] text-white text-xs sm:text-sm font-black px-3.5 py-2.5 rounded-xl transition cursor-pointer text-center whitespace-nowrap">
+                        مراجعة النتيجة
                     </button>
-                    ${!isExpired ? `
-                        <button type="button" onclick="startQuiz(${q.id})" class="w-full sm:w-auto bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 text-xs sm:text-sm font-black px-5 py-3 rounded-xl sm:rounded-2xl transition shadow-xs cursor-pointer block text-center whitespace-nowrap">
-                            بدء الامتحان مجدداً (20 سؤالاً)
+                    ${(!isExpired && !isQuranEval) ? `
+                        <button type="button" onclick="startQuiz(${q.id})" class="w-full bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 text-xs sm:text-sm font-black px-3.5 py-2.5 rounded-xl transition cursor-pointer text-center whitespace-nowrap">
+                            إعادة الاختبار
                         </button>
                     ` : ''}
                 </div>
             `;
-        } else if (isExpired) {
+        } else if (isQuranEval) {
             statusBadge = `
-                <span class="text-[10px] sm:text-[11px] font-black text-red-800 bg-red-100 border border-red-200 px-2.5 py-0.5 rounded-full">
-                    انتهت فترة الامتحان (مغلق)
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-900 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full whitespace-nowrap">
+                    تقييم المعلم
                 </span>
             `;
             actionBtn = `
-                <button type="button" disabled class="w-full sm:w-auto bg-slate-200 text-slate-500 text-xs sm:text-sm font-bold px-6 py-3 rounded-xl sm:rounded-2xl cursor-not-allowed block text-center">
+                <button type="button" disabled class="w-full bg-slate-100 text-slate-500 border border-slate-200 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl cursor-not-allowed text-center">
+                    في انتظار رصد تقييم المعلم
+                </button>
+            `;
+        } else if (isExpired) {
+            statusBadge = `
+                <span class="inline-flex items-center text-[11px] font-bold text-slate-600 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-full whitespace-nowrap">
+                    مغلق
+                </span>
+            `;
+            actionBtn = `
+                <button type="button" disabled class="w-full bg-slate-100 text-slate-500 border border-slate-200 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl cursor-not-allowed text-center">
                     انتهت فترة الامتحان
                 </button>
             `;
         } else {
             statusBadge = `
-                <span class="text-[10px] sm:text-[11px] font-black text-blue-800 bg-blue-100 border border-blue-200 px-2.5 py-0.5 rounded-full animate-pulse">
-                    متاح للحل الآن • يغلق 12:00 منتصف ليل اليوم الجمعة
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-black text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full whitespace-nowrap">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span>متاح الآن</span>
                 </span>
             `;
             actionBtn = `
-                <button type="button" onclick="startQuiz(${q.id})" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs sm:text-sm font-black px-7 py-3 rounded-xl sm:rounded-2xl transition shadow-xs cursor-pointer block text-center">
-                    بدء الامتحان (20 سؤالاً)
+                <button type="button" onclick="startQuiz(${q.id})" class="w-full bg-[#0f766e] hover:bg-[#115e59] active:scale-[0.99] text-white text-xs sm:text-sm font-black px-5 py-2.5 rounded-xl transition shadow-xs cursor-pointer text-center">
+                    بدء الامتحان
                 </button>
             `;
         }
 
         return `
-            <div class="bg-white hover:bg-slate-50 border-2 ${sub ? 'border-emerald-300 bg-emerald-50/20' : (isExpired ? 'border-slate-200 bg-slate-50/50 opacity-90' : 'border-indigo-200 bg-indigo-50/10')} rounded-2xl sm:rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 transition shadow-2xs">
-                <div class="space-y-2 flex-1 w-full min-w-0">
-                    <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                        <span class="text-[10px] sm:text-[11px] font-black text-amber-900 bg-amber-100 border border-amber-300 px-2.5 py-0.5 rounded-full">
-                            الامتحان الشهري الشامل
-                        </span>
-                        <span class="text-[10px] sm:text-[11px] font-bold text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-md">
-                            16 - 23 أكتوبر
+            <article class="quiz-select-card bg-white border border-slate-200/90 border-t-[3px] ${theme.accent} hover:border-teal-400/80 hover:shadow-md rounded-2xl p-4 flex flex-col justify-between gap-3.5 transition ${isExpired ? 'opacity-80 bg-slate-50/60' : ''}">
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-black border px-2.5 py-0.5 rounded-full whitespace-nowrap ${theme.pill}">
+                            ${theme.label}
                         </span>
                         ${statusBadge}
                     </div>
-                    <strong class="text-sm sm:text-base font-black text-slate-900 block leading-snug">
+                    <h4 class="text-sm sm:text-[15px] font-black text-[#14263d] leading-relaxed">
                         ${q.title}
-                    </strong>
-                    <div class="text-[11px] sm:text-xs text-slate-500 font-medium">
-                        20 سؤالاً تفاعلياً • 40 درجة إجمالية (درجتان لكل سؤال)
-                    </div>
+                    </h4>
                 </div>
-
-                <div class="w-full sm:w-auto shrink-0 pt-1 sm:pt-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <div class="pt-1 mt-auto">
                     ${actionBtn}
                 </div>
-            </div>
+            </article>
         `;
     }).join('');
 }
@@ -9411,8 +9426,7 @@ function renderGradebookTranscript() {
                         <p class="text-[11px] text-slate-600 leading-snug">
                             امتحان شامل على أحكام النون الساكنة والتنوين والمخارج العامة، تم ربطه بمحاضرة التجويد الموحدة.
                         </p>
-                        <div class="flex justify-between items-center pt-1">
-                            <span class="text-[10px] text-slate-500 font-bold">20 سؤالاً تفاعلياً</span>
+                        <div class="flex justify-end items-center pt-1">
                             ${tajweedSub ? `
                                 <button type="button" onclick="viewQuizReview(1003)" class="text-[10px] font-black text-purple-900 bg-purple-100 hover:bg-purple-200 px-2.5 py-1 rounded-lg transition cursor-pointer">
                                     مراجعة الإجابات ←
@@ -9439,8 +9453,7 @@ function renderGradebookTranscript() {
                         <p class="text-[11px] text-slate-600 leading-snug">
                             تقييم تدبر الآيات والمعاني والمفاهيم الإيمانية من خلال المسابقة الأسبوعية واللقاء الحي.
                         </p>
-                        <div class="flex justify-between items-center pt-1">
-                            <span class="text-[10px] text-slate-500 font-bold">20 سؤالاً تفاعلياً</span>
+                        <div class="flex justify-end items-center pt-1">
                             ${tafsirSub ? `
                                 <button type="button" onclick="viewQuizReview(${tafsirSub.quiz_id || 1001})" class="text-[10px] font-black text-blue-900 bg-blue-100 hover:bg-blue-200 px-2.5 py-1 rounded-lg transition cursor-pointer">
                                     مراجعة الإجابات ←
@@ -9467,8 +9480,7 @@ function renderGradebookTranscript() {
                         <p class="text-[11px] text-slate-600 leading-snug">
                             اختبار حفظ وفهم الأحاديث الشريفة المقررة، وركائز الإخلاص ومراقبة الله في السر والعلن.
                         </p>
-                        <div class="flex justify-between items-center pt-1">
-                            <span class="text-[10px] text-slate-500 font-bold">20 سؤالاً تفاعلياً</span>
+                        <div class="flex justify-end items-center pt-1">
                             ${hadithSub ? `
                                 <button type="button" onclick="viewQuizReview(${hadithSub.quiz_id || 1002})" class="text-[10px] font-black text-amber-900 bg-amber-100 hover:bg-amber-200 px-2.5 py-1 rounded-lg transition cursor-pointer">
                                     مراجعة الإجابات ←
