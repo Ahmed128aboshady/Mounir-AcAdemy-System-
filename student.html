@@ -892,41 +892,37 @@
     </div>
 
     <div id="gradebookModal" class="modal-overlay hidden">
-        <div class="bg-white rounded-3xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 max-h-[92vh] overflow-y-auto">
-            <div class="flex justify-between items-center mb-4 pb-3 border-b border-slate-100">
-                <div class="flex items-center gap-2.5">
-                    <span class="w-10 h-10 rounded-2xl bg-amber-100 text-amber-900 flex items-center justify-center text-xs font-black shrink-0">سجل</span>
-                    <div>
-                        <h3 class="font-black text-base text-slate-900">سجل الدرجات التراكمي للطالب</h3>
-                        <p class="text-[11px] text-slate-500 font-medium">سجل معتمد للمحاضرات العامة والاختبارات الأسبوعية والنهائية</p>
-                    </div>
-                </div>
-                <button onclick="toggleGradebookModal()" class="text-slate-400 hover:text-slate-600 text-2xl font-bold">&times;</button>
+        <div class="bg-white rounded-3xl max-w-3xl w-full p-4 sm:p-6 shadow-2xl border border-slate-200 max-h-[92dvh] overflow-y-auto text-center">
+            <div class="relative mb-4 pb-3.5 border-b border-slate-100 text-center px-8">
+                <button type="button" onclick="toggleGradebookModal()" aria-label="إغلاق سجل الدرجات" class="absolute top-0 left-0 w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 text-xl font-bold flex items-center justify-center transition cursor-pointer">&times;</button>
+                <span class="inline-flex items-center justify-center px-3 py-1 rounded-full bg-amber-100/90 text-amber-900 border border-amber-200 text-[11px] font-black mb-1.5">السجل الأكاديمي المعتمد</span>
+                <h3 class="font-black text-base sm:text-lg text-[#14263d]">سجل الدرجات التراكمي للطالب</h3>
+                <p class="text-[11px] sm:text-xs text-slate-500 font-medium mt-0.5">متابعة الدرجات والاختبارات الشهرية في جميع المسارات</p>
             </div>
 
             <!-- Gradebook Summary KPI Tiles -->
-            <div class="grid grid-cols-3 gap-2 text-center text-xs mb-4">
-                <div class="bg-slate-50 border border-slate-200 p-2.5 rounded-2xl">
-                    <span class="text-[10px] text-slate-500 font-bold block mb-0.5">المجموع التراكمي</span>
-                    <strong class="text-base sm:text-lg font-black text-emerald-600" id="gradebookTotalScore">0 / 100</strong>
+            <div class="grid grid-cols-3 gap-2 sm:gap-3 text-center text-xs mb-4">
+                <div class="bg-slate-50 border border-slate-200/90 p-2.5 sm:p-3 rounded-2xl flex flex-col items-center justify-center min-h-[78px]">
+                    <span class="text-[10px] sm:text-[11px] text-slate-500 font-bold mb-1">المجموع التراكمي</span>
+                    <strong class="text-base sm:text-lg font-black text-emerald-700 leading-tight" id="gradebookTotalScore">0 / 100</strong>
                 </div>
-                <div class="bg-slate-50 border border-slate-200 p-2.5 rounded-2xl">
-                    <span class="text-[10px] text-slate-500 font-bold block mb-0.5">النسبة المئوية</span>
-                    <strong class="text-base sm:text-lg font-black text-blue-600" id="gradebookPercentage">0%</strong>
+                <div class="bg-slate-50 border border-slate-200/90 p-2.5 sm:p-3 rounded-2xl flex flex-col items-center justify-center min-h-[78px]">
+                    <span class="text-[10px] sm:text-[11px] text-slate-500 font-bold mb-1">النسبة المئوية</span>
+                    <strong class="text-base sm:text-lg font-black text-teal-700 leading-tight" id="gradebookPercentage">0%</strong>
                 </div>
-                <div class="bg-slate-50 border border-slate-200 p-2.5 rounded-2xl">
-                    <span class="text-[10px] text-slate-500 font-bold block mb-0.5">التقدير العام</span>
-                    <strong class="text-xs sm:text-sm font-black text-amber-600 block mt-0.5" id="gradebookRankBadge">جاري التقييم</strong>
+                <div class="bg-slate-50 border border-slate-200/90 p-2.5 sm:p-3 rounded-2xl flex flex-col items-center justify-center min-h-[78px]">
+                    <span class="text-[10px] sm:text-[11px] text-slate-500 font-bold mb-1">التقدير العام</span>
+                    <strong class="text-xs sm:text-sm font-black text-amber-700 leading-snug" id="gradebookRankBadge">قيد الانتظار</strong>
                 </div>
             </div>
 
             <!-- Detailed Breakdown by Track -->
-            <div id="gradebookDetailsContainer" class="space-y-3 text-xs">
+            <div id="gradebookDetailsContainer" class="space-y-4 text-xs text-center">
                 <!-- Dynamically generated in student.js -->
             </div>
 
-            <div class="mt-5 pt-3 border-t border-slate-100 flex justify-end">
-                <button onclick="toggleGradebookModal()" class="bg-[#1F274B] text-white font-bold text-xs px-6 py-2.5 rounded-xl transition cursor-pointer">
+            <div class="mt-5 pt-3.5 border-t border-slate-100 flex justify-center">
+                <button type="button" onclick="toggleGradebookModal()" class="w-full sm:w-auto bg-[#14263d] hover:bg-[#1e3a5f] text-white font-black text-xs sm:text-sm px-8 py-2.5 rounded-xl transition cursor-pointer">
                     إغلاق السجل
                 </button>
             </div>

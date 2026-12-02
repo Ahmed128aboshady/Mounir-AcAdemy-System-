@@ -9357,15 +9357,15 @@ function renderGradebookTranscript() {
 
     let html = `
         <!-- Month Filter Tabs -->
-        <div class="flex items-center gap-1.5 p-1 bg-slate-100 rounded-2xl mb-4 border border-slate-200">
-            <button type="button" onclick="setGradebookMonthFilter('all')" class="flex-1 py-1.5 px-3 rounded-xl text-xs font-black transition cursor-pointer ${activeGradebookFilter === 'all' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'}">
-                كافة الشهور التراكمية
+        <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-2xl mb-4 border border-slate-200">
+            <button type="button" onclick="setGradebookMonthFilter('all')" class="py-2 px-2 rounded-xl text-xs font-black transition cursor-pointer text-center flex items-center justify-center ${activeGradebookFilter === 'all' ? 'bg-white text-[#14263d] shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
+                كافة الشهور
             </button>
-            <button type="button" onclick="setGradebookMonthFilter('m1')" class="flex-1 py-1.5 px-3 rounded-xl text-xs font-black transition cursor-pointer ${activeGradebookFilter === 'm1' ? 'bg-white text-emerald-800 shadow-2xs' : 'text-slate-600 hover:text-slate-900'}">
-                الشهر الأول (دورة أكتوبر)
+            <button type="button" onclick="setGradebookMonthFilter('m1')" class="py-2 px-2 rounded-xl text-xs font-black transition cursor-pointer text-center flex items-center justify-center ${activeGradebookFilter === 'm1' ? 'bg-white text-emerald-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
+                الشهر الأول
             </button>
-            <button type="button" onclick="setGradebookMonthFilter('m2')" class="flex-1 py-1.5 px-3 rounded-xl text-xs font-black transition cursor-pointer ${activeGradebookFilter === 'm2' ? 'bg-white text-indigo-800 shadow-2xs' : 'text-slate-600 hover:text-slate-900'}">
-                الشهر الثاني (دورة نوفمبر)
+            <button type="button" onclick="setGradebookMonthFilter('m2')" class="py-2 px-2 rounded-xl text-xs font-black transition cursor-pointer text-center flex items-center justify-center ${activeGradebookFilter === 'm2' ? 'bg-white text-teal-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
+                الشهر الثاني
             </button>
         </div>
     `;
@@ -9373,66 +9373,64 @@ function renderGradebookTranscript() {
     // Render Month 1 Section (4 Squares: Quran, Tajweed, Tafsir, Hadith)
     if (activeGradebookFilter === 'all' || activeGradebookFilter === 'm1') {
         html += `
-            <div class="mb-5 space-y-3">
-                <div class="flex items-center justify-between pb-2 border-b border-slate-200">
-                    <div class="flex items-center gap-2">
-                        <span class="w-3 h-3 rounded-full bg-emerald-600"></span>
-                        <h4 class="font-black text-slate-900 text-sm">دورة الشهر الأول — السجل الرباعي المعتمد</h4>
-                    </div>
-                    <span class="text-[11px] font-black text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+            <div class="mb-5 space-y-3.5 text-center">
+                <div class="pb-2.5 border-b border-slate-200/90 flex flex-col items-center justify-center gap-1.5 text-center">
+                    <h4 class="font-black text-[#14263d] text-sm sm:text-base">دورة الشهر الأول — السجل الرباعي المعتمد</h4>
+                    <span class="text-[11px] font-black text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-0.5 rounded-full whitespace-nowrap">
                         4 مربعات تقييم
                     </span>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <!-- 1. Quran Square -->
-                    <div class="bg-gradient-to-br from-emerald-50/70 to-teal-50/40 border-2 border-emerald-200 rounded-2xl p-3.5 space-y-2.5 relative">
-                        <div class="flex justify-between items-start gap-2">
-                            <div>
-                                <span class="text-[10px] font-black text-emerald-900 bg-emerald-100 px-2 py-0.5 rounded-md inline-block mb-1">المربع 1 · القرآن الكريم</span>
-                                <h5 class="font-black text-slate-900 text-xs sm:text-sm">حفظ القرآن والتقييم الشهري</h5>
+                    <div class="bg-gradient-to-b from-emerald-50/70 to-white border border-emerald-200 border-t-[3px] border-t-emerald-600 rounded-2xl p-4 flex flex-col items-center justify-between gap-3 text-center shadow-2xs">
+                        <div class="w-full space-y-2 flex flex-col items-center">
+                            <div class="flex items-center justify-center gap-2 flex-wrap">
+                                <span class="text-[11px] font-black text-emerald-900 bg-emerald-100/90 border border-emerald-200 px-2.5 py-0.5 rounded-full">المربع 1 · القرآن الكريم</span>
+                                <span class="text-[11px] font-black px-2.5 py-0.5 rounded-full ${qScore !== null ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 border border-slate-200'}">
+                                    ${qScore !== null ? `${qScore} / ${qMax}` : 'قيد الرصد'}
+                                </span>
                             </div>
-                            <span class="text-xs font-black px-2.5 py-1 rounded-xl ${qScore !== null ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'}">
-                                ${qScore !== null ? `${qScore} / ${qMax}` : 'قيد الرصد'}
-                            </span>
+                            <h5 class="font-black text-[#14263d] text-sm leading-snug">حفظ القرآن والتقييم الشهري</h5>
                         </div>
-                        <div class="grid grid-cols-2 gap-1.5 text-[10px] bg-white/90 p-2 rounded-xl border border-emerald-100">
-                            <div>
-                                <span class="text-slate-500 block">الحفظ الجديد:</span>
-                                <strong class="text-slate-900 truncate block">${qHifzPart}</strong>
+                        <div class="w-full grid grid-cols-2 gap-2 text-[11px] bg-white p-2.5 rounded-xl border border-emerald-100 text-center">
+                            <div class="flex flex-col items-center justify-center">
+                                <span class="text-slate-500 text-[10px] font-bold">الحفظ الجديد</span>
+                                <strong class="text-slate-900 font-black mt-0.5">${qHifzPart}</strong>
                             </div>
-                            <div>
-                                <span class="text-slate-500 block">الماضي القريب:</span>
-                                <strong class="text-slate-900 truncate block">${qMqPart}</strong>
+                            <div class="flex flex-col items-center justify-center border-r border-emerald-100 pr-2">
+                                <span class="text-slate-500 text-[10px] font-bold">الماضي القريب</span>
+                                <strong class="text-slate-900 font-black mt-0.5">${qMqPart}</strong>
                             </div>
                         </div>
-                        <div class="flex justify-between items-center text-[10px] text-slate-500 pt-1">
-                            <span>المعلم: ${qTeacher}</span>
+                        <div class="w-full pt-1 flex items-center justify-center gap-2 flex-wrap text-[11px] text-slate-500">
+                            <span>المعلم: <strong class="text-slate-700">${qTeacher}</strong></span>
+                            <span class="text-slate-300">•</span>
                             <span class="font-bold text-emerald-700">${qScore !== null ? 'معتمد' : 'في انتظار التقييم'}</span>
                         </div>
                     </div>
 
                     <!-- 2. Tajweed Square -->
-                    <div class="bg-gradient-to-br from-purple-50/70 to-indigo-50/40 border-2 border-purple-200 rounded-2xl p-3.5 space-y-2.5 relative">
-                        <div class="flex justify-between items-start gap-2">
-                            <div>
-                                <span class="text-[10px] font-black text-purple-900 bg-purple-100 px-2 py-0.5 rounded-md inline-block mb-1">المربع 2 · أحكام التجويد</span>
-                                <h5 class="font-black text-slate-900 text-xs sm:text-sm">مخارج الحروف والساكنة والتنوين</h5>
+                    <div class="bg-gradient-to-b from-teal-50/60 to-white border border-teal-200 border-t-[3px] border-t-teal-600 rounded-2xl p-4 flex flex-col items-center justify-between gap-3 text-center shadow-2xs">
+                        <div class="w-full space-y-2 flex flex-col items-center">
+                            <div class="flex items-center justify-center gap-2 flex-wrap">
+                                <span class="text-[11px] font-black text-teal-900 bg-teal-100/90 border border-teal-200 px-2.5 py-0.5 rounded-full">المربع 2 · أحكام التجويد</span>
+                                <span class="text-[11px] font-black px-2.5 py-0.5 rounded-full ${tajweedScore !== null ? 'bg-teal-700 text-white' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'}">
+                                    ${tajweedScore !== null ? `${tajweedScore} / ${tajweedMax}` : 'متاح للحل'}
+                                </span>
                             </div>
-                            <span class="text-xs font-black px-2.5 py-1 rounded-xl ${tajweedScore !== null ? 'bg-purple-700 text-white' : 'bg-slate-200 text-slate-600'}">
-                                ${tajweedScore !== null ? `${tajweedScore} / ${tajweedMax}` : 'متاح للحل'}
-                            </span>
+                            <h5 class="font-black text-[#14263d] text-sm leading-snug">مخارج الحروف والساكنة والتنوين</h5>
+                            <p class="text-[11px] text-slate-600 leading-relaxed">
+                                امتحان شامل على أحكام النون الساكنة والتنوين والمخارج العامة.
+                            </p>
                         </div>
-                        <p class="text-[11px] text-slate-600 leading-snug">
-                            امتحان شامل على أحكام النون الساكنة والتنوين والمخارج العامة، تم ربطه بمحاضرة التجويد الموحدة.
-                        </p>
-                        <div class="flex justify-end items-center pt-1">
+                        <div class="w-full pt-1 mt-auto">
                             ${tajweedSub ? `
-                                <button type="button" onclick="viewQuizReview(1003)" class="text-[10px] font-black text-purple-900 bg-purple-100 hover:bg-purple-200 px-2.5 py-1 rounded-lg transition cursor-pointer">
-                                    مراجعة الإجابات ←
+                                <button type="button" onclick="viewQuizReview(1003)" class="w-full text-xs font-black text-teal-900 bg-teal-50 hover:bg-teal-100 border border-teal-200 py-2.5 px-4 rounded-xl transition cursor-pointer">
+                                    مراجعة الإجابات
                                 </button>
                             ` : `
-                                <button type="button" onclick="toggleGradebookModal(); startQuiz(1003);" class="text-[10px] font-black text-white bg-purple-700 hover:bg-purple-800 px-2.5 py-1 rounded-lg transition cursor-pointer">
+                                <button type="button" onclick="toggleGradebookModal(); startQuiz(1003);" class="w-full text-xs font-black text-white bg-[#0f766e] hover:bg-[#115e59] py-2.5 px-4 rounded-xl transition cursor-pointer">
                                     بدء الامتحان
                                 </button>
                             `}
@@ -9440,26 +9438,26 @@ function renderGradebookTranscript() {
                     </div>
 
                     <!-- 3. Tafsir Square -->
-                    <div class="bg-gradient-to-br from-blue-50/70 to-cyan-50/40 border-2 border-blue-200 rounded-2xl p-3.5 space-y-2.5 relative">
-                        <div class="flex justify-between items-start gap-2">
-                            <div>
-                                <span class="text-[10px] font-black text-blue-900 bg-blue-100 px-2 py-0.5 rounded-md inline-block mb-1">المربع 3 · التفسير والتدبر</span>
-                                <h5 class="font-black text-slate-900 text-xs sm:text-sm">سورة القيامة وبودكاست «من يدلّني؟»</h5>
+                    <div class="bg-gradient-to-b from-sky-50/60 to-white border border-sky-200 border-t-[3px] border-t-sky-600 rounded-2xl p-4 flex flex-col items-center justify-between gap-3 text-center shadow-2xs">
+                        <div class="w-full space-y-2 flex flex-col items-center">
+                            <div class="flex items-center justify-center gap-2 flex-wrap">
+                                <span class="text-[11px] font-black text-sky-900 bg-sky-100/90 border border-sky-200 px-2.5 py-0.5 rounded-full">المربع 3 · التفسير والتدبر</span>
+                                <span class="text-[11px] font-black px-2.5 py-0.5 rounded-full ${tafsirScore !== null ? 'bg-sky-700 text-white' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'}">
+                                    ${tafsirScore !== null ? `${tafsirScore} / ${tafsirMax}` : 'متاح للحل'}
+                                </span>
                             </div>
-                            <span class="text-xs font-black px-2.5 py-1 rounded-xl ${tafsirScore !== null ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-600'}">
-                                ${tafsirScore !== null ? `${tafsirScore} / ${tafsirMax}` : 'متاح للحل'}
-                            </span>
+                            <h5 class="font-black text-[#14263d] text-sm leading-snug">سورة القيامة وبودكاست «من يدلّني؟»</h5>
+                            <p class="text-[11px] text-slate-600 leading-relaxed">
+                                تقييم تدبر الآيات والمعاني والمفاهيم الإيمانية للمسابقة.
+                            </p>
                         </div>
-                        <p class="text-[11px] text-slate-600 leading-snug">
-                            تقييم تدبر الآيات والمعاني والمفاهيم الإيمانية من خلال المسابقة الأسبوعية واللقاء الحي.
-                        </p>
-                        <div class="flex justify-end items-center pt-1">
+                        <div class="w-full pt-1 mt-auto">
                             ${tafsirSub ? `
-                                <button type="button" onclick="viewQuizReview(${tafsirSub.quiz_id || 1001})" class="text-[10px] font-black text-blue-900 bg-blue-100 hover:bg-blue-200 px-2.5 py-1 rounded-lg transition cursor-pointer">
-                                    مراجعة الإجابات ←
+                                <button type="button" onclick="viewQuizReview(${tafsirSub.quiz_id || 1001})" class="w-full text-xs font-black text-sky-900 bg-sky-50 hover:bg-sky-100 border border-sky-200 py-2.5 px-4 rounded-xl transition cursor-pointer">
+                                    مراجعة الإجابات
                                 </button>
                             ` : `
-                                <button type="button" onclick="toggleGradebookModal(); openQuizzesModal('tafsir');" class="text-[10px] font-black text-white bg-blue-600 hover:bg-blue-700 px-2.5 py-1 rounded-lg transition cursor-pointer">
+                                <button type="button" onclick="toggleGradebookModal(); openQuizzesModal('tafsir');" class="w-full text-xs font-black text-white bg-[#0f766e] hover:bg-[#115e59] py-2.5 px-4 rounded-xl transition cursor-pointer">
                                     بدء الامتحان
                                 </button>
                             `}
@@ -9467,26 +9465,26 @@ function renderGradebookTranscript() {
                     </div>
 
                     <!-- 4. Hadith Square -->
-                    <div class="bg-gradient-to-br from-amber-50/70 to-orange-50/40 border-2 border-amber-200 rounded-2xl p-3.5 space-y-2.5 relative">
-                        <div class="flex justify-between items-start gap-2">
-                            <div>
-                                <span class="text-[10px] font-black text-amber-900 bg-amber-100 px-2 py-0.5 rounded-md inline-block mb-1">المربع 4 · الحديث الشريف</span>
-                                <h5 class="font-black text-slate-900 text-xs sm:text-sm">الأربعين النووية ومجلس الحديث</h5>
+                    <div class="bg-gradient-to-b from-amber-50/60 to-white border border-amber-200 border-t-[3px] border-t-amber-500 rounded-2xl p-4 flex flex-col items-center justify-between gap-3 text-center shadow-2xs">
+                        <div class="w-full space-y-2 flex flex-col items-center">
+                            <div class="flex items-center justify-center gap-2 flex-wrap">
+                                <span class="text-[11px] font-black text-amber-900 bg-amber-100/90 border border-amber-200 px-2.5 py-0.5 rounded-full">المربع 4 · الحديث الشريف</span>
+                                <span class="text-[11px] font-black px-2.5 py-0.5 rounded-full ${hadithScore !== null ? 'bg-amber-600 text-white' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'}">
+                                    ${hadithScore !== null ? `${hadithScore} / ${hadithMax}` : 'متاح للحل'}
+                                </span>
                             </div>
-                            <span class="text-xs font-black px-2.5 py-1 rounded-xl ${hadithScore !== null ? 'bg-amber-600 text-white' : 'bg-slate-200 text-slate-600'}">
-                                ${hadithScore !== null ? `${hadithScore} / ${hadithMax}` : 'متاح للحل'}
-                            </span>
+                            <h5 class="font-black text-[#14263d] text-sm leading-snug">الأربعين النووية ومجلس الحديث</h5>
+                            <p class="text-[11px] text-slate-600 leading-relaxed">
+                                اختبار حفظ وفهم الأحاديث الشريفة المقررة وتطبيقاتها العملية.
+                            </p>
                         </div>
-                        <p class="text-[11px] text-slate-600 leading-snug">
-                            اختبار حفظ وفهم الأحاديث الشريفة المقررة، وركائز الإخلاص ومراقبة الله في السر والعلن.
-                        </p>
-                        <div class="flex justify-end items-center pt-1">
+                        <div class="w-full pt-1 mt-auto">
                             ${hadithSub ? `
-                                <button type="button" onclick="viewQuizReview(${hadithSub.quiz_id || 1002})" class="text-[10px] font-black text-amber-900 bg-amber-100 hover:bg-amber-200 px-2.5 py-1 rounded-lg transition cursor-pointer">
-                                    مراجعة الإجابات ←
+                                <button type="button" onclick="viewQuizReview(${hadithSub.quiz_id || 1002})" class="w-full text-xs font-black text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200 py-2.5 px-4 rounded-xl transition cursor-pointer">
+                                    مراجعة الإجابات
                                 </button>
                             ` : `
-                                <button type="button" onclick="toggleGradebookModal(); openQuizzesModal('hadith');" class="text-[10px] font-black text-white bg-amber-600 hover:bg-amber-700 px-2.5 py-1 rounded-lg transition cursor-pointer">
+                                <button type="button" onclick="toggleGradebookModal(); openQuizzesModal('hadith');" class="w-full text-xs font-black text-white bg-[#0f766e] hover:bg-[#115e59] py-2.5 px-4 rounded-xl transition cursor-pointer">
                                     بدء الامتحان
                                 </button>
                             `}
@@ -9500,64 +9498,53 @@ function renderGradebookTranscript() {
     // Render Month 2 Section (Upcoming / Second Cycle)
     if (activeGradebookFilter === 'all' || activeGradebookFilter === 'm2') {
         html += `
-            <div class="mb-2 space-y-3 pt-2">
-                <div class="flex items-center justify-between pb-2 border-b border-slate-200">
-                    <div class="flex items-center gap-2">
-                        <span class="w-3 h-3 rounded-full bg-indigo-600"></span>
-                        <h4 class="font-black text-slate-900 text-sm">دورة الشهر الثاني — الأرشيف التراكمي المتقدم</h4>
-                    </div>
-                    <span class="text-[11px] font-bold text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-full">
+            <div class="mb-2 space-y-3.5 pt-2 text-center">
+                <div class="pb-2.5 border-b border-slate-200/90 flex flex-col items-center justify-center gap-1.5 text-center">
+                    <h4 class="font-black text-[#14263d] text-sm sm:text-base">دورة الشهر الثاني — الأرشيف التراكمي</h4>
+                    <span class="text-[11px] font-bold text-slate-600 bg-slate-100 border border-slate-200 px-3 py-0.5 rounded-full whitespace-nowrap">
                         الدورة التالية
                     </span>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 opacity-95">
                     <!-- Month 2 Box 1: Quran -->
-                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2">
-                        <div class="flex justify-between items-start">
-                            <div>
-                                <span class="text-[10px] font-bold text-slate-500 bg-slate-200/80 px-2 py-0.5 rounded-md inline-block mb-1">المربع 1 · القرآن الكريم</span>
-                                <h5 class="font-black text-slate-900 text-xs">تقييم الحفظ والمراجعة (الدورة 2)</h5>
-                            </div>
-                            <span class="text-[10px] font-bold text-slate-600 bg-slate-200 px-2 py-0.5 rounded-md">قيد الإعداد</span>
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col items-center justify-center gap-2 text-center">
+                        <div class="flex items-center justify-center gap-2 flex-wrap">
+                            <span class="text-[10px] font-bold text-slate-600 bg-slate-200/80 px-2.5 py-0.5 rounded-full">المربع 1 · القرآن الكريم</span>
+                            <span class="text-[10px] font-bold text-slate-600 bg-white border border-slate-200 px-2.5 py-0.5 rounded-full">قيد الإعداد</span>
                         </div>
-                        <p class="text-[11px] text-slate-500">يفتح مع نهاية الأسبوع الرابع من الدورة الثانية مع الشيخ المعتمد.</p>
+                        <h5 class="font-black text-[#14263d] text-xs sm:text-sm">تقييم الحفظ والمراجعة (الدورة 2)</h5>
+                        <p class="text-[11px] text-slate-500 leading-relaxed">يفتح مع نهاية الأسبوع الرابع من الدورة الثانية مع الشيخ المعتمد.</p>
                     </div>
 
                     <!-- Month 2 Box 2: Tajweed -->
-                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2">
-                        <div class="flex justify-between items-start">
-                            <div>
-                                <span class="text-[10px] font-bold text-slate-500 bg-slate-200/80 px-2 py-0.5 rounded-md inline-block mb-1">المربع 2 · أحكام التجويد</span>
-                                <h5 class="font-black text-slate-900 text-xs">أحكام الميم الساكنة وأقسام المدود</h5>
-                            </div>
-                            <span class="text-[10px] font-bold text-slate-600 bg-slate-200 px-2 py-0.5 rounded-md">قريباً</span>
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col items-center justify-center gap-2 text-center">
+                        <div class="flex items-center justify-center gap-2 flex-wrap">
+                            <span class="text-[10px] font-bold text-slate-600 bg-slate-200/80 px-2.5 py-0.5 rounded-full">المربع 2 · أحكام التجويد</span>
+                            <span class="text-[10px] font-bold text-slate-600 bg-white border border-slate-200 px-2.5 py-0.5 rounded-full">قريباً</span>
                         </div>
-                        <p class="text-[11px] text-slate-500">مقرر الاختبار الشهري الثاني لمسار التجويد ومخارج الحروف.</p>
+                        <h5 class="font-black text-[#14263d] text-xs sm:text-sm">أحكام الميم الساكنة وأقسام المدود</h5>
+                        <p class="text-[11px] text-slate-500 leading-relaxed">مقرر الاختبار الشهري الثاني لمسار التجويد ومخارج الحروف.</p>
                     </div>
 
                     <!-- Month 2 Box 3: Tafsir -->
-                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2">
-                        <div class="flex justify-between items-start">
-                            <div>
-                                <span class="text-[10px] font-bold text-slate-500 bg-slate-200/80 px-2 py-0.5 rounded-md inline-block mb-1">المربع 3 · التفسير والتدبر</span>
-                                <h5 class="font-black text-slate-900 text-xs">سورة الإنسان ومفاهيم الإحسان</h5>
-                            </div>
-                            <span class="text-[10px] font-bold text-slate-600 bg-slate-200 px-2 py-0.5 rounded-md">قريباً</span>
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col items-center justify-center gap-2 text-center">
+                        <div class="flex items-center justify-center gap-2 flex-wrap">
+                            <span class="text-[10px] font-bold text-slate-600 bg-slate-200/80 px-2.5 py-0.5 rounded-full">المربع 3 · التفسير والتدبر</span>
+                            <span class="text-[10px] font-bold text-slate-600 bg-white border border-slate-200 px-2.5 py-0.5 rounded-full">قريباً</span>
                         </div>
-                        <p class="text-[11px] text-slate-500">مقرر تدبر وتفسير آيات المرحلة الثانية للمسابقة العامة.</p>
+                        <h5 class="font-black text-[#14263d] text-xs sm:text-sm">سورة الإنسان ومفاهيم الإحسان</h5>
+                        <p class="text-[11px] text-slate-500 leading-relaxed">مقرر تدبر وتفسير آيات المرحلة الثانية للمسابقة العامة.</p>
                     </div>
 
                     <!-- Month 2 Box 4: Hadith -->
-                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2">
-                        <div class="flex justify-between items-start">
-                            <div>
-                                <span class="text-[10px] font-bold text-slate-500 bg-slate-200/80 px-2 py-0.5 rounded-md inline-block mb-1">المربع 4 · الحديث الشريف</span>
-                                <h5 class="font-black text-slate-900 text-xs">أحاديث الإيمان والأخلاق النبوية</h5>
-                            </div>
-                            <span class="text-[10px] font-bold text-slate-600 bg-slate-200 px-2 py-0.5 rounded-md">قريباً</span>
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col items-center justify-center gap-2 text-center">
+                        <div class="flex items-center justify-center gap-2 flex-wrap">
+                            <span class="text-[10px] font-bold text-slate-600 bg-slate-200/80 px-2.5 py-0.5 rounded-full">المربع 4 · الحديث الشريف</span>
+                            <span class="text-[10px] font-bold text-slate-600 bg-white border border-slate-200 px-2.5 py-0.5 rounded-full">قريباً</span>
                         </div>
-                        <p class="text-[11px] text-slate-500">مقرر حفظ واستيعاب الأحاديث الشريفة للدورة الثانية.</p>
+                        <h5 class="font-black text-[#14263d] text-xs sm:text-sm">أحاديث الإيمان والأخلاق النبوية</h5>
+                        <p class="text-[11px] text-slate-500 leading-relaxed">مقرر حفظ واستيعاب الأحاديث الشريفة للدورة الثانية.</p>
                     </div>
                 </div>
             </div>
@@ -9571,17 +9558,17 @@ function renderGradebookTranscript() {
     if (percentageEl) percentageEl.textContent = `${grandPercentage}%`;
     if (rankEl) {
         if (grandPercentage >= 90) {
-            rankEl.textContent = 'ممتاز مع مرتبة الشرف';
-            rankEl.className = 'text-xs font-black text-amber-600 block mt-0.5';
+            rankEl.textContent = 'ممتاز';
+            rankEl.className = 'text-xs sm:text-sm font-black text-amber-700 leading-snug';
         } else if (grandPercentage >= 75) {
-            rankEl.textContent = 'جيد جداً مرتفع';
-            rankEl.className = 'text-xs font-black text-emerald-600 block mt-0.5';
+            rankEl.textContent = 'جيد جداً';
+            rankEl.className = 'text-xs sm:text-sm font-black text-emerald-700 leading-snug';
         } else if (grandPercentage > 0) {
             rankEl.textContent = 'جاري التحصيل';
-            rankEl.className = 'text-xs font-black text-blue-600 block mt-0.5';
+            rankEl.className = 'text-xs sm:text-sm font-black text-teal-700 leading-snug';
         } else {
-            rankEl.textContent = 'في انتظار بدء الاختبارات';
-            rankEl.className = 'text-xs font-bold text-slate-500 block mt-0.5';
+            rankEl.textContent = 'قيد الانتظار';
+            rankEl.className = 'text-xs sm:text-sm font-bold text-slate-500 leading-snug';
         }
     }
 }
