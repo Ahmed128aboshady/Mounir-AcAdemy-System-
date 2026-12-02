@@ -23,7 +23,19 @@ def create_paymob_order(
     if amount is None:
         pkg_prices = {
             'group_4': 400.0,
-            'private_4_60': 1000.0
+            'private_4_60': 1000.0,
+            'pkg_20_1m': 400.0,
+            'pkg_20_2m': 750.0,
+            'pkg_20_3m': 1100.0,
+            'pkg_20_6m': 2200.0,
+            'pkg_20_1y': 4200.0,
+            'pkg_15_1m': 500.0,
+            'pkg_15_2m': 950.0,
+            'pkg_15_3m': 1400.0,
+            'pkg_15_6m': 2800.0,
+            'pkg_15_1y': 5600.0,
+            'pkg_priv_1h': 1000.0,
+            'pkg_priv_30m': 666.0,
         }
         if package_id in pkg_prices:
             amount = pkg_prices[package_id]

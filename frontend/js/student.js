@@ -3760,7 +3760,7 @@ const RENEWAL_PACKAGES_MAP = {
             subtitle: '15 دقيقة للحصة — 4 حصص شهرياً',
             credits: 4,
             duration: '15 دقيقة',
-            price: 400,
+            price: 500,
             badge: 'شهري'
         },
         {
@@ -3771,7 +3771,7 @@ const RENEWAL_PACKAGES_MAP = {
             subtitle: '15 دقيقة للحصة — 8 حصص',
             credits: 8,
             duration: '15 دقيقة',
-            price: 750,
+            price: 950,
             badge: 'توفير'
         },
         {
@@ -3782,7 +3782,7 @@ const RENEWAL_PACKAGES_MAP = {
             subtitle: '15 دقيقة للحصة — 12 حصة',
             credits: 12,
             duration: '15 دقيقة',
-            price: 1100,
+            price: 1400,
             badge: 'الأكثر طلباً'
         },
         {
@@ -3793,7 +3793,7 @@ const RENEWAL_PACKAGES_MAP = {
             subtitle: '15 دقيقة للحصة — 24 حصة',
             credits: 24,
             duration: '15 دقيقة',
-            price: 2200,
+            price: 2800,
             badge: 'نصف سنوي'
         },
         {
@@ -3804,7 +3804,7 @@ const RENEWAL_PACKAGES_MAP = {
             subtitle: '15 دقيقة للحصة — 48 حصة كاملة',
             credits: 48,
             duration: '15 دقيقة',
-            price: 4200,
+            price: 5600,
             badge: 'أفضل قيمة'
         }
     ],
@@ -3817,7 +3817,7 @@ const RENEWAL_PACKAGES_MAP = {
             subtitle: '20 دقيقة للحصة — 4 حصص شهرياً',
             credits: 4,
             duration: '20 دقيقة',
-            price: 500,
+            price: 400,
             badge: 'شهري'
         },
         {
@@ -3828,7 +3828,7 @@ const RENEWAL_PACKAGES_MAP = {
             subtitle: '20 دقيقة للحصة — 8 حصص',
             credits: 8,
             duration: '20 دقيقة',
-            price: 950,
+            price: 750,
             badge: 'توفير'
         },
         {
@@ -3839,7 +3839,7 @@ const RENEWAL_PACKAGES_MAP = {
             subtitle: '20 دقيقة للحصة — 12 حصة',
             credits: 12,
             duration: '20 دقيقة',
-            price: 1400,
+            price: 1100,
             badge: 'الأكثر طلباً'
         },
         {
@@ -3850,7 +3850,7 @@ const RENEWAL_PACKAGES_MAP = {
             subtitle: '20 دقيقة للحصة — 24 حصة',
             credits: 24,
             duration: '20 دقيقة',
-            price: 2800,
+            price: 2200,
             badge: 'نصف سنوي'
         },
         {
@@ -3861,7 +3861,7 @@ const RENEWAL_PACKAGES_MAP = {
             subtitle: '20 دقيقة للحصة — 48 حصة كاملة',
             credits: 48,
             duration: '20 دقيقة',
-            price: 5600,
+            price: 4200,
             badge: 'أفضل قيمة'
         }
     ],
