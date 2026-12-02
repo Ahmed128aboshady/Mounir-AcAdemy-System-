@@ -898,14 +898,19 @@
                 ? '<span class="bg-purple-100 text-purple-900 border border-purple-300 font-extrabold px-1.5 py-0.5 rounded-md text-[9px] mr-1">إشراف</span>' 
                 : (isTch ? '<span class="bg-emerald-50 text-emerald-800 border border-emerald-200 font-extrabold px-1.5 py-0.5 rounded-md text-[9px] mr-1">معلم</span>' : '');
 
+            const isPostponed = !!(r.course_name && r.course_name.includes('[تأجيل'));
+
             if (r.status === 'present') {
                 statusBadge = `<span class="bg-emerald-100 text-emerald-900 border border-emerald-300 font-black px-2 py-0.5 rounded-lg text-[10px] inline-flex items-center gap-1"><span>حضور وتواصل</span> ${roleBadge}</span>`;
                 creditImpact = '<span class="font-mono text-red-600 font-black">-1 حصة</span>';
             } else if (r.status === 'absent') {
                 statusBadge = `<span class="bg-red-100 text-red-900 border border-red-300 font-black px-2 py-0.5 rounded-lg text-[10px] inline-flex items-center gap-1"><span>غياب</span> ${roleBadge}</span>`;
                 creditImpact = '<span class="font-mono text-red-600 font-black">-1 حصة</span>';
+            } else if (r.status === 'excused' && isPostponed) {
+                statusBadge = `<span class="bg-indigo-100 text-indigo-900 border border-indigo-300 font-black px-2 py-0.5 rounded-lg text-[10px] inline-flex items-center gap-1"><span>تأجيل معلم</span> ${roleBadge}</span>`;
+                creditImpact = '<span class="font-mono text-slate-500 font-bold">0 (لم يخصم)</span>';
             } else if (r.status === 'excused') {
-                statusBadge = `<span class="bg-amber-100 text-amber-900 border border-amber-300 font-black px-2 py-0.5 rounded-lg text-[10px] inline-flex items-center gap-1"><span>عذر رسمي مقبول</span> ${roleBadge}</span>`;
+                statusBadge = `<span class="bg-amber-100 text-amber-900 border border-amber-300 font-black px-2 py-0.5 rounded-lg text-[10px] inline-flex items-center gap-1"><span>عذر مقبول</span> ${roleBadge}</span>`;
                 creditImpact = '<span class="font-mono text-slate-500 font-bold">0 (لم يخصم)</span>';
             } else {
                 statusBadge = `<span class="bg-slate-100 text-slate-800 px-2 py-0.5 rounded-lg text-[10px] font-bold">${r.status} ${roleBadge}</span>`;
@@ -1131,11 +1136,20 @@
                         delta: -1,
                         badge: 'غياب'
                     });
+                } else if (a.status === 'excused' && a.course_name && a.course_name.includes('[تأجيل')) {
+                    events.push({
+                        type: 'neutral',
+                        date: evDate,
+                        title: 'حصة مؤجلة من المعلم',
+                        details: 'تم تأجيل الحصة دون خصم أي رصيد أو عذر',
+                        delta: 0,
+                        badge: 'تأجيل'
+                    });
                 } else if (a.status === 'excused') {
                     events.push({
                         type: 'neutral',
                         date: evDate,
-                        title: 'عذر رسمي مقبول ومسجل',
+                        title: 'عذر مقبول ومسجل',
                         details: 'تم الحفظ دون خصم أي رصيد',
                         delta: 0,
                         badge: 'عذر'

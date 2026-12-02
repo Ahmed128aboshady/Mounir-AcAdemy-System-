@@ -807,12 +807,15 @@
                                 if (attList && attList.length > 0) {
                                     const nowMs = Date.now();
                                     window.studentMonthlyExcusesMap = {};
+                                    window.studentMonthlyExcusesByStudent = {};
                                     const curYearMonth = todayDateStr.substring(0, 7);
                                     attList.forEach(a => {
                                         const key = MonirAttendance.key(a.student_id, a.course_name);
                                         if (a.status === 'excused' && !a.course_name?.includes('[تأجيل')
                                             && MonirAttendance.date(a.joined_at).startsWith(curYearMonth)) {
                                             window.studentMonthlyExcusesMap[key] = (window.studentMonthlyExcusesMap[key] || 0) + 1;
+                                            const sidKey = String(a.student_id);
+                                            window.studentMonthlyExcusesByStudent[sidKey] = (window.studentMonthlyExcusesByStudent[sidKey] || 0) + 1;
                                         }
                                     });
                                     attList.forEach(a => {
@@ -1556,63 +1559,32 @@
         }
         window.toggleInactiveInGroup = toggleInactiveInGroup;
 
-        // Calculate excuse eligibility based on subscription cycle (4 sessions for 1 day/wk, 8 sessions for 2 days/wk)
+        // Strict monthly excuse policy: ONLY 1 excuse allowed per calendar month per student
         function getStudentExcuseCycleInfo(s) {
-            if (!s) return { cycleSize: 4, daysPerWeek: 1, currentCycle: 1, sessionsRemainingInCycle: 4, isLocked: false };
+            if (!s) return { cycleSize: 4, daysPerWeek: 1, currentCycle: 1, sessionsRemainingInCycle: 4, monthlyExcusesUsed: 0, isLocked: false };
 
             const isInactive = (['inactive', 'موقوف', 'غير نشط', 'frozen', 'paused', 'stopped', 'expired'].includes(String(s.status || s.account_status || '').toLowerCase().trim()));
             const rc = parseInt(s.remaining_credits ?? 0, 10);
             const isZeroBalance = (rc <= 0);
 
-            const daysStr = String(s.subscription_days || '').trim();
-            const clean = daysStr.replace(/أ|إ/g, 'ا').replace(/ة/g, 'ه');
-            const dayKeywords = ['سبت', 'احد', 'اثنين', 'اتنين', 'ثلاثاء', 'تلاتاء', 'اربعاء', 'خميس', 'جمعه'];
-            const matchedDays = dayKeywords.filter(kw => clean.includes(kw));
-            const hasMultipleDays = matchedDays.length >= 2 || daysStr.includes(' و ') || (daysStr.includes('و') && daysStr.split('و').length >= 2);
-
-            // 8 sessions if 2 days a week, 4 sessions if 1 day a week
-            const cycleSize = hasMultipleDays ? 8 : 4;
-            const daysPerWeek = hasMultipleDays ? 2 : 1;
-
-            const present = parseInt(s.present_count || 0, 10);
-            const absent = parseInt(s.absent_count || 0, 10);
-            const totalRecorded = present + absent;
-
-            const currentCycle = Math.floor(totalRecorded / cycleSize) + 1;
-            const sessionInCycle = (totalRecorded % cycleSize);
-            const sessionsRemainingInCycle = cycleSize - sessionInCycle;
-
-            // Check if excuse already used in current cycle
-            let storedLastCycle = 0;
-            try {
-                storedLastCycle = parseInt(localStorage.getItem('monir_last_excuse_cycle_' + MonirAttendance.key(s.id, s.course_name)) || '0', 10);
-            } catch(e) {}
-
-            const dbMaxExcuses = parseInt(s.max_allowed_excuses || 0, 10);
+            const scopeKey = MonirAttendance.key(s.id, s.course_name);
+            const byScope = window.studentMonthlyExcusesMap?.[scopeKey] || 0;
+            const byStudent = window.studentMonthlyExcusesByStudent?.[String(s.id)] || 0;
+            const monthlyExcusesUsed = Math.max(byScope, byStudent);
             const excuseCount = parseInt(s.excuse_count || 0, 10);
 
-            // A student has exhausted their excuse for the current subscription cycle if:
-            // 1. excuse_count > 0 AND dbMaxExcuses matches currentCycle or stored cycle matches currentCycle
-            // OR
-            // 2. excuseCount >= currentCycle
-            // OR
-            // 3. Student is inactive or has zero balance (no active excuses apply)
-            const curYearMonth = (typeof getMonirLocalDateStr === 'function' ? getMonirLocalDateStr() : new Date().toISOString().split('T')[0]).substring(0, 7);
-            const hasMonthlyExcuse = (window.studentMonthlyExcusesMap?.[MonirAttendance.key(s.id, s.course_name)] || 0) >= 1;
-            const isLocked = isInactive || isZeroBalance || hasMonthlyExcuse || (excuseCount > 0 && (
-                storedLastCycle === currentCycle ||
-                dbMaxExcuses === currentCycle ||
-                excuseCount >= currentCycle
-            ));
+            // Strictly 1 excuse per calendar month (never allow a 2nd excuse in the same month)
+            const isLocked = isInactive || isZeroBalance || monthlyExcusesUsed >= 1;
 
             return {
-                cycleSize,
-                daysPerWeek,
-                totalRecorded,
-                currentCycle,
-                sessionInCycle,
-                sessionsRemainingInCycle,
+                cycleSize: 4,
+                daysPerWeek: 1,
+                totalRecorded: parseInt(s.present_count || 0, 10) + parseInt(s.absent_count || 0, 10),
+                currentCycle: 1,
+                sessionInCycle: 0,
+                sessionsRemainingInCycle: 0,
                 excuseCount,
+                monthlyExcusesUsed,
                 isInactive,
                 isZeroBalance,
                 isLocked
@@ -1824,12 +1796,9 @@
                 `;
             } else {
                 const isExcuseExhausted = excuseInfo.isLocked;
-                const rem = excuseInfo.sessionsRemainingInCycle;
-                const remText = rem === 1 ? 'حصة واحدة' : rem === 2 ? 'حصتين' : `${rem} حصص`;
-                const cycleDesc = excuseInfo.cycleSize === 8 ? '8 حصص' : '4 حصص';
                 const excuseButtonHtml = isExcuseExhausted
-                    ? `<button type="button" disabled class="bg-slate-100 text-slate-400 border border-slate-200 font-bold px-2 py-1 rounded-lg text-[11px] cursor-not-allowed opacity-50 select-none inline-flex items-center gap-0.5" title="استُنفد عذر هذا الاشتراك (عذر واحد لكل ${cycleDesc}) - يتجدد تلقائياً بعد ${remText}"><span>عذر</span></button>`
-                    : `<button onclick="recordSession(${s.id}, 'excused', ${s.enrollment_id || 'null'}, this)" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-bold px-2 py-1 rounded-lg text-[11px] transition cursor-pointer" title="عذر متاح لاشتراك الحصص الحالي (عذر واحد لكل ${cycleDesc})">عذر</button>`;
+                    ? `<button type="button" disabled class="bg-slate-100 text-slate-400 border border-slate-200 font-bold px-2 py-1 rounded-lg text-[11px] cursor-not-allowed opacity-50 select-none inline-flex items-center gap-0.5" title="استُنفد عذر هذا الشهر (مسموح بعذر واحد فقط شهرياً) — يُرجى تسجيل غياب"><span>عذر (مكتمل)</span></button>`
+                    : `<button onclick="recordSession(${s.id}, 'excused', ${s.enrollment_id || 'null'}, this)" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-bold px-2 py-1 rounded-lg text-[11px] transition cursor-pointer" title="عذر متاح لهذا الشهر (مرة واحدة شهرياً دون خصم)">عذر</button>`;
 
                 let recordButtonsHtml = '';
                 const isBySupervisorLock = supaToday?.bySupervisor;
@@ -2124,21 +2093,56 @@
                     return;
                 }
 
-                // Strict check: Block excused if student already used their excuse for this cycle
+                // Strict check: Block excused if student already used their 1 excuse in the current calendar month
                 const excuseInfo = getStudentExcuseCycleInfo(foundStudent);
-                const rem = excuseInfo.sessionsRemainingInCycle;
-                const remText = rem === 1 ? 'حصة واحدة' : rem === 2 ? 'حصتين' : `${rem} حصص`;
-                const cycleDesc = excuseInfo.cycleSize === 8 ? '8 حصص (طالب يومين بالأسبوع)' : '4 حصص (طالب يوم بالأسبوع)';
 
                 if (sessionStatus === 'excused' && excuseInfo.isLocked) {
                     enableButtons();
-                    const warnMsg = `استنفد الطالب (${stName}) العذر المسموح به لهذا الاشتراك (عذر واحد لكل ${cycleDesc}).\n\n سيتجدد العذر تلقائياً بعد إتمام (${remText}) متبقية في دورة الاشتراك.\nيرجى تسجيل غياب بدلاً من ذلك.`;
+                    const warnMsg = `مرفوض: استنفد الطالب (${stName}) العذر المسموح به لهذا الشهر.\n\nمسموح بعذر واحد فقط في الشهر الميلادي.\nيُرجى تسجيل الحصة كـ «غياب» ليتم خصم حصة من رصيد الطالب.`;
                     if (window.MonirPopup && typeof window.MonirPopup.alert === 'function') {
-                        await window.MonirPopup.alert(warnMsg, 'العذر مستنفد في هذا الاشتراك', 'warning');
+                        await window.MonirPopup.alert(warnMsg, 'مرفوض — العذر مسموح مرة واحدة شهرياً', 'error');
                     } else {
                         alert(warnMsg);
                     }
                     return;
+                }
+
+                // Live Cloud Check before confirmation: verify against Supabase that student has 0 excuses this calendar month
+                if (sessionStatus === 'excused' && window.MonirDB && window.MonirDB.isConfigured()) {
+                    try {
+                        const client = window.MonirDB.getClient();
+                        const curYearMonth = todayDateStr.substring(0, 7);
+                        const monthStartIso = `${curYearMonth}-01T00:00:00+02:00`;
+                        const { data: monthExcuses } = await client
+                            .from('attendance')
+                            .select('id, course_name, status, joined_at')
+                            .eq('student_id', studentId)
+                            .eq('status', 'excused')
+                            .gte('joined_at', monthStartIso);
+
+                        const realMonthlyExcuses = (monthExcuses || []).filter(r =>
+                            !(r.course_name && r.course_name.includes('[تأجيل')) &&
+                            MonirAttendance.date(r.joined_at).startsWith(curYearMonth)
+                        );
+
+                        if (realMonthlyExcuses.length >= 1) {
+                            if (!window.studentMonthlyExcusesMap) window.studentMonthlyExcusesMap = {};
+                            if (!window.studentMonthlyExcusesByStudent) window.studentMonthlyExcusesByStudent = {};
+                            window.studentMonthlyExcusesMap[scope] = realMonthlyExcuses.length;
+                            window.studentMonthlyExcusesByStudent[String(studentId)] = realMonthlyExcuses.length;
+                            enableButtons();
+                            const warnMsg = `مرفوض: تم تسجيل عذر سابق للطالب (${stName}) خلال هذا الشهر بالفعل.\n\nمسموح بعذر واحد فقط في الشهر الميلادي.\nيُرجى تسجيل الحصة كـ «غياب» ليتم خصم حصة من الرصيد.`;
+                            if (window.MonirPopup && typeof window.MonirPopup.alert === 'function') {
+                                await window.MonirPopup.alert(warnMsg, 'مرفوض — العذر مسموح مرة واحدة شهرياً', 'error');
+                            } else {
+                                alert(warnMsg);
+                            }
+                            await loadTeacherGroups(true);
+                            return;
+                        }
+                    } catch (excCheckErr) {
+                        console.warn('Monthly excuse cloud check error:', excCheckErr);
+                    }
                 }
 
                 // Build Custom Popups
@@ -2156,13 +2160,13 @@
                     modalType = (curCredits <= 0) ? 'warning' : 'question';
                 } else if (sessionStatus === 'excused') {
                     confirmTitle = 'تأكيد تسجيل عذر للطالب';
-                    confirmMsg = `الطالب: ${stName} ${stCode ? '(' + stCode + ')' : ''}${zeroCreditWarning}\n\nهذا هو العذر المسموح به لاشتراك الطالب الحالي (عذر واحد لكل ${cycleDesc}).\n\nهل تود تأكيد تسجيل العذر للطالب؟\n(سيتم قفل خيار العذر تلقائياً حتى إتمام دورة الـ ${excuseInfo.cycleSize} حصص).`;
+                    confirmMsg = `الطالب: ${stName} ${stCode ? '(' + stCode + ')' : ''}${zeroCreditWarning}\n\nهذا هو العذر الوحيد المسموح به للطالب خلال هذا الشهر (عذر واحد شهرياً دون خصم).\n\nهل تود تأكيد تسجيل العذر؟\n(لن يُسمح بتسجيل أي عذر آخر هذا الشهر بعده).`;
                     confirmBtn = ' تأكيد العذر';
                     modalType = (curCredits <= 0) ? 'warning' : 'question';
                 } else if (sessionStatus === 'absent') {
                     confirmTitle = 'تأكيد تسجيل غياب';
-                    confirmMsg = `الطالب: ${stName} ${stCode ? '(' + stCode + ')' : ''}${zeroCreditWarning}\n\nهل تود تأكيد تسجيل غياب الطالب؟`;
-                    confirmBtn = ' تأكيد الغياب';
+                    confirmMsg = `الطالب: ${stName} ${stCode ? '(' + stCode + ')' : ''}${zeroCreditWarning}\n\nسيتم تسجيل «غياب» وخصم حصة واحدة (-1) من رصيد الطالب.\nهل تود التأكيد؟`;
+                    confirmBtn = ' تأكيد الغياب (-1 حصة)';
                     modalType = 'warning';
                 }
 
