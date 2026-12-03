@@ -3412,6 +3412,63 @@ function switchSupportTab(tab) {
     }
 }
 
+async function resolveSupportStudentRecord() {
+    const u = activeUser || {};
+    const curSt = (window.currentStudentData && window.currentStudentData.student) || {};
+    const stName = curSt.name || u.full_name || u.name || u.username || 'طالب الأكاديمية';
+    const stCode = String(curSt.student_code || u.student_code || u.username || '').trim().toUpperCase();
+    let numericId = null;
+
+    const candidates = [curSt.id, u.student_id, currentStudentId];
+    for (const c of candidates) {
+        if (c !== undefined && c !== null && /^\d+$/.test(String(c).trim())) {
+            numericId = parseInt(String(c).trim(), 10);
+            break;
+        }
+    }
+
+    // Verify or look up real Supabase students.id by student_code to prevent 23503 FK errors
+    if (window.MonirDB?.isConfigured()) {
+        try {
+            const client = window.MonirDB.getClient();
+            if (stCode && /^ST\d+/i.test(stCode)) {
+                const { data: rows } = await client
+                    .from('students')
+                    .select('id, name, student_code')
+                    .eq('student_code', stCode)
+                    .limit(1);
+                if (rows && rows[0] && rows[0].id) {
+                    numericId = rows[0].id;
+                    return {
+                        id: numericId,
+                        name: rows[0].name || stName,
+                        code: rows[0].student_code || stCode
+                    };
+                }
+            }
+            if (numericId) {
+                const { data: rows } = await client
+                    .from('students')
+                    .select('id, name, student_code')
+                    .eq('id', numericId)
+                    .limit(1);
+                if (rows && rows[0] && rows[0].id) {
+                    return {
+                        id: rows[0].id,
+                        name: rows[0].name || stName,
+                        code: rows[0].student_code || stCode
+                    };
+                }
+                numericId = null;
+            }
+        } catch (lookupErr) {
+            console.warn('Support student lookup warning:', lookupErr);
+        }
+    }
+
+    return { id: numericId, name: stName, code: stCode };
+}
+
 async function submitSupportTicket() {
     const catEl = document.getElementById('ticketCategory');
     const subEl = document.getElementById('ticketSubject');
@@ -3434,13 +3491,13 @@ async function submitSupportTicket() {
     }
     
     try {
-        const u = activeUser || {};
-        const stName = u.full_name || u.name || (window.currentStudentData && window.currentStudentData.student && window.currentStudentData.student.name) || 'طالب الأكاديمية';
-        const studentId = window.currentStudentData?.student?.id;
-        if (!studentId) throw new Error('Missing student ID');
+        const resolved = await resolveSupportStudentRecord();
+        const displayStudentName = resolved.code && !resolved.name.includes(resolved.code)
+            ? `${resolved.name} (${resolved.code})`
+            : resolved.name;
         const ticket = {
-            student_id: studentId,
-            student_name: stName,
+            student_id: resolved.id || null,
+            student_name: displayStudentName,
             course_name: selectedCourseName || 'عام',
             category,
             subject,
@@ -3449,7 +3506,14 @@ async function submitSupportTicket() {
         };
 
         if (window.MonirDB?.isConfigured()) {
-            const { error } = await window.MonirDB.getClient().from('support_tickets').insert(ticket);
+            const client = window.MonirDB.getClient();
+            let { error } = await client.from('support_tickets').insert(ticket);
+            // If FK constraint fails on student_id (23503), retry safely with student_id = null so ticket is never lost
+            if (error && (error.code === '23503' || String(error.message || '').includes('student_id'))) {
+                const retryTicket = { ...ticket, student_id: null };
+                const retryRes = await client.from('support_tickets').insert(retryTicket);
+                error = retryRes.error;
+            }
             if (error) throw error;
         } else {
             const fetchApi = window.fetchStudentPortalApi || window.fetch.bind(window);
@@ -3484,15 +3548,24 @@ async function loadSupportTickets() {
     if (!list) return;
 
     try {
-        const studentId = window.currentStudentData?.student?.id;
-        if (!studentId) return;
-        let combined;
+        const resolved = await resolveSupportStudentRecord();
+        const studentId = resolved.id;
+        let combined = [];
         if (window.MonirDB?.isConfigured()) {
-            const { data, error } = await window.MonirDB.getClient()
-                .from('support_tickets').select('*').eq('student_id', studentId);
-            if (error) throw error;
-            combined = data || [];
-        } else {
+            const client = window.MonirDB.getClient();
+            if (studentId) {
+                const { data, error } = await client
+                    .from('support_tickets').select('*').eq('student_id', studentId);
+                if (error) throw error;
+                combined = data || [];
+            } else if (resolved.code || resolved.name) {
+                const searchTerm = resolved.code || resolved.name;
+                const { data, error } = await client
+                    .from('support_tickets').select('*').ilike('student_name', `%${searchTerm}%`);
+                if (error) throw error;
+                combined = data || [];
+            }
+        } else if (studentId) {
             const fetchApi = window.fetchStudentPortalApi || window.fetch.bind(window);
             const response = await fetchApi('/api/student/' + encodeURIComponent(studentId) + '/support/tickets');
             if (!response.ok) throw new Error('Support tickets could not be loaded');
