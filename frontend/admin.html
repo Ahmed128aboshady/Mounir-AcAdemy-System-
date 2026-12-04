@@ -1641,21 +1641,11 @@
 
                         <!-- Smart Filter Bar -->
             <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 sm:p-4 space-y-3">
-                <!-- Academic Track Filter (مسار القرآن vs مسار الكورسات) -->
+                <!-- Quran Track Header & Reset -->
                 <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200">
                     <div class="flex items-center gap-2">
                         <span class="text-xs font-black text-slate-700">المسار الأكاديمي:</span>
-                        <div class="inline-flex rounded-xl p-1 bg-slate-200 text-xs font-bold" id="bsTrackFilterContainer">
-                            <button type="button" onclick="setBulkTrackFilter('all')" id="trackBtn_all" class="px-3 py-1.5 rounded-lg transition bg-white text-[#41519C] shadow-xs cursor-pointer">
-                                كافة المسارات
-                            </button>
-                            <button type="button" onclick="setBulkTrackFilter('quran')" id="trackBtn_quran" class="px-3 py-1.5 rounded-lg transition text-slate-600 hover:text-slate-900 cursor-pointer">
-                                مسار القرآن الكريم
-                            </button>
-                            <button type="button" onclick="setBulkTrackFilter('courses')" id="trackBtn_courses" class="px-3 py-1.5 rounded-lg transition text-slate-600 hover:text-slate-900 cursor-pointer">
-                                مسار الكورسات والدورات (2000+)
-                            </button>
-                        </div>
+                        <span class="px-3 py-1 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-200 text-xs font-black">مسار القرآن الكريم والتدبر</span>
                     </div>
                     <button onclick="resetBulkFilters()" class="text-[11px] text-slate-400 hover:text-red-500 transition font-bold">مسح الفلترة</button>
                 </div>
@@ -2919,6 +2909,7 @@
                         sData.forEach(s => { stMap[s.id] = s; });
 
                         (eData || []).forEach(e => {
+                            if (window.isExcludedCourseEnrollment && window.isExcludedCourseEnrollment(e)) return;
                             const rawGids = (e.group_id || '').trim();
                             if (!rawGids || rawGids === '—') return;
                             const sObj = stMap[e.student_id] || {};
@@ -2926,7 +2917,7 @@
 
                             rawGids.split(/[,،\s]+/).forEach(gid => {
                                 gid = gid.trim();
-                                if (!gid.startsWith('G') && !gid.startsWith('C')) return;
+                                if (!gid.startsWith('G')) return;
 
                                 if (!groupsMap[gid]) {
                                     groupsMap[gid] = {
@@ -3383,12 +3374,13 @@
                             const coveredStudentIds = new Set();
 
                             (enrollments || []).forEach(enr => {
+                                if (window.isExcludedCourseEnrollment && window.isExcludedCourseEnrollment(enr)) return;
                                 const s = stMap[enr.student_id];
                                 if (!s) return;
                                 coveredStudentIds.add(s.id);
                                 const rawGid = (enr.group_id || s.qr_code || 'G000').trim();
-                                const gids = rawGid.split(/[,،\s]+/).map(x => x.trim()).filter(Boolean);
-                                if (gids.length === 0) gids.push('G000');
+                                const gids = rawGid.split(/[,،\s]+/).map(x => x.trim()).filter(x => x && !/^C\d+/i.test(x));
+                                if (gids.length === 0) return;
 
                                 gids.forEach(gid => {
                                     if (!groupMap[gid]) {
@@ -3992,7 +3984,15 @@
             loadPayrollData();
         }
 
-                async function loadPayrollData() {
+                window.isExcludedCourseEnrollment = function(e) {
+            if (!e) return false;
+            const cn = String(e.course_name || '');
+            if (cn.includes('صلاة') || cn.includes('دورة') || cn.includes('كورس') || cn.includes('كتالوج') || cn.includes('وعي') || cn.includes('قصص')) return true;
+            if (cn.includes('قرآن')) return false;
+            return Boolean(e.group_id && /^C\d+/i.test(String(e.group_id).trim()));
+        };
+
+        async function loadPayrollData() {
             const tbody = document.getElementById('payrollTableBody');
             if (tbody) {
                 tbody.innerHTML = '<tr><td colspan="11" class="text-center py-6 text-slate-400 font-bold">جاري تحميل وتحديث حسابات ومستحقات المعلمين...</td></tr>';
@@ -4075,6 +4075,7 @@
                     const scopes = new Set();
                     const ambiguousScopes = new Set();
                     for (const enrollment of enrollments) {
+                        if (window.isExcludedCourseEnrollment && window.isExcludedCourseEnrollment(enrollment)) continue;
                         const scope = MonirAttendance.key(enrollment.student_id, enrollment.course_name);
                         if (scopes.has(scope)) ambiguousScopes.add(scope);
                         scopes.add(scope);
@@ -4555,6 +4556,7 @@
 
                     const enrsByTeacher = new Map();
                     enrRows.forEach(e => {
+                        if (window.isExcludedCourseEnrollment && window.isExcludedCourseEnrollment(e)) return;
                         if (e.teacher_id === null || e.teacher_id === undefined) return;
                         const tidKey = String(e.teacher_id);
                         if (!enrsByTeacher.has(tidKey)) enrsByTeacher.set(tidKey, []);
@@ -4893,6 +4895,7 @@
 
                         const enrollmentsByStudent = new Map();
                         for (const enrollment of eData || []) {
+                            if (window.isExcludedCourseEnrollment && window.isExcludedCourseEnrollment(enrollment)) continue;
                             const enrollments = enrollmentsByStudent.get(enrollment.student_id) || new Map();
                             const course = MonirAttendance.courseName(enrollment.course_name);
                             if (!enrollments.has(course) || enrollment.status === 'active') enrollments.set(course, enrollment);
@@ -4901,6 +4904,9 @@
 
                         studentsList = sData.flatMap(s => {
                             const enrollments = [...(enrollmentsByStudent.get(s.id)?.values() || [])];
+                            if (enrollments.length === 0 && (String(s.student_code || '').startsWith('ST20') || /^C\d+/i.test(String(s.qr_code || '').trim()))) {
+                                return [];
+                            }
                             return (enrollments.length ? enrollments : [{}]).map(enr => {
                                 const assignedTeacherName = enr.teacher_id ? (tMap[enr.teacher_id] || s.teacher_name || 'غير محدد') : (s.teacher_name || 'غير محدد');
                                 const rawStatus = String(s.status || s.account_status || enr.status || '').toLowerCase().trim();
@@ -8957,32 +8963,39 @@
                         }
                         debugLog.push(` Enrollments: ${enrData.length}`);
 
-                        // Map enrollments by student_id (both first and full list)
+                        // Map enrollments by student_id (Quran track only — courses track removed)
                         const enrMap = {};
                         const enrListMap = {};
                         enrData.forEach(e => {
+                            if (window.isExcludedCourseEnrollment && window.isExcludedCourseEnrollment(e)) return;
                             if (!enrMap[e.student_id]) enrMap[e.student_id] = e;
                             if (!enrListMap[e.student_id]) enrListMap[e.student_id] = [];
                             enrListMap[e.student_id].push(e);
                         });
 
-                        students = sData.map(s => {
+                        students = sData.filter(s => {
+                            const hasQuranEnr = (enrListMap[s.id] || []).length > 0;
+                            if (hasQuranEnr) return true;
+                            // Exclude course-only students (ST20xx or Cxx groups without Quran enrollment)
+                            if (String(s.student_code || '').startsWith('ST20') || /^C\d+/i.test(String(s.qr_code || '').trim())) return false;
+                            return true;
+                        }).map(s => {
                             const enrList = enrListMap[s.id] || [];
                             const enr = enrList[0] || enrMap[s.id] || {};
                             const teacherObj = enr.teachers || null;
 
-                            // Collect all unique group IDs across all enrollments and student qr_code
+                            // Collect all unique Quran group IDs across enrollments and student qr_code
                             const rawGroups = [];
                             enrList.forEach(e => {
                                 if (e.group_id) {
-                                    e.group_id.split(/[,،\s]+/).forEach(g => { if (g.trim()) rawGroups.push(g.trim()); });
+                                    e.group_id.split(/[,،\s]+/).forEach(g => { if (g.trim() && !/^C\d+/i.test(g.trim())) rawGroups.push(g.trim()); });
                                 }
                             });
-                            if (s.qr_code) {
-                                s.qr_code.split(/[,،\s]+/).forEach(g => { if (g.trim()) rawGroups.push(g.trim()); });
+                            if (rawGroups.length === 0 && s.qr_code) {
+                                s.qr_code.split(/[,،\s]+/).forEach(g => { if (g.trim() && !/^C\d+/i.test(g.trim())) rawGroups.push(g.trim()); });
                             }
-                            if (s.group_id) {
-                                s.group_id.split(/[,،\s]+/).forEach(g => { if (g.trim()) rawGroups.push(g.trim()); });
+                            if (rawGroups.length === 0 && s.group_id) {
+                                s.group_id.split(/[,،\s]+/).forEach(g => { if (g.trim() && !/^C\d+/i.test(g.trim())) rawGroups.push(g.trim()); });
                             }
                             const groupIds = [...new Set(rawGroups)].filter(Boolean);
                             const groupId = groupIds.length > 0 ? groupIds.join(', ') : (enr.group_id || s.qr_code || s.group_id || '—');
@@ -8992,8 +9005,8 @@
                             if (['inactive', 'غير نشط', 'موقوف', 'frozen', 'paused', 'stopped', 'expired'].includes(rawSt)) {
                                 status = 'inactive';
                             }
-                            const hasQuran = enrList.some(e => !e.course_name || e.course_name.includes('قرآن') || (e.group_id && /^G\d+/i.test(e.group_id))) || !String(s.student_code || '').startsWith('ST20');
-                            const hasCourses = enrList.some(e => (e.course_name && (e.course_name.includes('صلاة') || e.course_name.includes('دورة') || e.course_name.includes('كورس'))) || (e.group_id && /^C\d+/i.test(e.group_id))) || String(s.student_code || '').startsWith('ST20');
+                            const hasQuran = true;
+                            const hasCourses = false;
 
                             return {
                                 id:               s.id,
@@ -9683,16 +9696,7 @@
             const count = bsSelectedIds.size;
             subtitleEl.innerText = `سيُطبَّق التعديل على ${count} طالب محدد`;
 
-            const defaultTrackVal = (typeof bsActiveTrackFilter !== 'undefined' && bsActiveTrackFilter === 'courses') ? 'courses' : 'quran';
-            const trackSelectorHTML = (selectId = 'bulkTargetTrack') => `
-                <div class="p-3 bg-amber-50/70 border border-amber-200 rounded-xl">
-                    <label class="block font-black text-amber-950 text-xs mb-1.5">المسار / الكورس المستهدف للتعديل (لضمان عدم تغيير المسار الآخر):</label>
-                    <select id="${selectId}" class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 outline-none focus:border-[#41519C] font-bold text-xs text-slate-800">
-                        <option value="quran" ${defaultTrackVal === 'quran' ? 'selected' : ''}>مسار القرآن الكريم فقط (لا يؤثر على كورسات الصلاة)</option>
-                        <option value="courses" ${defaultTrackVal === 'courses' ? 'selected' : ''}>مسار الكورسات فقط (الصلاة وغيرها - لا يؤثر على القرآن)</option>
-                        <option value="all">كافة مسارات الطالب المشترك فيها</option>
-                    </select>
-                </div>`;
+            const trackSelectorHTML = (selectId = 'bulkTargetTrack') => `<input type="hidden" id="${selectId}" value="quran">`;
 
             let title = '', bodyHTML = '';
 
@@ -12305,7 +12309,7 @@
                         qPage++;
                     }
                     if (allQuick.length > 0) {
-                        __allQuickStudents = allQuick;
+                        __allQuickStudents = allQuick.filter(s => !String(s.student_code || '').startsWith('ST20') && !/^C\d+/i.test(String(s.qr_code || '').trim()));
                         renderQuickStudentsList(__allQuickStudents);
                         return;
                     }

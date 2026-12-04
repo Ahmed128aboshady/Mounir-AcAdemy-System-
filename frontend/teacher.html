@@ -790,10 +790,19 @@
                     // Load groups directly from Supabase
                     try {
                         const client = window.MonirDB.getClient();
-                        const { data: enrData } = await client
+                        const { data: rawEnrData } = await client
                             .from('enrollments')
                             .select('*, students(id, name, student_code, age, qr_code, status)')
                             .eq('teacher_id', currentTeacherId);
+
+                        const isExcludedCourseEnr = (e) => {
+                            if (!e) return false;
+                            const cn = String(e.course_name || '');
+                            if (cn.includes('صلاة') || cn.includes('دورة') || cn.includes('كورس') || cn.includes('كتالوج') || cn.includes('وعي') || cn.includes('قصص')) return true;
+                            if (cn.includes('قرآن')) return false;
+                            return Boolean(e.group_id && /^C\d+/i.test(String(e.group_id).trim()));
+                        };
+                        const enrData = Array.isArray(rawEnrData) ? rawEnrData.filter(e => !isExcludedCourseEnr(e)) : rawEnrData;
 
                         // Preload latest attendance records and today's attendance for all students of this teacher
                         const latestAttendanceMap = {};

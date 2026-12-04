@@ -473,14 +473,16 @@ async function loadStudentProfile() {
         }
         
         if (data && data.enrolled_courses && data.enrolled_courses.length) {
-            enrolledCoursesList = data.enrolled_courses.map(c => {
-                const rem = (c.remaining_credits !== undefined) ? c.remaining_credits : (s.remaining_credits !== undefined ? s.remaining_credits : 0);
-                return {
-                    ...c,
-                    remaining_credits: rem,
-                    total_lectures_unlocked: (rem > 0) ? Math.max(c.total_lectures_unlocked || 0, rem) : 0
-                };
-            });
+            enrolledCoursesList = data.enrolled_courses
+                .filter(c => classifyCourseTrack(c) !== 'courses')
+                .map(c => {
+                    const rem = (c.remaining_credits !== undefined) ? c.remaining_credits : (s.remaining_credits !== undefined ? s.remaining_credits : 0);
+                    return {
+                        ...c,
+                        remaining_credits: rem,
+                        total_lectures_unlocked: (rem > 0) ? Math.max(c.total_lectures_unlocked || 0, rem) : 0
+                    };
+                });
             window.enrolledCoursesList = enrolledCoursesList;
         } else {
             // No enrolled courses found — don't show fake data
@@ -507,12 +509,8 @@ async function loadStudentProfile() {
         if (bCourses) bCourses.innerText = academicCourses.length;
         if (bComp) bComp.innerText = 'متاح';
 
-        // Auto-select best track for student
-        if (quranCourses.length === 0 && academicCourses.length > 0) {
-            currentPortalTrack = 'courses';
-        } else {
-            currentPortalTrack = 'quran';
-        }
+        // Platform is dedicated to Quran track (+ competition lectures)
+        currentPortalTrack = 'quran';
 
         switchPortalTrack(currentPortalTrack);
         checkAndRenderQuranWidget(enrolledCoursesList);
@@ -1373,7 +1371,7 @@ function getFilteredCoursesList() {
 }
 
 function switchPortalTrack(track) {
-    currentPortalTrack = track || 'quran';
+    currentPortalTrack = (!track || track === 'courses') ? 'quran' : track;
 
     const tabQuran = document.getElementById('tabBtnQuranTrack');
     const tabCourses = document.getElementById('tabBtnCoursesTrack');
