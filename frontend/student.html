@@ -1692,7 +1692,7 @@
     </script>
 
     <script src="js/api_mock.js?v=20261129_classroom"></script>
-    <script src="js/student.js?v=20261204_quran_only"></script>
+    <script src="js/student.js?v=20261209_siblings_fixes"></script>
     <script src="js/student_ledger.js?v=20261129_estimate"></script>
 
     <!-- Confirm Classroom Entry Modal (توثيق دخول القاعة الذكية) -->
@@ -1716,6 +1716,12 @@
                 </div>
                 
                 <p id="confirmClassroomExplanation" class="text-sm text-slate-700">أكد تسجيل الحصة لعرض رابط القاعة. التسجيل لأول مرة اليوم يخصم حصة واحدة من رصيد المسار.</p>
+
+                <div id="classroomSiblingsBox" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl p-3 text-right text-xs space-y-2">
+                    <div class="font-black text-indigo-950">هل سيحضر معك إخوتك في نفس الحلقة من هذا الجهاز؟</div>
+                    <p class="text-[11px] text-indigo-800 leading-relaxed">اختر الأخ أو الأخت الحاضر معك الآن لتسجيل حضوره وخصم حصة من رصيده تلقائياً، واترك الغائب بدون تحديد:</p>
+                    <div id="classroomSiblingsList" class="space-y-1.5"></div>
+                </div>
                 
                 <div id="classroomMeetSafetyTip" class="bg-amber-50 border border-amber-200/90 rounded-xl p-3 text-right text-xs text-amber-950 space-y-1">
                     <div class="font-black flex items-center gap-1.5 text-amber-900">

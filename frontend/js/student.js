@@ -3006,7 +3006,10 @@ function requestClassroomJoin(targetUrl, courseName) {
     if (classroomEntryPending) return;
     let room;
     try {
-        room = new URL(targetUrl);
+        const normalizedTarget = /^http:\/\//i.test(String(targetUrl || '').trim())
+            ? String(targetUrl).trim().replace(/^http:\/\//i, 'https://')
+            : targetUrl;
+        room = new URL(normalizedTarget);
         if (room.protocol !== 'https:' || room.username || room.password) throw new Error('Invalid classroom URL');
     } catch {
         alert('رابط القاعة غير متاح. تواصل مع الدعم.');
@@ -3032,6 +3035,13 @@ function requestClassroomJoin(targetUrl, courseName) {
     document.getElementById('classroomMeetHelp').classList.toggle('hidden', room.hostname !== 'meet.google.com');
     document.getElementById('classroomJoinLink').removeAttribute('href');
 
+    const sibBox = document.getElementById('classroomSiblingsBox');
+    const sibList = document.getElementById('classroomSiblingsList');
+    if (sibBox) sibBox.classList.add('hidden');
+    if (sibList) sibList.innerHTML = '';
+    pendingClassroomTarget.siblings = [];
+    loadSameGroupSiblingsForEntry(student, pendingClassroomTarget);
+
     const proceed = document.getElementById('confirmClassroomProceedBtn');
     proceed.textContent = returning ? 'متابعة بدون خصم إضافي' : 'تأكيد تسجيل الحصة';
     proceed.classList.remove('hidden');
@@ -3042,6 +3052,90 @@ function requestClassroomJoin(targetUrl, courseName) {
 function closeConfirmClassroomEntryModal() {
     document.getElementById('confirmClassroomEntryModal')?.classList.add('hidden');
     pendingClassroomTarget = null;
+}
+
+async function loadSameGroupSiblingsForEntry(student, targetObj) {
+    try {
+        if (!student?.id || !window.MonirDB?.isConfigured()) return;
+        const rawPhone = String(student.parent_phone || student.phone || '').replace(/\D/g, '');
+        if (rawPhone.length < 9) return;
+        const phoneTail = rawPhone.slice(-10);
+
+        const allEnrs = [
+            ...(Array.isArray(enrolledCoursesList) ? enrolledCoursesList : []),
+            ...(Array.isArray(window.currentStudentData?.enrolled_courses) ? window.currentStudentData.enrolled_courses : [])
+        ];
+        const matchedCourse = allEnrs.find(c => c.course_name === targetObj.courseName) || allEnrs[0];
+        const groupId = String(matchedCourse?.group_id || student.group_id || '').trim();
+        if (!groupId || groupId.startsWith('CMP-') || groupId === '—') return;
+
+        const client = window.MonirDB.getClient();
+        const { data: groupEnrs, error } = await client
+            .from('enrollments')
+            .select('id, student_id, course_name, group_id, remaining_credits, status, students(id, name, student_code, parent_phone, phone, status)')
+            .eq('group_id', groupId);
+        if (error || !Array.isArray(groupEnrs) || groupEnrs.length <= 1) return;
+
+        const siblings = [];
+        const seenIds = new Set([Number(student.id)]);
+        for (const enr of groupEnrs) {
+            const st = enr.students;
+            if (!st || !st.id || seenIds.has(Number(st.id))) continue;
+            if (String(st.status || '').toLowerCase() !== 'active') continue;
+            const sPhone = String(st.parent_phone || st.phone || '').replace(/\D/g, '');
+            if (sPhone.length < 9 || sPhone.slice(-10) !== phoneTail) continue;
+            seenIds.add(Number(st.id));
+            siblings.push({
+                id: Number(st.id),
+                name: st.name || ('طالب #' + st.id),
+                student_code: st.student_code || '',
+                course_name: enr.course_name || targetObj.courseName,
+                remaining_credits: Number(enr.remaining_credits || 0),
+                already_today: false
+            });
+        }
+        if (!siblings.length || pendingClassroomTarget !== targetObj) return;
+
+        // Check if any sibling already attended today
+        const todayStr = getMonirLocalDateStr();
+        const dayStart = new Date(`${todayStr}T00:00:00+02:00`).toISOString();
+        const dayEnd = new Date(`${todayStr}T23:59:59+02:00`).toISOString();
+        const { data: attRows } = await client
+            .from('attendance')
+            .select('student_id, status')
+            .in('student_id', siblings.map(s => s.id))
+            .gte('joined_at', dayStart)
+            .lte('joined_at', dayEnd);
+        const attendedSet = new Set((attRows || []).filter(r => ['present', 'attended', 'late'].includes(r.status)).map(r => Number(r.student_id)));
+        siblings.forEach(s => { s.already_today = attendedSet.has(s.id); });
+
+        if (pendingClassroomTarget !== targetObj) return;
+        targetObj.siblings = siblings;
+
+        const sibBox = document.getElementById('classroomSiblingsBox');
+        const sibList = document.getElementById('classroomSiblingsList');
+        if (!sibBox || !sibList) return;
+
+        const escSib = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        sibList.innerHTML = siblings.map(s => {
+            const disabled = s.already_today || s.remaining_credits <= 0;
+            const note = s.already_today
+                ? '<span class="text-emerald-700 font-bold">(تم تسجيل حضوره اليوم بالفعل)</span>'
+                : s.remaining_credits <= 0
+                    ? '<span class="text-red-700 font-bold">(الرصيد 0 — يحتاج تجديد)</span>'
+                    : `<span class="text-slate-600">(الرصيد المتبقي: <strong>${s.remaining_credits}</strong>)</span>`;
+            return `
+                <label class="flex items-center gap-2 p-2 rounded-lg border ${disabled ? 'bg-slate-100 border-slate-200 opacity-75' : 'bg-white border-indigo-200 hover:border-indigo-400 cursor-pointer'}">
+                    <input type="checkbox" class="classroom-sibling-checkbox w-4 h-4 accent-indigo-600 rounded" value="${s.id}" ${disabled ? 'disabled' : ''}>
+                    <span class="text-xs font-bold text-slate-900">${escSib(s.name)}</span>
+                    <span class="text-[11px]">${note}</span>
+                </label>
+            `;
+        }).join('');
+        sibBox.classList.remove('hidden');
+    } catch (e) {
+        console.warn('[loadSameGroupSiblingsForEntry]', e);
+    }
 }
 
 async function proceedClassroomEntry() {
@@ -3116,11 +3210,41 @@ async function proceedClassroomEntry() {
         }
 
         if (pendingClassroomTarget !== target) return;
+
+        // Also record attendance & deduct 1 credit for any checked siblings attending from the same device
+        const siblingResults = [];
+        const checkedSibIds = Array.from(document.querySelectorAll('#classroomSiblingsList .classroom-sibling-checkbox:checked'))
+            .map(el => Number(el.value))
+            .filter(Boolean);
+        if (checkedSibIds.length > 0 && Array.isArray(target.siblings)) {
+            for (const sibId of checkedSibIds) {
+                const sib = target.siblings.find(s => s.id === sibId);
+                if (!sib || sib.already_today) continue;
+                try {
+                    const sibRes = await client.rpc('record_student_classroom_entry', {
+                        p_student_id: sib.id,
+                        p_course_name: sib.course_name
+                    });
+                    if (!sibRes.error && sibRes.data) {
+                        const sbBal = sibRes.data.remaining_credits;
+                        siblingResults.push(Number.isInteger(sbBal) ? `${sib.name} (المتبقي: ${sbBal})` : sib.name);
+                    } else {
+                        siblingResults.push(`${sib.name} (تعذّر التسجيل)`);
+                    }
+                } catch (sibErr) {
+                    console.warn('[Sibling classroom entry]', sibErr);
+                    siblingResults.push(`${sib.name} (تعذّر التسجيل)`);
+                }
+            }
+        }
+
         const link = document.getElementById('classroomJoinLink');
         link.href = target.url;
-        status.textContent = Number.isInteger(balance)
-            ? `تم تسجيل الحصة بنجاح. الرصيد المتبقي في المسار: ${balance}. اضغط "فتح القاعة" إذا لم تفتح تلقائياً.`
-            : 'تم تسجيل الحصة بنجاح. اضغط "فتح القاعة" إذا لم تفتح تلقائياً.';
+        const sibSuffix = siblingResults.length > 0 ? ` · تم تسجيل حضور الإخوة: ${siblingResults.join('، ')}.` : '';
+        status.textContent = (Number.isInteger(balance)
+            ? `تم تسجيل الحصة بنجاح. الرصيد المتبقي في المسار: ${balance}.`
+            : 'تم تسجيل الحصة بنجاح.') + sibSuffix + ' اضغط "فتح القاعة" إذا لم تفتح تلقائياً.';
+        document.getElementById('classroomSiblingsBox')?.classList.add('hidden');
         proceed.classList.add('hidden');
         document.getElementById('classroomJoinOptions').classList.remove('hidden');
         link.scrollIntoView({ behavior: 'smooth', block: 'nearest' });

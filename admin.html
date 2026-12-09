@@ -536,6 +536,9 @@
                             <div class="flex-1 w-full">
                                 <input type="text" id="dailyMatchingSearchInput" aria-label="البحث في الحضور" oninput="renderDailyAttendanceMatchingTable()" placeholder="اسم الطالب، الكود أو المجموعة" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500 font-bold">
                             </div>
+                            <button type="button" onclick="openUnrecordedTeachersReminderModal()" class="w-full sm:w-auto bg-amber-600 hover:bg-amber-700 text-white font-black px-3.5 py-1.5 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition cursor-pointer flex-shrink-0" title="عرض المعلمين الذين لم يرصدوا الحضور وإرسال إشعار تذكير لهم">
+                                <span>تذكير المعلمين غير الراصدين</span>
+                            </button>
                             <button type="button" onclick="openCompensationModal()" class="w-full sm:w-auto bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white font-black px-3.5 py-1.5 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition cursor-pointer flex-shrink-0">
                                 <span class="text-sm font-black">+</span>
                                 <span>تسجيل حصة تعويضية</span>
@@ -14607,6 +14610,27 @@ function exportDailyTeachersScheduleExcel() {
         });
     </script>
 
+    <!-- Modal: Unrecorded Teachers Reminder (تذكير المعلمين غير الراصدين) -->
+    <div id="unrecordedTeachersReminderModal" class="fixed inset-0 z-[120] hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4" dir="rtl" onclick="if (event.target === this) closeUnrecordedTeachersReminderModal()">
+        <div class="bg-white rounded-3xl w-full max-w-xl shadow-2xl border border-slate-200 overflow-hidden max-h-[85vh] flex flex-col">
+            <div class="bg-[#1F274B] px-5 py-4 flex items-center justify-between text-white shrink-0">
+                <div>
+                    <h3 class="font-black text-sm sm:text-base">تذكير المعلمين غير الراصدين للحضور</h3>
+                    <p id="unrecordedReminderSubtitle" class="text-[11px] text-amber-200 font-bold mt-0.5">تاريخ المطابقة</p>
+                </div>
+                <button type="button" onclick="closeUnrecordedTeachersReminderModal()" class="text-slate-300 hover:text-white text-2xl font-bold leading-none cursor-pointer">&times;</button>
+            </div>
+            <div class="px-5 py-3 bg-amber-50 border-b border-amber-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <span class="text-[11px] text-amber-950 font-bold">يصل الإشعار مباشرةً لجرس إشعارات المعلم في لوحته.</span>
+                <button type="button" id="sendAllUnrecordedRemindersBtn" onclick="sendAllUnrecordedTeachersReminders()" class="bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-black text-xs px-3.5 py-1.5 rounded-xl transition cursor-pointer">إرسال تذكير للجميع</button>
+            </div>
+            <div id="unrecordedReminderListBody" class="p-4 overflow-y-auto space-y-2.5 flex-1"></div>
+            <div class="px-5 py-3 border-t border-slate-100 flex justify-end shrink-0">
+                <button type="button" onclick="closeUnrecordedTeachersReminderModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-4 py-2 rounded-xl cursor-pointer">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal: Edit Teacher Google Meet Link (تغيير رابط جوجل ميت للمعلم ومجموعاته) -->
     <div id="editTeacherMeetModal" class="fixed inset-0 z-[120] hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4" dir="rtl" onclick="if (event.target === this) closeEditTeacherMeetModal()">
         <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
@@ -14803,10 +14827,13 @@ function exportDailyTeachersScheduleExcel() {
             }
             if (!/^https?:\/\//i.test(rawUrl)) {
                 rawUrl = 'https://' + rawUrl;
+            } else if (/^http:\/\//i.test(rawUrl)) {
+                rawUrl = rawUrl.replace(/^http:\/\//i, 'https://');
             }
             try {
                 const parsed = new URL(rawUrl);
-                if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') throw new Error('invalid');
+                if (parsed.protocol !== 'https:') throw new Error('invalid');
+                rawUrl = parsed.href;
             } catch {
                 if (errEl) { errEl.innerText = 'صيغة الرابط غير صحيحة، يرجى إدخال رابط يبدأ بـ https://meet.google.com/...'; errEl.classList.remove('hidden'); }
                 return;
@@ -14857,6 +14884,195 @@ function exportDailyTeachersScheduleExcel() {
             }
         }
         window.saveTeacherMeetLink = saveTeacherMeetLink;
+
+        // =========================================================================
+        // Unrecorded Teachers Attendance Reminder Modal (شاشة المطابقة)
+        // =========================================================================
+        let _unrecordedReminderList = [];
+        const _escRemHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+        async function openUnrecordedTeachersReminderModal() {
+            const modal = document.getElementById('unrecordedTeachersReminderModal');
+            const body = document.getElementById('unrecordedReminderListBody');
+            const subtitle = document.getElementById('unrecordedReminderSubtitle');
+            const sendAllBtn = document.getElementById('sendAllUnrecordedRemindersBtn');
+            if (!modal || !body) return;
+
+            const dateStr = dailyMatchingSelectedDate || (new Date()).toLocaleDateString('en-CA');
+            if (subtitle) subtitle.textContent = `تاريخ المطابقة: ${dateStr}`;
+
+            const byTeacher = new Map();
+            for (const r of (dailyMatchingRawRecords || [])) {
+                if (r.is_inactive) continue;
+                if (r.status && r.status !== 'not_recorded') continue;
+                const tId = Number(r.teacher_id);
+                if (!tId) continue;
+                if (!byTeacher.has(tId)) {
+                    byTeacher.set(tId, {
+                        teacher_id: tId,
+                        teacher_name: r.teacher_name || ('معلم #' + tId),
+                        unrecorded_count: 0,
+                        entered_count: 0,
+                        groups: new Set(),
+                        already_reminded: false
+                    });
+                }
+                const entry = byTeacher.get(tId);
+                entry.unrecorded_count += 1;
+                if (r.entered_meet) entry.entered_count += 1;
+                if (r.group_id && r.group_id !== '—') entry.groups.add(r.group_id);
+            }
+
+            _unrecordedReminderList = Array.from(byTeacher.values()).sort((a, b) => b.unrecorded_count - a.unrecorded_count);
+            modal.classList.remove('hidden');
+
+            if (!_unrecordedReminderList.length) {
+                body.innerHTML = '<div class="text-center py-8 text-emerald-700 font-bold text-xs">جميع المعلمين قاموا برصد حضور هذا اليوم بالكامل.</div>';
+                if (sendAllBtn) sendAllBtn.disabled = true;
+                return;
+            }
+
+            body.innerHTML = '<div class="text-center py-6 text-slate-500 font-bold text-xs">جاري فحص حالة التذكيرات السابقة...</div>';
+            if (sendAllBtn) sendAllBtn.disabled = false;
+
+            try {
+                if (window.MonirDB && window.MonirDB.isConfigured()) {
+                    const client = window.MonirDB.getClient();
+                    const { data: sentNotifs } = await client
+                        .from('notifications')
+                        .select('type, course_name')
+                        .like('type', 'teacher:%:attendance_reminder')
+                        .eq('course_name', dateStr);
+                    const remindedIds = new Set();
+                    for (const n of (sentNotifs || [])) {
+                        const m = String(n.type || '').match(/^teacher:(\d+):attendance_reminder$/);
+                        if (m) remindedIds.add(Number(m[1]));
+                    }
+                    _unrecordedReminderList.forEach(item => {
+                        item.already_reminded = remindedIds.has(item.teacher_id);
+                    });
+                }
+            } catch (e) {
+                console.warn('[openUnrecordedTeachersReminderModal]', e);
+            }
+
+            renderUnrecordedReminderList(dateStr);
+        }
+        window.openUnrecordedTeachersReminderModal = openUnrecordedTeachersReminderModal;
+
+        function renderUnrecordedReminderList(dateStr) {
+            const body = document.getElementById('unrecordedReminderListBody');
+            const sendAllBtn = document.getElementById('sendAllUnrecordedRemindersBtn');
+            if (!body) return;
+
+            const pendingCount = _unrecordedReminderList.filter(i => !i.already_reminded).length;
+            if (sendAllBtn) {
+                sendAllBtn.disabled = pendingCount === 0;
+                sendAllBtn.textContent = pendingCount > 0
+                    ? `إرسال تذكير للجميع (${pendingCount})`
+                    : 'تم تذكير جميع المعلمين لهذا اليوم';
+            }
+
+            body.innerHTML = _unrecordedReminderList.map(item => {
+                const groupsStr = Array.from(item.groups).slice(0, 6).join('، ') || '—';
+                return `
+                    <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border ${item.already_reminded ? 'bg-slate-50 border-slate-200' : 'bg-amber-50/70 border-amber-200'}">
+                        <div class="min-w-0">
+                            <div class="font-black text-slate-900 text-xs">${_escRemHtml(item.teacher_name)}</div>
+                            <div class="text-[11px] text-slate-600 mt-0.5">
+                                لم يُرصد: <strong class="text-amber-800">${item.unrecorded_count}</strong> طالب
+                                ${item.entered_count ? ` (منهم <strong class="text-red-700">${item.entered_count}</strong> دخلوا القاعة)` : ''}
+                                · المجموعات: <span class="font-mono text-[10px]">${_escRemHtml(groupsStr)}</span>
+                            </div>
+                        </div>
+                        <div class="shrink-0">
+                            ${item.already_reminded
+                                ? '<span class="inline-block bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-[10px] px-2.5 py-1 rounded-lg">تم إرسال التذكير</span>'
+                                : `<button type="button" onclick="sendTeacherAttendanceReminder(${item.teacher_id}, '${_escRemHtml(dateStr)}', this)" class="bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] px-3 py-1.5 rounded-lg transition cursor-pointer">إرسال تذكير</button>`
+                            }
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function sendTeacherAttendanceReminder(teacherId, dateStr, btn) {
+            const item = _unrecordedReminderList.find(i => i.teacher_id === Number(teacherId));
+            if (!item || item.already_reminded) return;
+            if (btn) { btn.disabled = true; btn.textContent = 'جاري الإرسال...'; }
+            try {
+                if (!window.MonirDB || !window.MonirDB.isConfigured()) throw new Error('قاعدة البيانات غير متصلة');
+                const client = window.MonirDB.getClient();
+                const groupsStr = Array.from(item.groups).slice(0, 6).join('، ') || 'حلقاتك';
+                const title = `تذكير برصد حضور يوم ${dateStr}`;
+                const message = `تذكير من الإشراف: يوجد ${item.unrecorded_count} طالب لم يتم رصد حضورهم ليوم ${dateStr} في المجموعات (${groupsStr}). يرجى استكمال رصد الحضور والغياب من لوحة المعلم.`;
+
+                const { error } = await client.from('notifications').insert([{
+                    student_id: null,
+                    course_name: dateStr,
+                    title: title,
+                    message: message,
+                    type: `teacher:${item.teacher_id}:attendance_reminder`,
+                    action_url: `teacher_id=${item.teacher_id}&date=${dateStr}`,
+                    is_read: 0
+                }]);
+                if (error) throw error;
+
+                item.already_reminded = true;
+                renderUnrecordedReminderList(dateStr);
+                if (window.MonirPopup && typeof window.MonirPopup.toast === 'function') {
+                    window.MonirPopup.toast(`تم إرسال إشعار التذكير إلى أ. ${item.teacher_name}`, 'success');
+                }
+            } catch (e) {
+                console.error('[sendTeacherAttendanceReminder]', e);
+                if (btn) { btn.disabled = false; btn.textContent = 'إرسال تذكير'; }
+                alert('تعذّر إرسال التذكير: ' + (e.message || e));
+            }
+        }
+        window.sendTeacherAttendanceReminder = sendTeacherAttendanceReminder;
+
+        async function sendAllUnrecordedTeachersReminders() {
+            const dateStr = dailyMatchingSelectedDate || (new Date()).toLocaleDateString('en-CA');
+            const pending = _unrecordedReminderList.filter(i => !i.already_reminded);
+            if (!pending.length) return;
+            const sendAllBtn = document.getElementById('sendAllUnrecordedRemindersBtn');
+            if (sendAllBtn) { sendAllBtn.disabled = true; sendAllBtn.textContent = 'جاري إرسال التذكيرات...'; }
+
+            try {
+                if (!window.MonirDB || !window.MonirDB.isConfigured()) throw new Error('قاعدة البيانات غير متصلة');
+                const client = window.MonirDB.getClient();
+                const rows = pending.map(item => {
+                    const groupsStr = Array.from(item.groups).slice(0, 6).join('، ') || 'حلقاتك';
+                    return {
+                        student_id: null,
+                        course_name: dateStr,
+                        title: `تذكير برصد حضور يوم ${dateStr}`,
+                        message: `تذكير من الإشراف: يوجد ${item.unrecorded_count} طالب لم يتم رصد حضورهم ليوم ${dateStr} في المجموعات (${groupsStr}). يرجى استكمال رصد الحضور والغياب من لوحة المعلم.`,
+                        type: `teacher:${item.teacher_id}:attendance_reminder`,
+                        action_url: `teacher_id=${item.teacher_id}&date=${dateStr}`,
+                        is_read: 0
+                    };
+                });
+                const { error } = await client.from('notifications').insert(rows);
+                if (error) throw error;
+
+                pending.forEach(i => { i.already_reminded = true; });
+                renderUnrecordedReminderList(dateStr);
+                if (window.MonirPopup && typeof window.MonirPopup.toast === 'function') {
+                    window.MonirPopup.toast(`تم إرسال إشعارات التذكير إلى ${pending.length} معلم بنجاح`, 'success');
+                }
+            } catch (e) {
+                console.error('[sendAllUnrecordedTeachersReminders]', e);
+                renderUnrecordedReminderList(dateStr);
+                alert('تعذّر إرسال التذكيرات: ' + (e.message || e));
+            }
+        }
+        window.sendAllUnrecordedTeachersReminders = sendAllUnrecordedTeachersReminders;
+
+        function closeUnrecordedTeachersReminderModal() {
+            document.getElementById('unrecordedTeachersReminderModal')?.classList.add('hidden');
+        }
+        window.closeUnrecordedTeachersReminderModal = closeUnrecordedTeachersReminderModal;
     </script>
 
 </body>

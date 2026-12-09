@@ -235,7 +235,15 @@
                         badgeClass: 'bg-rose-100 text-rose-900 border-rose-300',
                         bgClass: 'bg-rose-50/80 border-rose-200 hover:border-rose-400',
                         iconBg: 'bg-rose-600 text-white',
-                        icon: '️'
+                        icon: ''
+                    };
+                case 'attendance_reminder':
+                    return {
+                        badge: 'تذكير رصد الحضور',
+                        badgeClass: 'bg-orange-100 text-orange-950 border-orange-300',
+                        bgClass: 'bg-orange-50/80 border-orange-200 hover:border-orange-400',
+                        iconBg: 'bg-orange-600 text-white',
+                        icon: ''
                     };
                 default:
                     return {

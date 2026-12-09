@@ -18,7 +18,7 @@
     <script src="js/supabase_client.js?v=20261128_scoped"></script>
     <script src="js/api_mock.js?v=20261127_access"></script>
 <script src="js/student_ledger.js?v=20261020_v4"></script>
-    <script src="js/teacher_notifications.js?v=20261127_teacher_cycle"></script>
+    <script src="js/teacher_notifications.js?v=20261209_reminders"></script>
 
     <script>
         // Auth guard — teachers and admins only
@@ -1063,6 +1063,9 @@
                 if (typeof updateTeacherNotificationsBadge === 'function') {
                     updateTeacherNotificationsBadge();
                 }
+                if (typeof checkPostMidnightUnrecordedAttendanceReminder === 'function') {
+                    checkPostMidnightUnrecordedAttendanceReminder();
+                }
 
             } catch (err) {
                 if (!silent || !container.querySelector('.group-card')) {
@@ -1413,7 +1416,7 @@
             return hour * 60 + minute;
         }
 
-        function recordTeacherRoomEntry(groupId, encodedSchedule, encodedCourse) {
+        async function recordTeacherRoomEntry(groupId, encodedSchedule, encodedCourse) {
             try {
                 // Only track real teacher sessions (not supervisor previewing as admin)
                 const rawUser = JSON.parse(localStorage.getItem('monir_current_user') || 'null');
@@ -1444,6 +1447,26 @@
                         url: 'https://chwhrxquvaiskdsthips.supabase.co',
                         anonKey: 'sb_publishable_EEpE3k9qqqWSpACYFD0wLw_77C-fYYP'
                     };
+
+                    // Cross-device first-entry check: only the FIRST entry for this teacher + group today counts
+                    // (prevents false late alerts if the teacher joins later from a phone/second device)
+                    try {
+                        const client = window.MonirDB.getClient();
+                        const todayStartIso = new Date(todayStr + 'T00:00:00+02:00').toISOString();
+                        const { data: existingEntries } = await client
+                            .from('notifications')
+                            .select('id, type, message, created_at')
+                            .in('type', [`teacher:${currentTeacherId}:room_entry`, `teacher:${currentTeacherId}:late_entry`])
+                            .gte('created_at', todayStartIso)
+                            .limit(30);
+                        const groupToken = `(${groupId})`;
+                        if (Array.isArray(existingEntries) && existingEntries.some(r => String(r.message || '').includes(groupToken))) {
+                            return; // Already entered this group today from another device
+                        }
+                    } catch (dedupErr) {
+                        console.warn('[recordTeacherRoomEntry cross-device check]', dedupErr);
+                    }
+
                     const entryType = isLate ? `teacher:${currentTeacherId}:late_entry` : `teacher:${currentTeacherId}:room_entry`;
                     const title = isLate ? 'رصد تأخير معلم عن موعد الحلقة' : 'دخول المعلم إلى قاعة الحلقة';
                     const message = isLate
@@ -1494,6 +1517,144 @@
         }
         window.recordTeacherRoomEntry = recordTeacherRoomEntry;
 
+        // Automatic post-midnight (after 12:00 AM) attendance reminder for unrecorded sessions from yesterday
+        let _postMidnightReminderChecked = false;
+        async function checkPostMidnightUnrecordedAttendanceReminder() {
+            try {
+                if (_postMidnightReminderChecked) return;
+                const rawUser = JSON.parse(localStorage.getItem('monir_current_user') || 'null');
+                if (rawUser && rawUser.role === 'admin') return;
+                if (!currentTeacherId || !Array.isArray(teacherGroups) || !teacherGroups.length) return;
+                if (!window.MonirDB || !window.MonirDB.isConfigured()) return;
+
+                _postMidnightReminderChecked = true;
+
+                // Determine yesterday's date and weekday in Africa/Cairo
+                const nowMs = Date.now();
+                const yesterdayDateObj = new Date(nowMs - 24 * 60 * 60 * 1000);
+                const yParts = new Intl.DateTimeFormat('en-CA', {
+                    timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short'
+                }).formatToParts(yesterdayDateObj);
+                const yYear = yParts.find(p => p.type === 'year')?.value;
+                const yMonth = yParts.find(p => p.type === 'month')?.value;
+                const yDay = yParts.find(p => p.type === 'day')?.value;
+                const yWd = yParts.find(p => p.type === 'weekday')?.value;
+                if (!yYear || !yMonth || !yDay) return;
+                const yesterdayStr = `${yYear}-${yMonth}-${yDay}`;
+
+                const localGuardKey = `monir_teacher_att_reminder_${currentTeacherId}_${yesterdayStr}`;
+                if (localStorage.getItem(localGuardKey)) return;
+
+                const dayInfoMap = {
+                    Sun: { name: 'الأحد', aliases: ['احد'] },
+                    Mon: { name: 'الاثنين', aliases: ['اثنين', 'اتنين'] },
+                    Tue: { name: 'الثلاثاء', aliases: ['ثلاثاء', 'تلات'] },
+                    Wed: { name: 'الأربعاء', aliases: ['اربعاء', 'اربع'] },
+                    Thu: { name: 'الخميس', aliases: ['خميس'] },
+                    Fri: { name: 'الجمعة', aliases: ['جمعه', 'جمعة'] },
+                    Sat: { name: 'السبت', aliases: ['سبت'] }
+                };
+                const yDayInfo = dayInfoMap[yWd];
+                if (!yDayInfo) return;
+
+                const normAr = s => String(s || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').toLowerCase();
+
+                // Collect active students in yesterday's scheduled non-competition groups
+                const scheduledStudents = [];
+                const groupSet = new Set();
+                for (const g of teacherGroups) {
+                    const gid = String(g.group_id || '').trim();
+                    const cname = String(g.course_name || g.group_name || '').trim();
+                    if (isTeacherCompetitionGroup(gid, cname)) continue;
+                    const schedBlob = normAr(`${g.subscription_days || ''} ${g.lecture_time || ''} ${g.group_name || ''}`);
+                    if (!yDayInfo.aliases.some(a => schedBlob.includes(a))) continue;
+                    for (const st of (g.students || [])) {
+                        if (st.status === 'inactive' || st.account_status === 'موقوف') continue;
+                        const sid = st.id || st.student_id;
+                        if (sid) {
+                            scheduledStudents.push({ id: sid, group_id: gid });
+                            groupSet.add(gid);
+                        }
+                    }
+                }
+                if (!scheduledStudents.length) {
+                    localStorage.setItem(localGuardKey, 'none');
+                    return;
+                }
+
+                const client = window.MonirDB.getClient();
+                const notifType = `teacher:${currentTeacherId}:attendance_reminder`;
+
+                // Check cloud deduplication first (only 1 reminder per teacher per date)
+                const { data: existingNotif } = await client
+                    .from('notifications')
+                    .select('id')
+                    .eq('type', notifType)
+                    .eq('course_name', yesterdayStr)
+                    .limit(1);
+                if (Array.isArray(existingNotif) && existingNotif.length > 0) {
+                    localStorage.setItem(localGuardKey, 'sent');
+                    return;
+                }
+
+                // Fetch yesterday's attendance for these students
+                const yStartIso = new Date(`${yesterdayStr}T00:00:00+02:00`).toISOString();
+                const yEndIso = new Date(`${yesterdayStr}T23:59:59+02:00`).toISOString();
+                const studentIds = [...new Set(scheduledStudents.map(s => s.id))];
+                const recordedSet = new Set();
+
+                for (let i = 0; i < studentIds.length; i += 100) {
+                    const chunk = studentIds.slice(i, i + 100);
+                    const { data: attRows } = await client
+                        .from('attendance')
+                        .select('student_id, course_name, status')
+                        .in('student_id', chunk)
+                        .gte('joined_at', yStartIso)
+                        .lte('joined_at', yEndIso);
+                    for (const r of (attRows || [])) {
+                        // Count as recorded by teacher/supervisor if not purely auto-entry
+                        const cn = String(r.course_name || '');
+                        if (!cn.includes('[رصد آلي - دخول الطالب]')) {
+                            recordedSet.add(r.student_id);
+                        }
+                    }
+                }
+
+                const unrecorded = scheduledStudents.filter(s => !recordedSet.has(s.id));
+                if (!unrecorded.length) {
+                    localStorage.setItem(localGuardKey, 'all_recorded');
+                    return;
+                }
+
+                const unrecordedGroups = [...new Set(unrecorded.map(u => u.group_id))].slice(0, 6).join('، ');
+                const title = `تذكير برصد حضور يوم ${yDayInfo.name} (${yesterdayStr})`;
+                const message = `تذكير تلقائي بعد الساعة 12: يوجد ${unrecorded.length} طالب لم يتم رصد حضورهم لحلقات يوم ${yDayInfo.name} (${yesterdayStr}) في المجموعات (${unrecordedGroups}). يرجى استكمال الرصد من لوحة المعلم.`;
+
+                const { error: insErr } = await client.from('notifications').insert([{
+                    student_id: null,
+                    course_name: yesterdayStr,
+                    title: title,
+                    message: message,
+                    type: notifType,
+                    action_url: `teacher_id=${currentTeacherId}&date=${yesterdayStr}`,
+                    is_read: 0
+                }]);
+
+                if (!insErr) {
+                    localStorage.setItem(localGuardKey, 'sent');
+                    if (typeof updateTeacherNotificationsBadge === 'function') {
+                        updateTeacherNotificationsBadge();
+                    }
+                    if (window.MonirPopup && typeof window.MonirPopup.toast === 'function') {
+                        window.MonirPopup.toast(`تذكير: لديك ${unrecorded.length} طالب من حلقات يوم ${yDayInfo.name} لم يُرصد حضورهم بعد`, 'warning');
+                    }
+                }
+            } catch (e) {
+                console.warn('[checkPostMidnightUnrecordedAttendanceReminder]', e);
+            }
+        }
+        window.checkPostMidnightUnrecordedAttendanceReminder = checkPostMidnightUnrecordedAttendanceReminder;
+
         function isTeacherCompetitionGroup(groupId, courseName) {
             return groupId.startsWith('CMP-') || /مسابقة|الحديث|التجويد|التفسير والتدبر/.test(courseName);
         }
@@ -1503,9 +1664,10 @@
             const isHadith = groupId === 'CMP-H01' || courseName.includes('الحديث');
             const students = isHadith ? group.students : [null];
             for (const student of students) {
-                const url = window.getGroupMeetUrl?.(groupId, currentTeacherId || currentTeacherName, courseName, student)
+                const rawUrl = window.getGroupMeetUrl?.(groupId, currentTeacherId || currentTeacherName, courseName, student)
                     || group.google_meet_url;
-                if (!/^https:\/\//.test(url || '') || url.includes('/MounirAcademy_GeneralRoom')) continue;
+                const url = /^http:\/\//i.test(rawUrl || '') ? String(rawUrl).replace(/^http:\/\//i, 'https://') : rawUrl;
+                if (!/^https:\/\//i.test(url || '') || url.includes('/MounirAcademy_GeneralRoom')) continue;
                 if (!byUrl.has(url)) byUrl.set(url, new Set());
                 if (student) {
                     const gender = window.guessStudentGender?.(student.name, student.gender, student.student_code);

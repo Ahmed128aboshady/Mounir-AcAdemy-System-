@@ -727,7 +727,8 @@
                         const locE = localEnrs.find(le => le.course_name === e.course_name) || localEnrs[0] || {};
                         // Teacher name: from DB JOIN only — no hardcoded fallback
                         const teacherName = (e.teachers && e.teachers.name) ? e.teachers.name : (locE.teacher_name || '');
-                        const teacherBio = (e.teachers && e.teachers.bio && String(e.teachers.bio).trim().startsWith('http')) ? String(e.teachers.bio).trim() : '';
+                        const rawTeacherBio = (e.teachers && e.teachers.bio) ? String(e.teachers.bio).trim() : '';
+                        const teacherBio = /^https?:\/\//i.test(rawTeacherBio) ? rawTeacherBio.replace(/^http:\/\//i, 'https://') : '';
                         if (teacherBio) {
                             if (!window.TEACHER_MEET_LINKS) window.TEACHER_MEET_LINKS = {};
                             if (e.teacher_id) window.TEACHER_MEET_LINKS[String(e.teacher_id)] = teacherBio;
