@@ -1010,11 +1010,143 @@
                             });
 
                             teacherGroups = Object.values(groupsMap).sort((a, b) => a.group_id.localeCompare(b.group_id));
-                            
-                            document.getElementById('statStudentCount').innerText = new Set(enrData.map(e => e.student_id)).size;
+
+                            // Load cloud substitute groups assigned to this teacher for today
+                            try {
+                                const todaySubStr = getMonirLocalDateStr();
+                                const { data: subNotifs } = await client
+                                    .from('notifications')
+                                    .select('id, course_name, action_url, created_at')
+                                    .eq('type', `teacher:${currentTeacherId}:substitute_assigned`)
+                                    .order('id', { ascending: false })
+                                    .limit(30);
+
+                                const todaySubs = [];
+                                const seenSubGids = new Set();
+                                for (const sn of (subNotifs || [])) {
+                                    let payload = null;
+                                    try { payload = JSON.parse(sn.action_url || '{}'); } catch (pe) {}
+                                    const subGid = String(payload?.group_id || sn.course_name || '').trim();
+                                    const subDate = String(payload?.date || '').trim();
+                                    if (!subGid || subDate !== todaySubStr || seenSubGids.has(subGid)) continue;
+                                    seenSubGids.add(subGid);
+                                    todaySubs.push({
+                                        group_id: subGid,
+                                        original_teacher_id: payload?.original_teacher_id || null,
+                                        original_teacher_name: payload?.original_teacher_name || 'المعلم الأصلي',
+                                        date: subDate
+                                    });
+                                }
+
+                                if (todaySubs.length > 0) {
+                                    const subGids = todaySubs.map(s => s.group_id);
+                                    const { data: subEnrs } = await client
+                                        .from('enrollments')
+                                        .select('id, student_id, course_name, group_id, teacher_id, remaining_credits, excuse_count, max_allowed_excuses, current_surah, current_aya, present_count, absent_count, status, subscription_days, lecture_time, session_duration, google_meet_url, rating, students(id, name, student_code, age, status, account_status, qr_code), teachers(id, name, bio)')
+                                        .in('group_id', subGids);
+
+                                    const subStudentIds = [...new Set((subEnrs || []).map(e => e.student_id).filter(Boolean))];
+                                    const subLatestAtt = {};
+                                    if (subStudentIds.length > 0) {
+                                        const subAttRows = await loadTeacherAttendance(client, subStudentIds);
+                                        for (const a of (subAttRows || [])) {
+                                            const sc = MonirAttendance.key(a.student_id, a.course_name);
+                                            if (!subLatestAtt[sc]) {
+                                                const tag = String(a.course_name || '');
+                                                subLatestAtt[sc] = {
+                                                    status: a.status,
+                                                    joined_at: a.joined_at,
+                                                    byTeacher: tag.includes('[معلم]'),
+                                                    bySupervisor: tag.includes('[إشراف') || tag.includes('[بديل:')
+                                                };
+                                            }
+                                        }
+                                    }
+
+                                    const subGroupCards = [];
+                                    for (const subInfo of todaySubs) {
+                                        const matchingEnrs = (subEnrs || []).filter(e => String(e.group_id || '').trim() === subInfo.group_id && e.students);
+                                        if (!matchingEnrs.length) continue;
+                                        const firstEnr = matchingEnrs[0];
+                                        const origTeacherBioRaw = String(firstEnr.teachers?.bio || '').trim();
+                                        const origMeetUrl = /^https?:\/\//i.test(origTeacherBioRaw)
+                                            ? origTeacherBioRaw.replace(/^http:\/\//i, 'https://')
+                                            : (firstEnr.google_meet_url || '');
+                                        const origName = subInfo.original_teacher_name || firstEnr.teachers?.name || 'المعلم الأصلي';
+                                        const origId = subInfo.original_teacher_id || firstEnr.teacher_id || null;
+
+                                        const subCard = {
+                                            group_id: subInfo.group_id,
+                                            course_name: firstEnr.course_name || 'مسار القرآن الكريم والتدبر',
+                                            group_name: firstEnr.course_name || subInfo.group_id,
+                                            subscription_days: firstEnr.subscription_days || '',
+                                            lecture_time: firstEnr.lecture_time || '',
+                                            session_duration: firstEnr.session_duration || '',
+                                            google_meet_url: origMeetUrl,
+                                            is_substitute: true,
+                                            original_teacher_id: origId,
+                                            original_teacher_name: origName,
+                                            students: []
+                                        };
+
+                                        const addedSubStudents = new Set();
+                                        for (const e of matchingEnrs) {
+                                            const s = e.students;
+                                            if (!s || addedSubStudents.has(s.id)) continue;
+                                            addedSubStudents.add(s.id);
+                                            const isInact = ['inactive', 'موقوف', 'غير نشط', 'frozen', 'paused', 'stopped', 'expired'].includes(String(s.status || s.account_status || e.status || '').toLowerCase().trim());
+                                            subCard.students.push({
+                                                id: s.id,
+                                                student_id: s.id,
+                                                name: s.name,
+                                                student_name: s.name,
+                                                student_code: s.student_code,
+                                                age: s.age,
+                                                course_name: e.course_name,
+                                                group_id: subInfo.group_id,
+                                                subscription_days: e.subscription_days || '',
+                                                lecture_time: e.lecture_time || '',
+                                                session_duration: e.session_duration || '',
+                                                remaining_credits: e.remaining_credits || 0,
+                                                excuse_count: e.excuse_count || 0,
+                                                max_allowed_excuses: e.max_allowed_excuses || 1,
+                                                current_surah: e.current_surah,
+                                                current_aya: e.current_aya || 1,
+                                                present_count: e.present_count || 0,
+                                                absent_count: e.absent_count || 0,
+                                                status: isInact ? 'inactive' : 'active',
+                                                account_status: isInact ? 'موقوف' : 'نشط',
+                                                rating: e.rating || null,
+                                                enrollment_id: e.id,
+                                                is_substitute: true,
+                                                last_attendance: subLatestAtt[MonirAttendance.key(s.id, e.course_name)] || null
+                                            });
+                                        }
+                                        subGroupCards.push(subCard);
+                                    }
+
+                                    if (subGroupCards.length > 0) {
+                                        teacherGroups = [...subGroupCards, ...teacherGroups];
+                                    }
+                                }
+                            } catch (subLoadErr) {
+                                console.warn('[loadTeacherGroups substitute sync]', subLoadErr);
+                            }
+
+                            const allLoadedStudentIds = new Set();
+                            teacherGroups.forEach(g => (g.students || []).forEach(st => allLoadedStudentIds.add(st.id || st.student_id)));
+                            document.getElementById('statStudentCount').innerText = allLoadedStudentIds.size;
                             document.getElementById('statGroupCount').innerText = teacherGroups.length;
                             
                             filterGroups();
+                            populateTeacherTicketGroups();
+                            checkTeacherNotifications();
+                            if (typeof updateTeacherNotificationsBadge === 'function') {
+                                updateTeacherNotificationsBadge();
+                            }
+                            if (typeof checkPostMidnightUnrecordedAttendanceReminder === 'function') {
+                                checkPostMidnightUnrecordedAttendanceReminder();
+                            }
                             return;
                         }
                     } catch(e) {
@@ -1664,8 +1796,9 @@
             const isHadith = groupId === 'CMP-H01' || courseName.includes('الحديث');
             const students = isHadith ? group.students : [null];
             for (const student of students) {
-                const rawUrl = window.getGroupMeetUrl?.(groupId, currentTeacherId || currentTeacherName, courseName, student)
-                    || group.google_meet_url;
+                const rawUrl = group.is_substitute
+                    ? (group.google_meet_url || window.getGroupMeetUrl?.(groupId, group.original_teacher_id || group.original_teacher_name, courseName, student))
+                    : (window.getGroupMeetUrl?.(groupId, currentTeacherId || currentTeacherName, courseName, student) || group.google_meet_url);
                 const url = /^http:\/\//i.test(rawUrl || '') ? String(rawUrl).replace(/^http:\/\//i, 'https://') : rawUrl;
                 if (!/^https:\/\//i.test(url || '') || url.includes('/MounirAcademy_GeneralRoom')) continue;
                 if (!byUrl.has(url)) byUrl.set(url, new Set());

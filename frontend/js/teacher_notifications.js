@@ -245,6 +245,14 @@
                         iconBg: 'bg-orange-600 text-white',
                         icon: ''
                     };
+                case 'substitute_assigned':
+                    return {
+                        badge: 'حصة بديلة اليوم',
+                        badgeClass: 'bg-indigo-100 text-indigo-950 border-indigo-300',
+                        bgClass: 'bg-indigo-50/80 border-indigo-200 hover:border-indigo-400',
+                        iconBg: 'bg-indigo-600 text-white',
+                        icon: ''
+                    };
                 default:
                     return {
                         badge: 'تنبيه إداري',

@@ -3990,19 +3990,40 @@
             });
             saveActiveSubstitutions(list);
 
-            // Audit record in database if configured
+            // Save substitution to Supabase cloud notifications so the substitute teacher sees it immediately on any device
             if (window.MonirDB && window.MonirDB.isConfigured()) {
                 try {
                     const client = window.MonirDB.getClient();
-                    await client.from('payments').insert([{
+                    const subPayload = {
+                        group_id: groupId,
+                        date: dateStr,
+                        original_teacher_id: originalTeacherId,
+                        original_teacher_name: originalTeacherName,
+                        substitute_teacher_id: Number(substituteVal) || substituteVal,
+                        substitute_teacher_name: substituteName
+                    };
+                    const subNotifType = `teacher:${substituteVal}:substitute_assigned`;
+                    // Remove any previous assignment for same group + date if re-assigned
+                    await client.from('notifications')
+                        .delete()
+                        .like('type', 'teacher:%:substitute_assigned')
+                        .eq('course_name', groupId)
+                        .like('action_url', `%"date":"${dateStr}"%`);
+
+                    const { error: subErr } = await client.from('notifications').insert([{
                         student_id: null,
-                        amount: 0,
-                        payment_method: 'بديل',
-                        status: 'completed',
-                        whatsapp_message: `تعيين معلم بديل (${substituteName}) للمجموعة (${groupId}) بدلاً من (${originalTeacherName}) لتاريخ ${dateStr}`
+                        course_name: groupId,
+                        title: `تعيين حصة بديلة (${groupId}) بتاريخ ${dateStr}`,
+                        message: `تم تعيينك معلماً بديلاً للمجموعة (${groupId}) بدلاً من أ. ${originalTeacherName} بتاريخ ${dateStr}. ستظهر المجموعة تلقائياً في أعلى لوحة المعلم مع رابط القاعة ورصد الحضور.`,
+                        type: subNotifType,
+                        action_url: JSON.stringify(subPayload),
+                        is_read: 0
                     }]);
+                    if (subErr) throw subErr;
                 } catch(e) {
-                    console.warn('[Substitute Audit Log]', e);
+                    console.error('[Substitute Cloud Save]', e);
+                    alert('حدث خطأ أثناء حفظ المعلم البديل سحابياً: ' + (e.message || e));
+                    return;
                 }
             }
 
