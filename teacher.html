@@ -1042,7 +1042,7 @@
                                     const subGids = todaySubs.map(s => s.group_id);
                                     const { data: subEnrs } = await client
                                         .from('enrollments')
-                                        .select('id, student_id, course_name, group_id, teacher_id, remaining_credits, excuse_count, max_allowed_excuses, current_surah, current_aya, present_count, absent_count, status, subscription_days, lecture_time, session_duration, google_meet_url, rating, students(id, name, student_code, age, status, account_status, qr_code), teachers(id, name, bio)')
+                                        .select('*, students(*), teachers(id, name, bio)')
                                         .in('group_id', subGids);
 
                                     const subStudentIds = [...new Set((subEnrs || []).map(e => e.student_id).filter(Boolean))];
