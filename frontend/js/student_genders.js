@@ -2907,7 +2907,15 @@
     }
 
     function getStudentGender(identifier, name, explicitGender) {
-        // 1. LocalStorage overrides
+        // 1. Explicit database gender (e.g., students.parent_name saved as 'female' or 'male' by admin)
+        // Must take priority over static lookup maps so supervisor edits always persist across devices!
+        if (explicitGender) {
+            const g = String(explicitGender).toLowerCase().trim();
+            if (g === 'f' || g === 'female' || g === 'بنت' || g === 'أنثى' || g === 'انثى' || g === 'طالبة') return 'f';
+            if (g === 'm' || g === 'male' || g === 'ولد' || g === 'ذكر' || g === 'طالب') return 'm';
+        }
+
+        // 2. LocalStorage overrides
         try {
             const stored = JSON.parse(localStorage.getItem('monir_students_gender_overrides') || '{}');
             if (identifier) {
@@ -2918,7 +2926,7 @@
             }
         } catch(e) {}
 
-        // 2. Direct code / ID lookup
+        // 3. Direct code / ID lookup
         if (identifier) {
             const cleanId = String(identifier).trim().toUpperCase();
             if (window.STUDENT_GENDER_MAP && window.STUDENT_GENDER_MAP[cleanId]) {
@@ -2933,7 +2941,7 @@
             }
         }
 
-        // 3. Name lookup in verified directory
+        // 4. Name lookup in verified directory
         if (name) {
             const cleanName = String(name).trim();
             if (window.STUDENT_GENDER_BY_NAME && window.STUDENT_GENDER_BY_NAME[cleanName]) {
@@ -2943,13 +2951,6 @@
             if (window.STUDENT_GENDER_BY_NAME && window.STUDENT_GENDER_BY_NAME[norm]) {
                 return window.STUDENT_GENDER_BY_NAME[norm];
             }
-        }
-
-        // 4. Explicit gender property passed
-        if (explicitGender) {
-            const g = String(explicitGender).toLowerCase().trim();
-            if (g === 'f' || g === 'female' || g === 'بنت' || g === 'أنثى' || g === 'انثى' || g.includes('female') || g.includes('أنثى') || g.includes('بنت')) return 'f';
-            if (g === 'm' || g === 'male' || g === 'ولد' || g === 'ذكر' || g.includes('male') || g.includes('ذكر') || g.includes('ولد')) return 'm';
         }
 
         // 5. General fallback name heuristic

@@ -9,11 +9,11 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="css/custom.css">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-    <script src="js/attendance_scope.js?v=20261127"></script>
+    <script src="js/attendance_scope.js?v=20261212_clock_sync"></script>
     <script src="js/teacher_earnings.js?v=20261128_payroll"></script>
     <script src="js/popup.js"></script>
     <script src="js/meet_manager.js?v=20261012_v4"></script>
-    <script src="js/student_genders.js?v=20260922_age1"></script>
+    <script src="js/student_genders.js?v=20261212_gender_fix"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase_client.js?v=20261201_quiz_meta"></script>
     <script src="js/api_mock.js?v=20261127_access"></script>
@@ -1243,7 +1243,8 @@
                         <p class="text-[11px] sm:text-xs text-slate-500">رصد الحصص المؤجلة، مرات التأخير، الطلاب المتوقفين تحت كل معلم، ومؤشر الجودة الكلي</p>
                     </div>
                 </div>
-                <div class="flex items-center gap-2 w-full sm:w-auto justify-end" onclick="event.stopPropagation()">
+                <div class="flex items-center gap-2 w-full sm:w-auto justify-end flex-wrap" onclick="event.stopPropagation()">
+                    <button type="button" onclick="exportTeacherPerformanceExcel()" class="w-full sm:w-auto text-xs bg-[#1F274B] hover:bg-[#161C36] text-white font-bold px-3 py-2 sm:py-1.5 rounded-lg transition shadow-xs flex items-center justify-center gap-1.5 cursor-pointer"><span>تصدير Excel</span></button>
                     <button type="button" onclick="openAddTeacherModal()" class="w-full sm:w-auto text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-2 sm:py-1.5 rounded-lg transition shadow-xs flex items-center justify-center gap-1.5 cursor-pointer"><span>+ إضافة معلم جديد</span></button>
                     <button onclick="ensureOpenAndLoadPerformance()" class="w-full sm:w-auto text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-2 sm:py-1.5 rounded-lg transition">تحديث التقرير</button>
                 </div>
@@ -4715,6 +4716,7 @@
                     teachers = await res.json();
                 }
 
+                window._latestTeacherPerformanceData = Array.isArray(teachers) ? teachers : [];
                 if (!tbody) return;
                 tbody.innerHTML = '';
 
@@ -10741,7 +10743,25 @@
 
                 if (window.MonirDB && window.MonirDB.isConfigured()) {
                     const client = window.MonirDB.getClient();
-                    await client.from('students').update(studentUpdate).eq('id', sid);
+                    const { error: stUpdErr } = await client.from('students').update(studentUpdate).eq('id', sid);
+                    if (stUpdErr) console.warn('[saveInlineEdit] students update warning:', stUpdErr);
+
+                    // Sync gender override immediately to memory & localStorage so UI reflects without delay
+                    try {
+                        const cleanCode = String(code || s?.student_code || '').trim().toUpperCase();
+                        const storedG = JSON.parse(localStorage.getItem('monir_students_gender_overrides') || '{}');
+                        if (cleanCode) storedG[cleanCode] = gender;
+                        storedG[String(sid)] = gender;
+                        localStorage.setItem('monir_students_gender_overrides', JSON.stringify(storedG));
+                        if (window.STUDENT_GENDER_MAP) {
+                            if (cleanCode) window.STUDENT_GENDER_MAP[cleanCode] = gender;
+                            window.STUDENT_GENDER_MAP[String(sid)] = gender;
+                        }
+                        if (s) {
+                            s.gender = gender;
+                            s.parent_name = studentUpdate.parent_name;
+                        }
+                    } catch (gErr) {}
 
                     const enrList = (s && s.enrollments && s.enrollments.length > 0) ? s.enrollments : [{ id: s?.enrollment_id }];
                     for (const enr of enrList) {
@@ -15141,6 +15161,133 @@ function exportDailyTeachersScheduleExcel() {
             document.getElementById('unrecordedTeachersReminderModal')?.classList.add('hidden');
         }
         window.closeUnrecordedTeachersReminderModal = closeUnrecordedTeachersReminderModal;
+
+        // Direct one-click student gender toggle (طالب <-> طالبة) in Students table
+        async function toggleStudentGender(sid, ev) {
+            if (ev) ev.stopPropagation();
+            const allSts = window.bsAllStudents || (typeof bsAllStudents !== 'undefined' ? bsAllStudents : []);
+            const s = allSts.find(st => String(st.id) === String(sid));
+            if (!s) return;
+            const currentIsFemale = (s.gender === 'f' || s.gender === 'female' || s.parent_name === 'female');
+            const newGender = currentIsFemale ? 'm' : 'f';
+            const newParentVal = newGender === 'f' ? 'female' : 'male';
+            try {
+                if (window.MonirDB && window.MonirDB.isConfigured()) {
+                    const client = window.MonirDB.getClient();
+                    const { error } = await client.from('students').update({ parent_name: newParentVal }).eq('id', s.id);
+                    if (error) throw error;
+                }
+                s.gender = newGender;
+                s.parent_name = newParentVal;
+                const cleanCode = String(s.student_code || '').trim().toUpperCase();
+                try {
+                    const storedG = JSON.parse(localStorage.getItem('monir_students_gender_overrides') || '{}');
+                    if (cleanCode) storedG[cleanCode] = newGender;
+                    storedG[String(s.id)] = newGender;
+                    localStorage.setItem('monir_students_gender_overrides', JSON.stringify(storedG));
+                } catch (e) {}
+                if (window.STUDENT_GENDER_MAP) {
+                    if (cleanCode) window.STUDENT_GENDER_MAP[cleanCode] = newGender;
+                    window.STUDENT_GENDER_MAP[String(s.id)] = newGender;
+                }
+                if (typeof filterBulkStudents === 'function') filterBulkStudents();
+                else if (typeof renderBulkStudents === 'function') renderBulkStudents(allSts);
+                if (window.MonirPopup && typeof window.MonirPopup.toast === 'function') {
+                    window.MonirPopup.toast(`تم تعديل النوع للطالب (${s.name}) إلى: ${newGender === 'f' ? 'طالبة' : 'طالب'}`, 'success');
+                }
+            } catch (err) {
+                console.error('[toggleStudentGender]', err);
+                alert('تعذّر تعديل النوع: ' + (err.message || err));
+            }
+        }
+        window.toggleStudentGender = toggleStudentGender;
+
+        // Export Teacher Performance & Dropout Report to Excel (.xls)
+        async function exportTeacherPerformanceExcel() {
+            if (!Array.isArray(window._latestTeacherPerformanceData) || window._latestTeacherPerformanceData.length === 0) {
+                if (typeof loadPerformanceReport === 'function') {
+                    await loadPerformanceReport();
+                }
+            }
+            const list = window._latestTeacherPerformanceData || [];
+            if (!list.length) {
+                alert('لا توجد بيانات معلمين لتصديرها حالياً.');
+                return;
+            }
+            const perfFrom = document.getElementById('perfDateFrom')?.value || '';
+            const perfTo = document.getElementById('perfDateTo')?.value || '';
+            const periodLabel = (perfFrom || perfTo)
+                ? `الفترة: ${perfFrom || 'البداية'} إلى ${perfTo || 'اليوم'}`
+                : 'كافة الفترات';
+            const todayStr = (window.MonirAttendance && typeof window.MonirAttendance.date === 'function')
+                ? window.MonirAttendance.date()
+                : new Date().toISOString().slice(0, 10);
+
+            const escX = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            const rowsHtml = list.map((t, idx) => `
+                <tr>
+                    <td style="text-align:center;">${idx + 1}</td>
+                    <td>${escX(t.name)}</td>
+                    <td>${escX(t.specialty || 'معلم القرآن الكريم')}</td>
+                    <td style="text-align:center;">${t.total_assigned_students || 0}</td>
+                    <td style="text-align:center;">${t.postponed_lectures_count || 0}</td>
+                    <td style="text-align:center;">${t.late_starts_count || 0}</td>
+                    <td style="text-align:center;">${t.paused_dropouts_count || 0}</td>
+                    <td style="text-align:center;">${t.transferred_dropouts_count || 0}</td>
+                    <td style="text-align:center;">${t.dropouts_count || 0}</td>
+                    <td style="text-align:center;">${t.dropout_rate_pct || 0}%</td>
+                    <td style="text-align:center;">${t.commitment_score || 0}%</td>
+                </tr>
+            `).join('');
+
+            const excelHtml = `
+                <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" dir="rtl" lang="ar">
+                <head>
+                    <meta charset="UTF-8">
+                    <style>
+                        table { border-collapse: collapse; font-family: Arial, sans-serif; font-size: 12px; width: 100%; }
+                        th { background-color: #1F274B; color: #FFFFFF; font-weight: bold; padding: 8px; border: 1px solid #CBD5E1; }
+                        td { padding: 6px 8px; border: 1px solid #CBD5E1; }
+                        tr:nth-child(even) td { background-color: #F8FAFC; }
+                    </style>
+                </head>
+                <body>
+                    <table>
+                        <tr><td colspan="11" style="background:#0F172A;color:#FFF;font-size:15px;font-weight:bold;text-align:center;padding:12px;">أكاديمية منير - تقرير أداء والتزام المعلمين ومعدلات التسرب</td></tr>
+                        <tr><td colspan="11" style="background:#F1F5F9;font-weight:bold;text-align:center;padding:8px;">${escX(periodLabel)} | تاريخ التصدير: ${todayStr}</td></tr>
+                        <thead>
+                            <tr>
+                                <th>م</th>
+                                <th>اسم المعلم</th>
+                                <th>التخصص</th>
+                                <th>الطلاب المسندين</th>
+                                <th>الحصص المؤجلة</th>
+                                <th>مرات التأخير</th>
+                                <th>طلاب متوقفون</th>
+                                <th>طلاب منقولون</th>
+                                <th>إجمالي التسرب</th>
+                                <th>معدل التسرب</th>
+                                <th>مؤشر الالتزام والجودة</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+                </body>
+                </html>
+            `;
+            const blob = new Blob(['\uFEFF' + excelHtml], { type: 'application/vnd.ms-excel;charset=utf-8' });
+            if (typeof triggerBlobDownload === 'function') {
+                triggerBlobDownload(blob, `تقرير_أداء_المعلمين_${todayStr}.xls`);
+            } else {
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `تقرير_أداء_المعلمين_${todayStr}.xls`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+            }
+        }
+        window.exportTeacherPerformanceExcel = exportTeacherPerformanceExcel;
     </script>
 
 </body>

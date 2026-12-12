@@ -9,10 +9,10 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="css/custom.css">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-    <script src="js/attendance_scope.js?v=20261127"></script>
+    <script src="js/attendance_scope.js?v=20261212_clock_sync"></script>
     <script src="js/teacher_earnings.js?v=20261128_payroll"></script>
     <script src="js/popup.js?v=20260915_t1"></script>
-    <script src="js/student_genders.js?v=20260922_age1"></script>
+    <script src="js/student_genders.js?v=20261212_gender_fix"></script>
     <script src="js/meet_manager.js?v=20261127_teacher_cycle"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase_client.js?v=20261128_scoped"></script>
@@ -1661,8 +1661,15 @@
 
                 _postMidnightReminderChecked = true;
 
-                // Determine yesterday's date and weekday in Africa/Cairo
-                const nowMs = Date.now();
+                // Always sync with Supabase server clock so a wrong device date never fires premature reminders
+                if (window.MonirAttendance && typeof window.MonirAttendance.syncServerClock === 'function') {
+                    await window.MonirAttendance.syncServerClock();
+                }
+
+                // Determine yesterday's date and weekday in Africa/Cairo using server-synced clock
+                const nowMs = (window.MonirAttendance && typeof window.MonirAttendance.now === 'function')
+                    ? window.MonirAttendance.now().getTime()
+                    : Date.now();
                 const yesterdayDateObj = new Date(nowMs - 24 * 60 * 60 * 1000);
                 const yParts = new Intl.DateTimeFormat('en-CA', {
                     timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short'
@@ -1744,9 +1751,8 @@
                         .gte('joined_at', yStartIso)
                         .lte('joined_at', yEndIso);
                     for (const r of (attRows || [])) {
-                        // Count as recorded by teacher/supervisor if not purely auto-entry
-                        const cn = String(r.course_name || '');
-                        if (!cn.includes('[رصد آلي - دخول الطالب]')) {
+                        // Any recorded status (teacher, supervisor, or student smart-entry) counts as already recorded
+                        if (r.student_id && r.status) {
                             recordedSet.add(r.student_id);
                         }
                     }
