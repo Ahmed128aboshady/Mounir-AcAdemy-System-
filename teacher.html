@@ -949,9 +949,9 @@
                                     const sOv = studentScheds[s.id] || {};
                                     const gOv = groupScheds[safeGid] || {};
 
-                                    const subDays = sOv.subscription_days || e.subscription_days || gOv.subscription_days || '';
-                                    const lecTime = sOv.lecture_time || e.lecture_time || gOv.lecture_time || '';
-                                    const sesDur  = sOv.session_duration || e.session_duration || gOv.session_duration || '';
+                                    const subDays = e.subscription_days || sOv.subscription_days || gOv.subscription_days || '';
+                                    const lecTime = e.lecture_time || sOv.lecture_time || gOv.lecture_time || '';
+                                    const sesDur  = e.session_duration || sOv.session_duration || gOv.session_duration || '';
 
                                     const groupScope = MonirAttendance.key(safeGid, e.course_name);
                                     if (!groupsMap[groupScope]) {
