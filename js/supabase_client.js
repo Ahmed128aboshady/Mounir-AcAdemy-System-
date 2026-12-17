@@ -1174,7 +1174,17 @@
             const client = this.getClient();
             if (!client) return { error: 'Supabase client not initialized' };
             try {
-                const { data: qData, error: qErr } = await client.from('quizzes').insert([quizData]).select().single();
+                const payload = { ...quizData };
+                if (!payload.id) {
+                    const { data: maxRow } = await client
+                        .from('quizzes')
+                        .select('id')
+                        .order('id', { ascending: false })
+                        .limit(1)
+                        .maybeSingle();
+                    payload.id = (Number(maxRow?.id) || 0) + 1;
+                }
+                const { data: qData, error: qErr } = await client.from('quizzes').insert([payload]).select().single();
                 if (qErr) return { error: qErr.message };
 
                 if (questionsList && questionsList.length > 0) {
