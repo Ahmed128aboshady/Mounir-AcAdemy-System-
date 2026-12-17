@@ -3040,7 +3040,7 @@ function requestClassroomJoin(targetUrl, courseName) {
     if (sibBox) sibBox.classList.add('hidden');
     if (sibList) sibList.innerHTML = '';
     pendingClassroomTarget.siblings = [];
-    loadSameGroupSiblingsForEntry(student, pendingClassroomTarget);
+    pendingClassroomTarget.siblingsReadyPromise = loadSameGroupSiblingsForEntry(student, pendingClassroomTarget);
 
     const proceed = document.getElementById('confirmClassroomProceedBtn');
     proceed.textContent = returning ? 'متابعة بدون خصم إضافي' : 'تأكيد تسجيل الحصة';
@@ -3125,8 +3125,8 @@ async function loadSameGroupSiblingsForEntry(student, targetObj) {
                     ? '<span class="text-red-700 font-bold">(الرصيد 0 — يحتاج تجديد)</span>'
                     : `<span class="text-slate-600">(الرصيد المتبقي: <strong>${s.remaining_credits}</strong>)</span>`;
             return `
-                <label class="flex items-center gap-2 p-2 rounded-lg border ${disabled ? 'bg-slate-100 border-slate-200 opacity-75' : 'bg-white border-indigo-200 hover:border-indigo-400 cursor-pointer'}">
-                    <input type="checkbox" class="classroom-sibling-checkbox w-4 h-4 accent-indigo-600 rounded" value="${s.id}" ${disabled ? 'disabled' : ''}>
+                <label class="flex items-center gap-2 p-2 rounded-lg border ${disabled ? 'bg-slate-100 border-slate-200 opacity-75' : 'bg-white border-indigo-300 hover:border-indigo-500 cursor-pointer'}">
+                    <input type="checkbox" class="classroom-sibling-checkbox w-4 h-4 accent-indigo-600 rounded" value="${s.id}" ${disabled ? 'disabled' : 'checked'}>
                     <span class="text-xs font-bold text-slate-900">${escSib(s.name)}</span>
                     <span class="text-[11px]">${note}</span>
                 </label>
@@ -3210,6 +3210,11 @@ async function proceedClassroomEntry() {
         }
 
         if (pendingClassroomTarget !== target) return;
+
+        // Wait for siblings lookup to finish if user clicked Proceed very fast
+        if (target.siblingsReadyPromise) {
+            try { await target.siblingsReadyPromise; } catch (e) {}
+        }
 
         // Also record attendance & deduct 1 credit for any checked siblings attending from the same device
         const siblingResults = [];
