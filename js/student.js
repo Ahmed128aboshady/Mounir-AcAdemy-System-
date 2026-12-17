@@ -5714,15 +5714,25 @@ function renderGeneralTrackView() {
     const container = document.getElementById('generalTrackCardContainer');
     if (!container) return;
 
-    // Find quiz matching trackKey
+    const curStudentAge = (window.currentStudentAge !== undefined)
+        ? Number(window.currentStudentAge)
+        : ((window.currentStudentData?.student?.age) ? parseInt(window.currentStudentData.student.age, 10) : 9);
+
+    // Find quiz/summary matching trackKey & student's age cohort (excluding monthly exams)
     let matchingQuizzes = (cachedGeneralQuizzes || []).filter(q => {
         const meta = parseQuizMeta(q);
-        if (meta.track) return meta.track === currentGeneralTrack;
-        if (currentGeneralTrack === 'tajweed') return q.title && q.title.includes('تجويد');
-        if (currentGeneralTrack === 'tafsir') return q.title && q.title.includes('تفسير');
-        if (currentGeneralTrack === 'hadith') return q.title && q.title.includes('حديث');
-        return false;
-    });
+        if (meta.is_monthly_exam) return false;
+        const trackMatch = meta.track
+            ? (meta.track === currentGeneralTrack)
+            : (currentGeneralTrack === 'tajweed' ? (q.title && q.title.includes('تجويد'))
+                : currentGeneralTrack === 'tafsir' ? (q.title && q.title.includes('تفسير'))
+                : currentGeneralTrack === 'hadith' ? (q.title && q.title.includes('حديث'))
+                : false);
+        if (!trackMatch) return false;
+        if (meta.age_group === 'under_10' && curStudentAge >= 10) return false;
+        if (meta.age_group === '10_plus' && curStudentAge < 10) return false;
+        return true;
+    }).sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
 
     // High quality built-in fallback so the card is never blank or stuck on loading
     let quiz;
