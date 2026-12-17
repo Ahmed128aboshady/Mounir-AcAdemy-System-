@@ -6117,7 +6117,15 @@ function renderGeneralTrackView() {
                 `;
             })()}
 
-            <!-- Download PDF Summary & Launch Quiz Row -->
+            <!-- Download Video / PDF Summary & Launch Quiz Row -->
+            ${meta.video_url ? `
+                <a href="${meta.video_url}" target="_blank" rel="noopener noreferrer" class="bg-purple-700 hover:bg-purple-800 text-white font-black text-xs p-3.5 rounded-2xl transition flex items-center justify-center gap-2 shadow-sm">
+                    <div class="text-center">
+                        <div class="font-black text-white text-xs">مشاهدة ملخص الفيديو ${meta.age_group === 'under_10' ? '(أقل من 10 سنوات)' : (meta.age_group === '10_plus' ? '(10 سنوات فأكثر)' : '')}</div>
+                        <div class="text-[10px] text-purple-100 font-normal">اضغط لفتح فيديو الشرح والملخص مباشرةً</div>
+                    </div>
+                </a>
+            ` : ''}
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <!-- PDF Section -->
                 ${(meta.records_unlocked && meta.pdf_url) ? `
