@@ -4361,22 +4361,23 @@ function updatePayMethodVisual(radioInput) {
 }
 
 function openPaymobModal(courseName = selectedCourseName) {
+    // Route all renewal requests through Supervisor Support Tickets until Paymob is enabled
     renewalCourseName = courseName || 'مسار القرآن الكريم والتدبر';
-    const cBadge = document.getElementById('paymobCourseNameBadge');
-    if (cBadge) cBadge.innerText = renewalCourseName;
-    
-    const sInfo = document.getElementById('paymobStudentInfo');
-    const sNameElem = document.getElementById('studentName');
-    const sCodeElem = document.getElementById('studentCode');
-    if (sInfo && sNameElem) {
-        sInfo.innerText = sNameElem.innerText + (sCodeElem ? ' (' + sCodeElem.textContent + ')' : '');
+    openSupportModal();
+    if (typeof switchSupportTab === 'function') {
+        switchSupportTab('form');
     }
-
-    const cat = getStudentPackagesCategory(renewalCourseName);
-    renderRenewalPackageCards(cat);
-    selectRenewalPackage(selectedRenewalPackageId);
-    updateWhatsAppTransferLink();
-    document.getElementById('paymobModal').classList.remove('hidden');
+    const catEl = document.getElementById('ticketCategory');
+    const subEl = document.getElementById('ticketSubject');
+    const msgEl = document.getElementById('ticketMessage');
+    if (catEl) catEl.value = 'تسجيل ودفع';
+    if (subEl) subEl.value = 'طلب تجديد الاشتراك — ' + renewalCourseName;
+    if (msgEl) {
+        const sName = document.getElementById('studentName')?.innerText?.trim() || '';
+        const sCode = document.getElementById('studentCode')?.textContent?.trim() || '';
+        msgEl.value = `السلام عليكم، أرغب في تجديد اشتراك الطالب: ${sName}${sCode ? ' (' + sCode + ')' : ''} في ${renewalCourseName}.\nالباقة المطلوبة: `;
+        msgEl.focus();
+    }
 }
 
 function closePaymobModal() {
