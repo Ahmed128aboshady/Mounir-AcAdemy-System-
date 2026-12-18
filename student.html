@@ -503,10 +503,10 @@
                         <div>
                             <span class="bg-slate-950 text-amber-300 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase">تجديد الاشتراك</span>
                             <h4 class="text-lg font-black mt-1" id="renewalBannerTitle">رصيدك على وشك الانتهاء — جدد الآن!</h4>
-                            <p class="text-xs text-amber-950 font-semibold mt-0.5" id="renewalBannerSubtitle">اختر الباقة المناسبة بضغطة زر وسيتم شحن الرصيد وفتح المحاضرات فوراً.</p>
+                            <p class="text-xs text-amber-950 font-semibold mt-0.5" id="renewalBannerSubtitle">أرسل طلب التجديد عبر تذكرة الإشراف وسيتواصل معك الفريق لتأكيد الشحن وتفعيل الحصص.</p>
                         </div>
                         <button onclick="openPaymobModal()" class="w-full sm:w-auto bg-slate-950 hover:bg-slate-900 text-white font-extrabold text-xs px-6 py-3 rounded-xl shadow-md whitespace-nowrap transition transform hover:scale-105">
-                            تجديد الآن واختيار الباقة
+                            طلب تجديد الاشتراك
                         </button>
                     </div>
 
@@ -588,11 +588,11 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
                         <div class="bg-slate-50 border border-slate-200/80 p-3.5 rounded-xl">
                             <span class="text-slate-400 font-bold block mb-1">الاسم الكامل للطالب</span>
-                            <strong class="text-sm font-black text-slate-900 block" id="detailsStudentName">طالب الأكاديمية</strong>
+                            <strong class="text-sm font-black text-slate-900 block" id="detailsStudentName">—</strong>
                         </div>
                         <div class="bg-slate-50 border border-slate-200/80 p-3.5 rounded-xl">
                             <span class="text-slate-400 font-bold block mb-1">كود الطالب (ID)</span>
-                            <strong class="text-sm font-mono font-black text-[#1F274B] block" id="detailsStudentCode">ST1088</strong>
+                            <strong class="text-sm font-mono font-black text-[#1F274B] block" id="detailsStudentCode">—</strong>
                         </div>
                         <div class="bg-slate-50 border border-slate-200/80 p-3.5 rounded-xl">
                             <span class="text-slate-400 font-bold block mb-1">ولي الأمر المعتمد</span>
@@ -608,7 +608,7 @@
                         </div>
                         <div class="bg-slate-50 border border-slate-200/80 p-3.5 rounded-xl">
                             <span class="text-slate-400 font-bold block mb-1">حالة الحساب والاشتراك</span>
-                            <strong class="text-sm font-bold text-emerald-700 block" id="detailsAccountStatus">نشط وساري</strong>
+                            <strong class="text-sm font-bold text-slate-600 block" id="detailsAccountStatus">جاري التحميل...</strong>
                         </div>
                         <div class="bg-slate-50 border border-slate-200/80 p-3.5 rounded-xl">
                             <span class="text-slate-400 font-bold block mb-1">المعلم المشرف المعتمد</span>
@@ -662,7 +662,7 @@
                             <h3 class="font-black text-sm text-slate-900">متابعة باقتك ورصيدك</h3>
                             <p class="text-[11px] text-slate-600 mt-0.5">رصيد الحصص المتاح لديك حالياً</p>
                         </div>
-                        <span class="bg-emerald-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full">ساري</span>
+                        <span id="goalSubscriptionBadge" class="bg-slate-200 text-slate-700 text-[10px] font-black px-2 py-0.5 rounded-full">—</span>
                     </div>
 
                     <div class="flex items-baseline gap-1.5 mt-3">
@@ -1244,11 +1244,11 @@
                 </div>
                 <div class="flex justify-between">
                     <span class="font-sans text-slate-500">اسم الطالب:</span>
-                    <strong class="text-slate-950 font-bold font-sans" id="receiptStudentName">عمر أحمد</strong>
+                    <strong class="text-slate-950 font-bold font-sans" id="receiptStudentName">—</strong>
                 </div>
                 <div class="flex justify-between">
                     <span class="font-sans text-slate-500">كود الطالب:</span>
-                    <strong class="text-slate-950" id="receiptStudentCode">ST1088</strong>
+                    <strong class="text-slate-950" id="receiptStudentCode">—</strong>
                 </div>
                 <div class="flex justify-between">
                     <span class="font-sans text-slate-500">المسار التدريبي:</span>
@@ -1692,7 +1692,7 @@
     </script>
 
     <script src="js/api_mock.js?v=20261129_classroom"></script>
-    <script src="js/student.js?v=20261218_gradebook_m1_m2"></script>
+    <script src="js/student.js?v=20261218_qa_fixes"></script>
     <script src="js/student_ledger.js?v=20261129_estimate"></script>
 
     <!-- Confirm Classroom Entry Modal (توثيق دخول القاعة الذكية) -->

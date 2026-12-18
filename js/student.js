@@ -2937,6 +2937,20 @@ function updateBottomMeetButtonState(rc, courseName) {
     const student = window.currentStudentData?.student;
     if (!student) return;
     const paused = isStudentAccountPaused(student);
+    const goalBadge = document.getElementById('goalSubscriptionBadge');
+    if (goalBadge) {
+        goalBadge.textContent = paused ? 'موقوف مؤقتاً' : 'ساري';
+        goalBadge.className = paused
+            ? 'bg-red-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full'
+            : 'bg-emerald-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full';
+    }
+    const detailsStatus = document.getElementById('detailsAccountStatus');
+    if (detailsStatus) {
+        detailsStatus.textContent = paused ? 'موقوف مؤقتاً' : 'نشط وساري';
+        detailsStatus.className = paused
+            ? 'text-sm font-bold text-red-700 block'
+            : 'text-sm font-bold text-emerald-700 block';
+    }
     const noCredits = Number(rc) <= 0;
     const hasActivePass = noCredits && hasActiveSessionPassToday(courseName);
     renderStudentNextSession(student, courseName, !paused && hasActivePass);
