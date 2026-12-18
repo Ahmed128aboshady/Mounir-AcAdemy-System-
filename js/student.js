@@ -2255,6 +2255,10 @@ async function loadSelectedCourseLectures() {
                 if (curAbsCount >= 3) {
                     absBanner.classList.remove('hidden');
                     absBanner.classList.add('flex');
+                    const titleEl = absBanner.querySelector('h4, strong, .font-black');
+                    if (titleEl && titleEl.innerText.includes('غياب')) {
+                        titleEl.innerText = `تنبيه هام: تم تسجيل ${curAbsCount} حصص غياب`;
+                    }
                     const subEl = document.getElementById('absenceWarningSubtitle');
                     if (subEl) {
                         subEl.innerText = `تم تسجيل ${curAbsCount} حصص غياب. يُرجى مراجعة إدارة الأكاديمية فوراً لتسوية الموقف وترتيب تعويض الحصص لضمان عدم إيقاف الاشتراك.`;
@@ -2635,6 +2639,14 @@ async function loadSelectedCourseLectures() {
 
 
 function renderLectureCard(l, isCurrentDue = false, isScheduledToday = false) {
+    // Never mark a future-dated lecture as "today" (e.g. next week's Friday lecture)
+    if (isScheduledToday && l && l.scheduled_date && typeof getMonirLocalDateStr === 'function') {
+        const todayIso = getMonirLocalDateStr();
+        const lecDateIso = String(l.scheduled_date).slice(0, 10);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(lecDateIso) && lecDateIso !== todayIso) {
+            isScheduledToday = false;
+        }
+    }
     const div = document.createElement('div');
     
     let statusBadge = '';

@@ -901,7 +901,7 @@
                             });
                         }
 
-                        if (enrData && enrData.length > 0) {
+                        if (Array.isArray(enrData)) {
                             // Check local overrides
                             let groupScheds = {}, studentScheds = {};
                             try {

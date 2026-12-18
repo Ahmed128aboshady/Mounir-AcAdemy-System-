@@ -2667,11 +2667,13 @@
             let mins = parts.length > 1 ? parseInt(parts[1], 10) : 0;
             if (isNaN(mins)) mins = 0;
 
-            const isPm = s.includes('مساء') || s.includes('عصر') || s.includes('م');
-            const isAm = s.includes('صباح') || s.includes('ص');
+            const isAm = /(?:صباح|(?:\s|^)ص(?:\s|$)|\bam\b)/i.test(s);
+            const isPm = !isAm && /(?:مساء|عصر|(?:\s|^)م(?:\s|$)|\bpm\b)/i.test(s);
 
             if (isPm && h < 12) {
                 h += 12;
+            } else if (isAm && h === 12) {
+                h = 0;
             } else if (!isAm && !isPm) {
                 if (h >= 1 && h <= 11) {
                     h += 12;
