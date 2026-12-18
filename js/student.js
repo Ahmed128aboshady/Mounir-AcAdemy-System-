@@ -2255,9 +2255,9 @@ async function loadSelectedCourseLectures() {
                 if (curAbsCount >= 3) {
                     absBanner.classList.remove('hidden');
                     absBanner.classList.add('flex');
-                    const titleEl = absBanner.querySelector('h4, strong, .font-black');
-                    if (titleEl && titleEl.innerText.includes('غياب')) {
-                        titleEl.innerText = `تنبيه هام: تم تسجيل ${curAbsCount} حصص غياب`;
+                    const titleEl = document.getElementById('absenceWarningTitle');
+                    if (titleEl) {
+                        titleEl.innerText = `تنبيه هام لولي الأمر: تسجيل ${curAbsCount} حصص غياب لطالبكم`;
                     }
                     const subEl = document.getElementById('absenceWarningSubtitle');
                     if (subEl) {
@@ -2486,11 +2486,13 @@ async function loadSelectedCourseLectures() {
         const todayMonthName = monthNames[now.getMonth()];
         const todayDateStr = `${todayDateNum} ${todayMonthName}`; // e.g. "22 سبتمبر"
 
-        // Helper to check if a lecture is scheduled for today
+        // Helper to check if a lecture is scheduled for today (exact date, never next week's same weekday)
         const isLectureScheduledToday = (l) => {
             if (!l || !l.scheduled_time) return false;
-            const st = l.scheduled_time;
-            return st.includes(todayDateStr) || (st.includes(todayDayName) && (st.includes(String(todayDateNum)) || st.includes(todayMonthName)));
+            const st = String(l.scheduled_time).replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+            if (st.includes(todayDateStr)) return true;
+            const hasExactDayNum = new RegExp(`(?:^|\\D)${todayDateNum}(?:\\D|$)`).test(st);
+            return st.includes(todayDayName) && hasExactDayNum && st.includes(todayMonthName);
         };
 
         // If any unlocked lecture is scheduled for today and not completed, it takes highest priority as due!
