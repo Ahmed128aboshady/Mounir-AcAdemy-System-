@@ -4365,7 +4365,7 @@ function openPaymobModal(courseName = selectedCourseName) {
     renewalCourseName = courseName || 'مسار القرآن الكريم والتدبر';
     openSupportModal();
     if (typeof switchSupportTab === 'function') {
-        switchSupportTab('form');
+        switchSupportTab('new');
     }
     const catEl = document.getElementById('ticketCategory');
     const subEl = document.getElementById('ticketSubject');
@@ -9516,12 +9516,13 @@ function renderGradebookTranscript() {
     let completedExamsCount = 0;
 
     // Month 1 Submissions & Track Data
-    // 1. Quran Track
-    const quranSub = (cachedStudentSubmissions || []).find(s => 
-        Number(s.quiz_id) === 1004 || 
-        (s.quiz_title || '').includes('حفاظ القرآن') || 
-        ((s.answers_json || s.answers || {}).exam_title || '').includes('حفاظ القرآن')
-    );
+    // 1. Quran Track (Month 1: 1007 October or 1004 September)
+    const quranSub = (cachedStudentSubmissions || []).find(s => Number(s.quiz_id) === 1007)
+        || (cachedStudentSubmissions || []).find(s =>
+            Number(s.quiz_id) === 1004 ||
+            ((s.quiz_title || '').includes('حفاظ القرآن') && !(s.quiz_title || '').includes('الشهر الثاني')) ||
+            (((s.answers_json || s.answers || {}).exam_title || '').includes('حفاظ القرآن') && !((s.answers_json || s.answers || {}).exam_title || '').includes('الشهر الثاني'))
+        );
     const qAns = quranSub ? (quranSub.answers_json || quranSub.answers || {}) : {};
     const qScore = quranSub ? Number(qAns.exact_total_score || qAns.total_score || quranSub.score || 0) : null;
     const qMax = 20;
@@ -9574,8 +9575,18 @@ function renderGradebookTranscript() {
         completedExamsCount++;
     }
 
-    // Month 2 Submissions (Upcoming / Continuous Track)
-    const m2QuranSub = (cachedStudentSubmissions || []).find(s => Number(s.quiz_id) === 1014 || (s.quiz_title || '').includes('الشهر الثاني'));
+    // Month 2 Submissions (Upcoming / Continuous Track — 1008 November Quran)
+    const m2QuranSub = (cachedStudentSubmissions || []).find(s =>
+        Number(s.quiz_id) === 1008 || Number(s.quiz_id) === 1014 ||
+        (s.quiz_title || '').includes('الشهر الثاني') ||
+        ((s.answers_json || s.answers || {}).exam_title || '').includes('الشهر الثاني')
+    );
+    if (m2QuranSub) {
+        const m2Ans = m2QuranSub.answers_json || m2QuranSub.answers || {};
+        totalEarned += Number(m2Ans.exact_total_score || m2Ans.total_score || m2QuranSub.score || 0);
+        totalMax += 20;
+        completedExamsCount++;
+    }
     const m2TajweedSub = (cachedStudentSubmissions || []).find(s => Number(s.quiz_id) === 1013);
     const m2TafsirSub = (cachedStudentSubmissions || []).find(s => Number(s.quiz_id) === 1011);
     const m2HadithSub = (cachedStudentSubmissions || []).find(s => Number(s.quiz_id) === 1012);
