@@ -4398,7 +4398,7 @@ function openPaymobModal(courseName = selectedCourseName) {
     const catEl = document.getElementById('ticketCategory');
     const subEl = document.getElementById('ticketSubject');
     const msgEl = document.getElementById('ticketMessage');
-    if (catEl) catEl.value = 'تسجيل ودفع';
+    if (catEl) catEl.value = 'تجديد ورصيد';
     if (subEl) subEl.value = 'طلب تجديد الاشتراك — ' + renewalCourseName;
     if (msgEl) {
         const sName = document.getElementById('studentName')?.innerText?.trim() || '';
@@ -9643,10 +9643,10 @@ function renderGradebookTranscript() {
                 كافة الشهور
             </button>
             <button type="button" onclick="setGradebookMonthFilter('m1')" class="py-2 px-2 rounded-xl text-xs font-black transition cursor-pointer text-center flex items-center justify-center ${activeGradebookFilter === 'm1' ? 'bg-white text-emerald-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
-                الشهر الأول
+                أكتوبر
             </button>
             <button type="button" onclick="setGradebookMonthFilter('m2')" class="py-2 px-2 rounded-xl text-xs font-black transition cursor-pointer text-center flex items-center justify-center ${activeGradebookFilter === 'm2' ? 'bg-white text-teal-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
-                الشهر الثاني
+                نوفمبر
             </button>
         </div>
     `;
@@ -9656,7 +9656,7 @@ function renderGradebookTranscript() {
         html += `
             <div class="mb-5 space-y-3.5 text-center">
                 <div class="pb-2.5 border-b border-slate-200/90 flex flex-col items-center justify-center gap-1.5 text-center">
-                    <h4 class="font-black text-[#14263d] text-sm sm:text-base">دورة الشهر الأول — السجل الرباعي المعتمد</h4>
+                    <h4 class="font-black text-[#14263d] text-sm sm:text-base">دورة شهر أكتوبر — السجل الرباعي المعتمد</h4>
                     <span class="text-[11px] font-black text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-0.5 rounded-full whitespace-nowrap">
                         4 مربعات تقييم
                     </span>
@@ -9776,26 +9776,40 @@ function renderGradebookTranscript() {
         `;
     }
 
-    // Render Month 2 Section (Upcoming / Second Cycle)
+    // Render Month 2 Section (November — Second Cycle)
     if (activeGradebookFilter === 'all' || activeGradebookFilter === 'm2') {
+        const m2Ans = m2QuranSub ? (m2QuranSub.answers_json || m2QuranSub.answers || {}) : {};
+        const m2QScore = m2QuranSub ? Number(m2Ans.exact_total_score || m2Ans.total_score || m2QuranSub.score || 0) : null;
+        const m2Hifz = m2Ans.hifz_part || 'محدد في الحلقة';
+        const m2GradeLbl = m2Ans.grade_label || (m2QScore !== null ? (m2QScore >= 18 ? 'ممتاز' : (m2QScore >= 15 ? 'جيد جداً' : 'جيد')) : '');
+        const m2Note = m2Ans.question_note || '';
         html += `
             <div class="mb-2 space-y-3.5 pt-2 text-center">
                 <div class="pb-2.5 border-b border-slate-200/90 flex flex-col items-center justify-center gap-1.5 text-center">
-                    <h4 class="font-black text-[#14263d] text-sm sm:text-base">دورة الشهر الثاني — الأرشيف التراكمي</h4>
-                    <span class="text-[11px] font-bold text-slate-600 bg-slate-100 border border-slate-200 px-3 py-0.5 rounded-full whitespace-nowrap">
-                        الدورة التالية
+                    <h4 class="font-black text-[#14263d] text-sm sm:text-base">دورة شهر نوفمبر — الأرشيف التراكمي</h4>
+                    <span class="text-[11px] font-bold ${m2QScore !== null ? 'text-emerald-800 bg-emerald-50 border-emerald-200' : 'text-slate-600 bg-slate-100 border-slate-200'} border px-3 py-0.5 rounded-full whitespace-nowrap">
+                        ${m2QScore !== null ? 'تم رصد درجة القرآن' : 'الدورة الثانية'}
                     </span>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 opacity-95">
                     <!-- Month 2 Box 1: Quran -->
-                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col items-center justify-center gap-2 text-center">
+                    <div class="${m2QScore !== null ? 'bg-gradient-to-b from-emerald-50/70 to-white border-emerald-200 border-t-[3px] border-t-emerald-600' : 'bg-slate-50 border-slate-200'} border rounded-2xl p-4 flex flex-col items-center justify-center gap-2 text-center">
                         <div class="flex items-center justify-center gap-2 flex-wrap">
-                            <span class="text-[10px] font-bold text-slate-600 bg-slate-200/80 px-2.5 py-0.5 rounded-full">المربع 1 · القرآن الكريم</span>
-                            <span class="text-[10px] font-bold text-slate-600 bg-white border border-slate-200 px-2.5 py-0.5 rounded-full">قيد الإعداد</span>
+                            <span class="text-[10px] font-bold ${m2QScore !== null ? 'text-emerald-900 bg-emerald-100/90 border border-emerald-200' : 'text-slate-600 bg-slate-200/80'} px-2.5 py-0.5 rounded-full">المربع 1 · القرآن الكريم</span>
+                            <span class="text-[11px] font-black px-2.5 py-0.5 rounded-full ${m2QScore !== null ? 'bg-emerald-700 text-white' : 'text-slate-600 bg-white border border-slate-200'}">
+                                ${m2QScore !== null ? `${m2QScore} / 20` : 'قيد الرصد'}
+                            </span>
                         </div>
-                        <h5 class="font-black text-[#14263d] text-xs sm:text-sm">تقييم الحفظ والمراجعة (الدورة 2)</h5>
-                        <p class="text-[11px] text-slate-500 leading-relaxed">يفتح مع نهاية الأسبوع الرابع من الدورة الثانية مع الشيخ المعتمد.</p>
+                        <h5 class="font-black text-[#14263d] text-xs sm:text-sm">اختبار حفاظ القرآن الكريم — نوفمبر</h5>
+                        ${m2QScore !== null ? `
+                            <div class="text-[11px] text-slate-700 space-y-1">
+                                <div><strong>الحفظ:</strong> ${m2Hifz}${m2GradeLbl ? ` · <strong>التقدير:</strong> <span class="text-emerald-700 font-black">${m2GradeLbl}</span>` : ''}</div>
+                                ${m2Note ? `<div class="text-[10px] text-slate-500">${m2Note}</div>` : ''}
+                            </div>
+                        ` : `
+                            <p class="text-[11px] text-slate-500 leading-relaxed">في انتظار رصد تقييم الحفظ والمراجعة لشهر نوفمبر.</p>
+                        `}
                     </div>
 
                     <!-- Month 2 Box 2: Tajweed -->
