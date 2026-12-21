@@ -52,6 +52,18 @@
         body.view-only-mode button[onclick*="Save"] {
             display: none !important;
         }
+        /* Restricted supervisor accounts (Donia, Alaa, Manar): can view & do everything EXCEPT new student registration & credits */
+        body.restricted-supervisor-mode #asgTabBtn2,
+        body.restricted-supervisor-mode #asgTabContent2,
+        body.restricted-supervisor-mode button[onclick*="openBulkAction('credits')"],
+        body.restricted-supervisor-mode button[onclick*="openCompensationModal"],
+        body.restricted-supervisor-mode button[onclick*="closeInlineEdit(); openAddCreditsModal"],
+        body.restricted-supervisor-mode button[title*="إضافة وشحن رصيد حصص جديد للطالب"] {
+            display: none !important;
+        }
+        body.restricted-supervisor-mode [onclick*="openAddCreditsModal"] {
+            cursor: default !important;
+        }
     </style>
     <script>
         // Access Guard for Admin & Security Session Epoch Version
@@ -4536,6 +4548,18 @@
         body.view-only-mode button[onclick*="Save"] {
             display: none !important;
         }
+        /* Restricted supervisor accounts (Donia, Alaa, Manar): can view & do everything EXCEPT new student registration & credits */
+        body.restricted-supervisor-mode #asgTabBtn2,
+        body.restricted-supervisor-mode #asgTabContent2,
+        body.restricted-supervisor-mode button[onclick*="openBulkAction('credits')"],
+        body.restricted-supervisor-mode button[onclick*="openCompensationModal"],
+        body.restricted-supervisor-mode button[onclick*="closeInlineEdit(); openAddCreditsModal"],
+        body.restricted-supervisor-mode button[title*="إضافة وشحن رصيد حصص جديد للطالب"] {
+            display: none !important;
+        }
+        body.restricted-supervisor-mode [onclick*="openAddCreditsModal"] {
+            cursor: default !important;
+        }
     </style>
                 </head>
                 <body dir="rtl">
@@ -6210,6 +6234,18 @@
         body.view-only-mode button[onclick*="Save"] {
             display: none !important;
         }
+        /* Restricted supervisor accounts (Donia, Alaa, Manar): can view & do everything EXCEPT new student registration & credits */
+        body.restricted-supervisor-mode #asgTabBtn2,
+        body.restricted-supervisor-mode #asgTabContent2,
+        body.restricted-supervisor-mode button[onclick*="openBulkAction('credits')"],
+        body.restricted-supervisor-mode button[onclick*="openCompensationModal"],
+        body.restricted-supervisor-mode button[onclick*="closeInlineEdit(); openAddCreditsModal"],
+        body.restricted-supervisor-mode button[title*="إضافة وشحن رصيد حصص جديد للطالب"] {
+            display: none !important;
+        }
+        body.restricted-supervisor-mode [onclick*="openAddCreditsModal"] {
+            cursor: default !important;
+        }
     </style>
                     </head>
                     <body>
@@ -7044,6 +7080,18 @@
         body.view-only-mode button[onclick*="Save"] {
             display: none !important;
         }
+        /* Restricted supervisor accounts (Donia, Alaa, Manar): can view & do everything EXCEPT new student registration & credits */
+        body.restricted-supervisor-mode #asgTabBtn2,
+        body.restricted-supervisor-mode #asgTabContent2,
+        body.restricted-supervisor-mode button[onclick*="openBulkAction('credits')"],
+        body.restricted-supervisor-mode button[onclick*="openCompensationModal"],
+        body.restricted-supervisor-mode button[onclick*="closeInlineEdit(); openAddCreditsModal"],
+        body.restricted-supervisor-mode button[title*="إضافة وشحن رصيد حصص جديد للطالب"] {
+            display: none !important;
+        }
+        body.restricted-supervisor-mode [onclick*="openAddCreditsModal"] {
+            cursor: default !important;
+        }
     </style>
                     </head>
                     <body>
@@ -7257,6 +7305,18 @@
         body.view-only-mode button[onclick*="Save"] {
             display: none !important;
         }
+        /* Restricted supervisor accounts (Donia, Alaa, Manar): can view & do everything EXCEPT new student registration & credits */
+        body.restricted-supervisor-mode #asgTabBtn2,
+        body.restricted-supervisor-mode #asgTabContent2,
+        body.restricted-supervisor-mode button[onclick*="openBulkAction('credits')"],
+        body.restricted-supervisor-mode button[onclick*="openCompensationModal"],
+        body.restricted-supervisor-mode button[onclick*="closeInlineEdit(); openAddCreditsModal"],
+        body.restricted-supervisor-mode button[title*="إضافة وشحن رصيد حصص جديد للطالب"] {
+            display: none !important;
+        }
+        body.restricted-supervisor-mode [onclick*="openAddCreditsModal"] {
+            cursor: default !important;
+        }
     </style>
                         </head>
                         <body dir="rtl">
@@ -7401,6 +7461,18 @@
         body.view-only-mode button[onclick*="save"],
         body.view-only-mode button[onclick*="Save"] {
             display: none !important;
+        }
+        /* Restricted supervisor accounts (Donia, Alaa, Manar): can view & do everything EXCEPT new student registration & credits */
+        body.restricted-supervisor-mode #asgTabBtn2,
+        body.restricted-supervisor-mode #asgTabContent2,
+        body.restricted-supervisor-mode button[onclick*="openBulkAction('credits')"],
+        body.restricted-supervisor-mode button[onclick*="openCompensationModal"],
+        body.restricted-supervisor-mode button[onclick*="closeInlineEdit(); openAddCreditsModal"],
+        body.restricted-supervisor-mode button[title*="إضافة وشحن رصيد حصص جديد للطالب"] {
+            display: none !important;
+        }
+        body.restricted-supervisor-mode [onclick*="openAddCreditsModal"] {
+            cursor: default !important;
         }
     </style>
                 </head>
@@ -8620,7 +8692,12 @@
             try {
                 const u = JSON.parse(localStorage.getItem('monir_current_user') || '{}');
                 const isViewOnly = !!(u.is_read_only || (u.username && u.username.toLowerCase().includes('view')));
+                const isRestrictedSupervisor = !isViewOnly && ['donia', 'alaa', 'manar'].includes((u.username || '').trim().toLowerCase());
                 window._isReadOnlyAdmin = isViewOnly;
+                window._isRestrictedSupervisor = isRestrictedSupervisor;
+                if (isRestrictedSupervisor) {
+                    document.body.classList.add('restricted-supervisor-mode');
+                }
 
                 if (isViewOnly) {
                 document.body.classList.add('view-only-mode');
@@ -9784,6 +9861,10 @@
 
         // ── Bulk Action Modal ────────────────────────────────────
         function openBulkAction(action) {
+            if (window._isRestrictedSupervisor && action === 'credits') {
+                window.MonirPopup ? MonirPopup.error('عفواً، تعديل الرصيد غير متاح لصلاحيات حسابك.') : alert('عفواً، تعديل الرصيد غير متاح لصلاحيات حسابك.');
+                return;
+            }
             if (bsSelectedIds.size === 0) return;
             bsActiveBulkAction = action;
             const modal = document.getElementById('bulkActionModal');
@@ -10607,6 +10688,9 @@
         window.loadStudentCreditHistory = loadStudentCreditHistory;
 
         async function openAddCreditsModal(studentId, targetEnrollmentId = null) {
+            if (window._isRestrictedSupervisor || window._isReadOnlyAdmin) {
+                return;
+            }
             if (!studentId) return;
             const btn = document.getElementById('submitAddCreditsBtn');
             if (btn) {
@@ -11670,6 +11754,10 @@
         };
 
         window.submitCreateNewStudentInGroup = async function() {
+            if (window._isRestrictedSupervisor || window._isReadOnlyAdmin) {
+                window.MonirPopup ? MonirPopup.error('عفواً، تسجيل الطلاب الجدد غير متاح لصلاحيات حسابك.') : alert('عفواً، تسجيل الطلاب الجدد غير متاح لصلاحيات حسابك.');
+                return;
+            }
             const targetGroup = (document.getElementById('asgTargetGroup')?.value || '').trim();
             if (!targetGroup) {
                 window.MonirPopup ? MonirPopup.error('يرجى تحديد أو كتابة معرف المجموعة (Group ID)') : alert('يرجى تحديد أو كتابة معرف المجموعة');
@@ -13024,6 +13112,18 @@
         body.view-only-mode button[onclick*="Save"] {
             display: none !important;
         }
+        /* Restricted supervisor accounts (Donia, Alaa, Manar): can view & do everything EXCEPT new student registration & credits */
+        body.restricted-supervisor-mode #asgTabBtn2,
+        body.restricted-supervisor-mode #asgTabContent2,
+        body.restricted-supervisor-mode button[onclick*="openBulkAction('credits')"],
+        body.restricted-supervisor-mode button[onclick*="openCompensationModal"],
+        body.restricted-supervisor-mode button[onclick*="closeInlineEdit(); openAddCreditsModal"],
+        body.restricted-supervisor-mode button[title*="إضافة وشحن رصيد حصص جديد للطالب"] {
+            display: none !important;
+        }
+        body.restricted-supervisor-mode [onclick*="openAddCreditsModal"] {
+            cursor: default !important;
+        }
     </style>
                 </head>
                 <body>
@@ -13886,6 +13986,10 @@ async function confirmAndSaveQuranGrades() {
 let selectedCompStudent = null;
 
 function openCompensationModal(preselectedStudent = null) {
+    if (window._isRestrictedSupervisor || window._isReadOnlyAdmin) {
+        window.MonirPopup ? MonirPopup.error('عفواً، تعديل أو تعويض الرصيد غير متاح لصلاحيات حسابك.') : alert('عفواً، تعديل أو تعويض الرصيد غير متاح لصلاحيات حسابك.');
+        return;
+    }
     const modal = document.getElementById('compensationModal');
     if (!modal) return;
     modal.classList.remove('hidden');
@@ -14381,6 +14485,18 @@ function exportDailyTeachersScheduleExcel() {
         body.view-only-mode button[onclick*="save"],
         body.view-only-mode button[onclick*="Save"] {
             display: none !important;
+        }
+        /* Restricted supervisor accounts (Donia, Alaa, Manar): can view & do everything EXCEPT new student registration & credits */
+        body.restricted-supervisor-mode #asgTabBtn2,
+        body.restricted-supervisor-mode #asgTabContent2,
+        body.restricted-supervisor-mode button[onclick*="openBulkAction('credits')"],
+        body.restricted-supervisor-mode button[onclick*="openCompensationModal"],
+        body.restricted-supervisor-mode button[onclick*="closeInlineEdit(); openAddCreditsModal"],
+        body.restricted-supervisor-mode button[title*="إضافة وشحن رصيد حصص جديد للطالب"] {
+            display: none !important;
+        }
+        body.restricted-supervisor-mode [onclick*="openAddCreditsModal"] {
+            cursor: default !important;
         }
     </style>
                 </head>
@@ -15490,6 +15606,18 @@ function exportDailyTeachersScheduleExcel() {
         body.view-only-mode button[onclick*="save"],
         body.view-only-mode button[onclick*="Save"] {
             display: none !important;
+        }
+        /* Restricted supervisor accounts (Donia, Alaa, Manar): can view & do everything EXCEPT new student registration & credits */
+        body.restricted-supervisor-mode #asgTabBtn2,
+        body.restricted-supervisor-mode #asgTabContent2,
+        body.restricted-supervisor-mode button[onclick*="openBulkAction('credits')"],
+        body.restricted-supervisor-mode button[onclick*="openCompensationModal"],
+        body.restricted-supervisor-mode button[onclick*="closeInlineEdit(); openAddCreditsModal"],
+        body.restricted-supervisor-mode button[title*="إضافة وشحن رصيد حصص جديد للطالب"] {
+            display: none !important;
+        }
+        body.restricted-supervisor-mode [onclick*="openAddCreditsModal"] {
+            cursor: default !important;
         }
     </style>
                 </head>
