@@ -9668,8 +9668,8 @@ function renderGradebookTranscript() {
                         <div class="w-full space-y-2 flex flex-col items-center">
                             <div class="flex items-center justify-center gap-2 flex-wrap">
                                 <span class="text-[11px] font-black text-emerald-900 bg-emerald-100/90 border border-emerald-200 px-2.5 py-0.5 rounded-full">المربع 1 · القرآن الكريم</span>
-                                <span class="text-[11px] font-black px-2.5 py-0.5 rounded-full ${qScore !== null ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 border border-slate-200'}">
-                                    ${qScore !== null ? `${qScore} / ${qMax}` : 'قيد الرصد'}
+                                <span class="text-[11px] font-black px-2.5 py-0.5 rounded-full ${qScore !== null ? 'bg-emerald-600 text-white' : 'bg-rose-50 text-rose-700 border border-rose-200'}">
+                                    ${qScore !== null ? `${qScore} / ${qMax}` : 'لم يختبر'}
                                 </span>
                             </div>
                             <h5 class="font-black text-[#14263d] text-sm leading-snug">حفظ القرآن والتقييم الشهري</h5>
@@ -9687,7 +9687,7 @@ function renderGradebookTranscript() {
                         <div class="w-full pt-1 flex items-center justify-center gap-2 flex-wrap text-[11px] text-slate-500">
                             <span>المعلم: <strong class="text-slate-700">${qTeacher}</strong></span>
                             <span class="text-slate-300">•</span>
-                            <span class="font-bold text-emerald-700">${qScore !== null ? 'معتمد' : 'في انتظار التقييم'}</span>
+                            <span class="font-bold ${qScore !== null ? 'text-emerald-700' : 'text-rose-600'}">${qScore !== null ? 'معتمد' : 'لم يختبر'}</span>
                         </div>
                     </div>
 
@@ -9797,8 +9797,8 @@ function renderGradebookTranscript() {
                     <div class="${m2QScore !== null ? 'bg-gradient-to-b from-emerald-50/70 to-white border-emerald-200 border-t-[3px] border-t-emerald-600' : 'bg-slate-50 border-slate-200'} border rounded-2xl p-4 flex flex-col items-center justify-center gap-2 text-center">
                         <div class="flex items-center justify-center gap-2 flex-wrap">
                             <span class="text-[10px] font-bold ${m2QScore !== null ? 'text-emerald-900 bg-emerald-100/90 border border-emerald-200' : 'text-slate-600 bg-slate-200/80'} px-2.5 py-0.5 rounded-full">المربع 1 · القرآن الكريم</span>
-                            <span class="text-[11px] font-black px-2.5 py-0.5 rounded-full ${m2QScore !== null ? 'bg-emerald-700 text-white' : 'text-slate-600 bg-white border border-slate-200'}">
-                                ${m2QScore !== null ? `${m2QScore} / 20` : 'قيد الرصد'}
+                            <span class="text-[11px] font-black px-2.5 py-0.5 rounded-full ${m2QScore !== null ? 'bg-emerald-700 text-white' : 'text-rose-700 bg-rose-50 border border-rose-200'}">
+                                ${m2QScore !== null ? `${m2QScore} / 20` : 'لم يختبر'}
                             </span>
                         </div>
                         <h5 class="font-black text-[#14263d] text-xs sm:text-sm">اختبار حفاظ القرآن الكريم — نوفمبر</h5>
@@ -9808,7 +9808,7 @@ function renderGradebookTranscript() {
                                 ${m2Note ? `<div class="text-[10px] text-slate-500">${m2Note}</div>` : ''}
                             </div>
                         ` : `
-                            <p class="text-[11px] text-slate-500 leading-relaxed">في انتظار رصد تقييم الحفظ والمراجعة لشهر نوفمبر.</p>
+                            <p class="text-[11px] text-rose-600 font-bold leading-relaxed">لم يختبر في دورة شهر نوفمبر.</p>
                         `}
                     </div>
 
