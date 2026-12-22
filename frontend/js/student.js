@@ -6217,24 +6217,24 @@ window.selectTafsirEpisode = function(quizId) {
 
 const TAFSIR_SUMMARY_VIDEOS = {
     boys_under_10: {
-        title: 'فئة الأولاد (9 سنوات فأصغر)',
-        id: '1Y7VU-4ZQSBjxAlDsVoaYLN2ZUyvBpSNs',
-        url: 'https://drive.google.com/file/d/1Y7VU-4ZQSBjxAlDsVoaYLN2ZUyvBpSNs/preview'
+        title: 'ملخص الشهر الثاني — فئة الأولاد (9 سنوات فأصغر)',
+        id: '1a5iu5DN1h8mnwcZRpQ4Xov7UZXLWZMSo',
+        url: 'https://drive.google.com/file/d/1a5iu5DN1h8mnwcZRpQ4Xov7UZXLWZMSo/preview'
     },
     boys_10_and_up: {
-        title: 'فئة الأولاد (10 سنوات فأكبر)',
-        id: '1IpMLGuZNGAMGXpZ58xcgPWRk7asWXbLh',
-        url: 'https://drive.google.com/file/d/1IpMLGuZNGAMGXpZ58xcgPWRk7asWXbLh/preview'
+        title: 'ملخص الشهر الثاني — فئة الأولاد (10 سنوات فأكبر)',
+        id: '11DUclBOnNeWJL4P4WaRiHbTCw5KEfgIL',
+        url: 'https://drive.google.com/file/d/11DUclBOnNeWJL4P4WaRiHbTCw5KEfgIL/preview'
     },
     girls_under_10: {
-        title: 'فئة البنات (9 سنوات فأصغر)',
-        id: '1yPklfFXxN8I1yZ6BP_Z4NDPkZX_B1vjF',
-        url: 'https://drive.google.com/file/d/1yPklfFXxN8I1yZ6BP_Z4NDPkZX_B1vjF/preview'
+        title: 'ملخص الشهر الثاني — فئة البنات (9 سنوات فأصغر)',
+        id: '1f0ve9z3550InsT4tufSz8tVCGj3lLx4r',
+        url: 'https://drive.google.com/file/d/1f0ve9z3550InsT4tufSz8tVCGj3lLx4r/preview'
     },
     girls_10_and_up: {
-        title: 'فئة البنات (10 سنوات فأكبر)',
-        id: '1Hr_g5X4RDRFFs1gbMWRve6X_SOAR-iuO',
-        url: 'https://drive.google.com/file/d/1Hr_g5X4RDRFFs1gbMWRve6X_SOAR-iuO/preview'
+        title: 'ملخص الشهر الثاني — فئة البنات (10 سنوات فأكبر)',
+        id: '1d_iyWjHaKKuA0bXFNcG92FbF80z_nHTN',
+        url: 'https://drive.google.com/file/d/1d_iyWjHaKKuA0bXFNcG92FbF80z_nHTN/preview'
     }
 };
 
@@ -6307,24 +6307,24 @@ window.closeTafsirVideoModal = function() {
 
 const HADITH_SUMMARY_VIDEOS = {
     boys_under_10: {
-        title: 'فئة الأولاد (9 سنوات فأصغر)',
-        id: '1h8o0X2tC1ba45yTKF2Uzie42ZeP2wvFF',
-        url: 'https://drive.google.com/file/d/1h8o0X2tC1ba45yTKF2Uzie42ZeP2wvFF/preview'
+        title: 'ملخص الشهر الثاني — فئة الأولاد (9 سنوات فأصغر)',
+        id: '1EGnLz3VkAY5ei4gffDYzcZDfFDMmy34h',
+        url: 'https://drive.google.com/file/d/1EGnLz3VkAY5ei4gffDYzcZDfFDMmy34h/preview'
     },
     boys_10_and_up: {
-        title: 'فئة الأولاد (10 سنوات فأكبر)',
-        id: '1lQxh0dHDEp3W6eR3rlHaBGRgMKZ3wekG',
-        url: 'https://drive.google.com/file/d/1lQxh0dHDEp3W6eR3rlHaBGRgMKZ3wekG/preview'
+        title: 'ملخص الشهر الثاني — فئة الأولاد (10 سنوات فأكبر)',
+        id: '1Am4H_nENi5s1kA-NwhKMSoyedWLRUxoG',
+        url: 'https://drive.google.com/file/d/1Am4H_nENi5s1kA-NwhKMSoyedWLRUxoG/preview'
     },
     girls_under_10: {
-        title: 'فئة البنات (9 سنوات فأصغر)',
-        id: '1EVYeNVsn4lEVgnhcK9J9gGyZ5Xv7wTfd',
-        url: 'https://drive.google.com/file/d/1EVYeNVsn4lEVgnhcK9J9gGyZ5Xv7wTfd/preview'
+        title: 'ملخص الشهر الثاني — فئة البنات (جميع الأعمار)',
+        id: '1hYztVFquLsu_5KQVndtsL8lmrkiT5HRO',
+        url: 'https://drive.google.com/file/d/1hYztVFquLsu_5KQVndtsL8lmrkiT5HRO/preview'
     },
     girls_10_and_up: {
-        title: 'فئة البنات (10 سنوات فأكبر)',
-        id: '1lQxh0dHDEp3W6eR3rlHaBGRgMKZ3wekG',
-        url: 'https://drive.google.com/file/d/1lQxh0dHDEp3W6eR3rlHaBGRgMKZ3wekG/preview'
+        title: 'ملخص الشهر الثاني — فئة البنات (جميع الأعمار)',
+        id: '1hYztVFquLsu_5KQVndtsL8lmrkiT5HRO',
+        url: 'https://drive.google.com/file/d/1hYztVFquLsu_5KQVndtsL8lmrkiT5HRO/preview'
     }
 };
 
@@ -6396,9 +6396,9 @@ window.closeHadithVideoModal = function() {
 // ==========================================
 
 const TAJWEED_SUMMARY_VIDEO = {
-    title: 'فيديو موحد لجميع الفئات (بنين وبنات - صغار وكبار)',
-    id: '1_8McctJtMxwIX3UrsGBSvom7r0GsQjGv',
-    url: 'https://drive.google.com/file/d/1_8McctJtMxwIX3UrsGBSvom7r0GsQjGv/preview'
+    title: 'ملخص الشهر الثاني — جميع الأعمار (بنين وبنات)',
+    id: '1pFin986mklxAnuDO7d6dHmbmMw3NvRxz',
+    url: 'https://drive.google.com/file/d/1pFin986mklxAnuDO7d6dHmbmMw3NvRxz/preview'
 };
 
 window.getStudentTajweedVideoInfo = function() {
@@ -6415,8 +6415,8 @@ window.getStudentTajweedVideoInfo = function() {
         }
     } catch(e) {}
     return (typeof TAJWEED_SUMMARY_VIDEO !== 'undefined') ? { ...TAJWEED_SUMMARY_VIDEO } : {
-        title: 'المرئي لأحكام التجويد - ملخص شهر نوفمبر 2026',
-        url: 'https://drive.google.com/file/d/1_8McctJtMxwIX3UrsGBSvom7r0GsQjGv/preview'
+        title: 'المرئي لأحكام التجويد - ملخص الشهر الثاني',
+        url: 'https://drive.google.com/file/d/1pFin986mklxAnuDO7d6dHmbmMw3NvRxz/preview'
     };
 };
 
