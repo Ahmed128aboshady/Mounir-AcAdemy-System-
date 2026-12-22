@@ -9523,13 +9523,21 @@ async function toggleGradebookModal() {
     if (!modal.classList.contains('hidden')) {
         renderGradebookTranscript();
         try {
-            const sid = currentStudentId || window.currentStudentData?.student?.id;
-            if (sid && window.MonirDB && window.MonirDB.isConfigured()) {
+            let sid = window.currentStudentData?.student?.id || window.currentStudentData?.id || currentStudentId;
+            if (sid && !/^\d+$/.test(String(sid)) && window.MonirDB && window.MonirDB.isConfigured()) {
+                const { data: stRow } = await window.MonirDB.getClient()
+                    .from('students')
+                    .select('id')
+                    .eq('student_code', String(sid))
+                    .maybeSingle();
+                if (stRow && stRow.id) sid = stRow.id;
+            }
+            if (sid && /^\d+$/.test(String(sid)) && window.MonirDB && window.MonirDB.isConfigured()) {
                 const client = window.MonirDB.getClient();
                 const { data: subs } = await client
                     .from('quiz_submissions')
                     .select('*')
-                    .eq('student_id', sid)
+                    .eq('student_id', Number(sid))
                     .order('submitted_at', { ascending: false });
                 if (Array.isArray(subs) && subs.length > 0) {
                     cachedStudentSubmissions = subs;
