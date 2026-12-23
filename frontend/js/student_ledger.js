@@ -448,22 +448,39 @@
                 };
             }
 
-            // 4. Calculate Ledger Totals safely
+            // 4. Calculate Ledger Totals safely — always match actual attendanceRecords when present
             const remainingCredits = (enrollment && enrollment.remaining_credits !== undefined) 
                 ? enrollment.remaining_credits 
                 : ((student && student.remaining_credits !== undefined) ? student.remaining_credits : 0);
 
-            const presentCount = (enrollment && enrollment.present_count !== undefined) 
-                ? enrollment.present_count 
-                : ((student && student.present_count !== undefined) ? student.present_count : 0);
+            const hasActualLogs = Array.isArray(attendanceRecords) && attendanceRecords.length > 0;
+            const logPresentCount = hasActualLogs
+                ? attendanceRecords.filter(r => ['present', 'attended', 'late'].includes(String(r.status || '').toLowerCase())).length
+                : 0;
+            const logAbsentCount = hasActualLogs
+                ? attendanceRecords.filter(r => String(r.status || '').toLowerCase() === 'absent').length
+                : 0;
+            const logExcuseCount = hasActualLogs
+                ? attendanceRecords.filter(r => ['excused', 'excuse'].includes(String(r.status || '').toLowerCase())).length
+                : 0;
 
-            const absentCount = (enrollment && enrollment.absent_count !== undefined) 
-                ? enrollment.absent_count 
-                : ((student && student.absent_count !== undefined) ? student.absent_count : 0);
+            const presentCount = hasActualLogs
+                ? logPresentCount
+                : ((enrollment && enrollment.present_count !== undefined)
+                    ? enrollment.present_count
+                    : ((student && student.present_count !== undefined) ? student.present_count : 0));
 
-            const excuseCount = (enrollment && enrollment.excuse_count !== undefined) 
-                ? enrollment.excuse_count 
-                : ((student && student.excuse_count !== undefined) ? student.excuse_count : 0);
+            const absentCount = hasActualLogs
+                ? logAbsentCount
+                : ((enrollment && enrollment.absent_count !== undefined)
+                    ? enrollment.absent_count
+                    : ((student && student.absent_count !== undefined) ? student.absent_count : 0));
+
+            const excuseCount = hasActualLogs
+                ? logExcuseCount
+                : ((enrollment && enrollment.excuse_count !== undefined)
+                    ? enrollment.excuse_count
+                    : ((student && student.excuse_count !== undefined) ? student.excuse_count : 0));
 
             // Compute Total Purchased/Unlocked Credits
             let totalRenewedCredits = 0;
