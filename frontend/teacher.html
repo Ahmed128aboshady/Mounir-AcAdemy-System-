@@ -1709,6 +1709,7 @@
                     if (!yDayInfo.aliases.some(a => schedBlob.includes(a))) continue;
                     for (const st of (g.students || [])) {
                         if (st.status === 'inactive' || st.account_status === 'موقوف') continue;
+                        if (Number(st.remaining_credits ?? 0) <= 0) continue;
                         const sid = st.id || st.student_id;
                         if (sid) {
                             scheduledStudents.push({ id: sid, group_id: gid });
