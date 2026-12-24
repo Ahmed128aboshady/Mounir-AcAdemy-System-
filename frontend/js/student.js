@@ -4389,23 +4389,22 @@ function updatePayMethodVisual(radioInput) {
 }
 
 function openPaymobModal(courseName = selectedCourseName) {
-    // Route all renewal requests through Supervisor Support Tickets until Paymob is enabled
     renewalCourseName = courseName || 'مسار القرآن الكريم والتدبر';
-    openSupportModal();
-    if (typeof switchSupportTab === 'function') {
-        switchSupportTab('new');
+    const cBadge = document.getElementById('paymobCourseNameBadge');
+    if (cBadge) cBadge.innerText = renewalCourseName;
+    
+    const sInfo = document.getElementById('paymobStudentInfo');
+    const sNameElem = document.getElementById('studentName');
+    const sCodeElem = document.getElementById('studentCode');
+    if (sInfo && sNameElem) {
+        sInfo.innerText = sNameElem.innerText + (sCodeElem ? ' (' + sCodeElem.textContent + ')' : '');
     }
-    const catEl = document.getElementById('ticketCategory');
-    const subEl = document.getElementById('ticketSubject');
-    const msgEl = document.getElementById('ticketMessage');
-    if (catEl) catEl.value = 'تجديد ورصيد';
-    if (subEl) subEl.value = 'طلب تجديد الاشتراك — ' + renewalCourseName;
-    if (msgEl) {
-        const sName = document.getElementById('studentName')?.innerText?.trim() || '';
-        const sCode = document.getElementById('studentCode')?.textContent?.trim() || '';
-        msgEl.value = `السلام عليكم، أرغب في تجديد اشتراك الطالب: ${sName}${sCode ? ' (' + sCode + ')' : ''} في ${renewalCourseName}.\nالباقة المطلوبة: `;
-        msgEl.focus();
-    }
+
+    const cat = getStudentPackagesCategory(renewalCourseName);
+    renderRenewalPackageCards(cat);
+    selectRenewalPackage(selectedRenewalPackageId);
+    updateWhatsAppTransferLink();
+    document.getElementById('paymobModal').classList.remove('hidden');
 }
 
 function closePaymobModal() {
@@ -6402,18 +6401,6 @@ const TAJWEED_SUMMARY_VIDEO = {
 };
 
 window.getStudentTajweedVideoInfo = function() {
-    try {
-        const stored = localStorage.getItem('monir_tajweed_active_video');
-        if (stored) {
-            const p = JSON.parse(stored);
-            if (p && p.url) {
-                return {
-                    title: p.title || (typeof TAJWEED_SUMMARY_VIDEO !== 'undefined' ? TAJWEED_SUMMARY_VIDEO.title : 'المرئي لأحكام التجويد'),
-                    url: p.url
-                };
-            }
-        }
-    } catch(e) {}
     return (typeof TAJWEED_SUMMARY_VIDEO !== 'undefined') ? { ...TAJWEED_SUMMARY_VIDEO } : {
         title: 'المرئي لأحكام التجويد - ملخص الشهر الثاني',
         url: 'https://drive.google.com/file/d/1pFin986mklxAnuDO7d6dHmbmMw3NvRxz/preview'
@@ -9699,7 +9686,77 @@ function renderGradebookTranscript() {
                         </div>
                     </div>
 
-                    <!-- 2. Tajweed Square -->
+                    <!-- 2. Tajweed Square (October Archive) -->
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col items-center justify-center gap-2 text-center">
+                        <div class="flex items-center justify-center gap-2 flex-wrap">
+                            <span class="text-[10px] font-bold text-slate-600 bg-slate-200/80 px-2.5 py-0.5 rounded-full">المربع 2 · أحكام التجويد</span>
+                            <span class="text-[10px] font-bold text-slate-500 bg-white border border-slate-200 px-2.5 py-0.5 rounded-full">دورة سابقة</span>
+                        </div>
+                        <h5 class="font-black text-[#14263d] text-xs sm:text-sm">أحكام التجويد — أكتوبر</h5>
+                        <p class="text-[11px] text-slate-500 leading-relaxed">درجات الامتحانات الإلكترونية الحالية مُرحّلة لدورة شهر نوفمبر.</p>
+                    </div>
+
+                    <!-- 3. Tafsir Square (October Archive) -->
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col items-center justify-center gap-2 text-center">
+                        <div class="flex items-center justify-center gap-2 flex-wrap">
+                            <span class="text-[10px] font-bold text-slate-600 bg-slate-200/80 px-2.5 py-0.5 rounded-full">المربع 3 · التفسير والتدبر</span>
+                            <span class="text-[10px] font-bold text-slate-500 bg-white border border-slate-200 px-2.5 py-0.5 rounded-full">دورة سابقة</span>
+                        </div>
+                        <h5 class="font-black text-[#14263d] text-xs sm:text-sm">التفسير والتدبر — أكتوبر</h5>
+                        <p class="text-[11px] text-slate-500 leading-relaxed">درجات الامتحانات الإلكترونية الحالية مُرحّلة لدورة شهر نوفمبر.</p>
+                    </div>
+
+                    <!-- 4. Hadith Square (October Archive) -->
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col items-center justify-center gap-2 text-center">
+                        <div class="flex items-center justify-center gap-2 flex-wrap">
+                            <span class="text-[10px] font-bold text-slate-600 bg-slate-200/80 px-2.5 py-0.5 rounded-full">المربع 4 · الحديث الشريف</span>
+                            <span class="text-[10px] font-bold text-slate-500 bg-white border border-slate-200 px-2.5 py-0.5 rounded-full">دورة سابقة</span>
+                        </div>
+                        <h5 class="font-black text-[#14263d] text-xs sm:text-sm">الحديث الشريف — أكتوبر</h5>
+                        <p class="text-[11px] text-slate-500 leading-relaxed">درجات الامتحانات الإلكترونية الحالية مُرحّلة لدورة شهر نوفمبر.</p>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    // Render Month 2 Section (November — Second Cycle: Quran + Tajweed + Tafsir + Hadith)
+    if (activeGradebookFilter === 'all' || activeGradebookFilter === 'm2') {
+        const m2Ans = m2QuranSub ? (m2QuranSub.answers_json || m2QuranSub.answers || {}) : {};
+        const m2QScore = m2QuranSub ? Number(m2Ans.exact_total_score || m2Ans.total_score || m2QuranSub.score || 0) : null;
+        const m2Hifz = m2Ans.hifz_part || 'محدد في الحلقة';
+        const m2GradeLbl = m2Ans.grade_label || (m2QScore !== null ? (m2QScore >= 18 ? 'ممتاز' : (m2QScore >= 15 ? 'جيد جداً' : 'جيد')) : '');
+        const m2Note = m2Ans.question_note || '';
+        html += `
+            <div class="mb-2 space-y-3.5 pt-2 text-center">
+                <div class="pb-2.5 border-b border-slate-200/90 flex flex-col items-center justify-center gap-1.5 text-center">
+                    <h4 class="font-black text-[#14263d] text-sm sm:text-base">دورة شهر نوفمبر — السجل الرباعي المعتمد</h4>
+                    <span class="text-[11px] font-black text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-0.5 rounded-full whitespace-nowrap">
+                        4 مربعات تقييم
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <!-- Month 2 Box 1: Quran -->
+                    <div class="${m2QScore !== null ? 'bg-gradient-to-b from-emerald-50/70 to-white border-emerald-200 border-t-[3px] border-t-emerald-600' : 'bg-slate-50 border-slate-200'} border rounded-2xl p-4 flex flex-col items-center justify-center gap-2 text-center shadow-2xs">
+                        <div class="flex items-center justify-center gap-2 flex-wrap">
+                            <span class="text-[11px] font-black ${m2QScore !== null ? 'text-emerald-900 bg-emerald-100/90 border border-emerald-200' : 'text-slate-600 bg-slate-200/80'} px-2.5 py-0.5 rounded-full">المربع 1 · القرآن الكريم</span>
+                            <span class="text-[11px] font-black px-2.5 py-0.5 rounded-full ${m2QScore !== null ? 'bg-emerald-700 text-white' : 'text-rose-700 bg-rose-50 border border-rose-200'}">
+                                ${m2QScore !== null ? `${m2QScore} / 20` : 'لم يختبر'}
+                            </span>
+                        </div>
+                        <h5 class="font-black text-[#14263d] text-sm">اختبار حفاظ القرآن الكريم — نوفمبر</h5>
+                        ${m2QScore !== null ? `
+                            <div class="text-[11px] text-slate-700 space-y-1">
+                                <div><strong>الحفظ:</strong> ${m2Hifz}${m2GradeLbl ? ` · <strong>التقدير:</strong> <span class="text-emerald-700 font-black">${m2GradeLbl}</span>` : ''}</div>
+                                ${m2Note ? `<div class="text-[10px] text-slate-500">${m2Note}</div>` : ''}
+                            </div>
+                        ` : `
+                            <p class="text-[11px] text-rose-600 font-bold leading-relaxed">لم يختبر في دورة شهر نوفمبر.</p>
+                        `}
+                    </div>
+
+                    <!-- Month 2 Box 2: Tajweed -->
                     <div class="bg-gradient-to-b from-teal-50/60 to-white border border-teal-200 border-t-[3px] border-t-teal-600 rounded-2xl p-4 flex flex-col items-center justify-between gap-3 text-center shadow-2xs">
                         <div class="w-full space-y-2 flex flex-col items-center">
                             <div class="flex items-center justify-center gap-2 flex-wrap">
@@ -9726,7 +9783,7 @@ function renderGradebookTranscript() {
                         </div>
                     </div>
 
-                    <!-- 3. Tafsir Square -->
+                    <!-- Month 2 Box 3: Tafsir -->
                     <div class="bg-gradient-to-b from-sky-50/60 to-white border border-sky-200 border-t-[3px] border-t-sky-600 rounded-2xl p-4 flex flex-col items-center justify-between gap-3 text-center shadow-2xs">
                         <div class="w-full space-y-2 flex flex-col items-center">
                             <div class="flex items-center justify-center gap-2 flex-wrap">
@@ -9753,7 +9810,7 @@ function renderGradebookTranscript() {
                         </div>
                     </div>
 
-                    <!-- 4. Hadith Square -->
+                    <!-- Month 2 Box 4: Hadith -->
                     <div class="bg-gradient-to-b from-amber-50/60 to-white border border-amber-200 border-t-[3px] border-t-amber-500 rounded-2xl p-4 flex flex-col items-center justify-between gap-3 text-center shadow-2xs">
                         <div class="w-full space-y-2 flex flex-col items-center">
                             <div class="flex items-center justify-center gap-2 flex-wrap">
@@ -9778,76 +9835,6 @@ function renderGradebookTranscript() {
                                 </button>
                             `}
                         </div>
-                    </div>
-                </div>
-            </div>
-        `;
-    }
-
-    // Render Month 2 Section (November — Second Cycle)
-    if (activeGradebookFilter === 'all' || activeGradebookFilter === 'm2') {
-        const m2Ans = m2QuranSub ? (m2QuranSub.answers_json || m2QuranSub.answers || {}) : {};
-        const m2QScore = m2QuranSub ? Number(m2Ans.exact_total_score || m2Ans.total_score || m2QuranSub.score || 0) : null;
-        const m2Hifz = m2Ans.hifz_part || 'محدد في الحلقة';
-        const m2GradeLbl = m2Ans.grade_label || (m2QScore !== null ? (m2QScore >= 18 ? 'ممتاز' : (m2QScore >= 15 ? 'جيد جداً' : 'جيد')) : '');
-        const m2Note = m2Ans.question_note || '';
-        html += `
-            <div class="mb-2 space-y-3.5 pt-2 text-center">
-                <div class="pb-2.5 border-b border-slate-200/90 flex flex-col items-center justify-center gap-1.5 text-center">
-                    <h4 class="font-black text-[#14263d] text-sm sm:text-base">دورة شهر نوفمبر — الأرشيف التراكمي</h4>
-                    <span class="text-[11px] font-bold ${m2QScore !== null ? 'text-emerald-800 bg-emerald-50 border-emerald-200' : 'text-slate-600 bg-slate-100 border-slate-200'} border px-3 py-0.5 rounded-full whitespace-nowrap">
-                        ${m2QScore !== null ? 'تم رصد درجة القرآن' : 'الدورة الثانية'}
-                    </span>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 opacity-95">
-                    <!-- Month 2 Box 1: Quran -->
-                    <div class="${m2QScore !== null ? 'bg-gradient-to-b from-emerald-50/70 to-white border-emerald-200 border-t-[3px] border-t-emerald-600' : 'bg-slate-50 border-slate-200'} border rounded-2xl p-4 flex flex-col items-center justify-center gap-2 text-center">
-                        <div class="flex items-center justify-center gap-2 flex-wrap">
-                            <span class="text-[10px] font-bold ${m2QScore !== null ? 'text-emerald-900 bg-emerald-100/90 border border-emerald-200' : 'text-slate-600 bg-slate-200/80'} px-2.5 py-0.5 rounded-full">المربع 1 · القرآن الكريم</span>
-                            <span class="text-[11px] font-black px-2.5 py-0.5 rounded-full ${m2QScore !== null ? 'bg-emerald-700 text-white' : 'text-rose-700 bg-rose-50 border border-rose-200'}">
-                                ${m2QScore !== null ? `${m2QScore} / 20` : 'لم يختبر'}
-                            </span>
-                        </div>
-                        <h5 class="font-black text-[#14263d] text-xs sm:text-sm">اختبار حفاظ القرآن الكريم — نوفمبر</h5>
-                        ${m2QScore !== null ? `
-                            <div class="text-[11px] text-slate-700 space-y-1">
-                                <div><strong>الحفظ:</strong> ${m2Hifz}${m2GradeLbl ? ` · <strong>التقدير:</strong> <span class="text-emerald-700 font-black">${m2GradeLbl}</span>` : ''}</div>
-                                ${m2Note ? `<div class="text-[10px] text-slate-500">${m2Note}</div>` : ''}
-                            </div>
-                        ` : `
-                            <p class="text-[11px] text-rose-600 font-bold leading-relaxed">لم يختبر في دورة شهر نوفمبر.</p>
-                        `}
-                    </div>
-
-                    <!-- Month 2 Box 2: Tajweed -->
-                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col items-center justify-center gap-2 text-center">
-                        <div class="flex items-center justify-center gap-2 flex-wrap">
-                            <span class="text-[10px] font-bold text-slate-600 bg-slate-200/80 px-2.5 py-0.5 rounded-full">المربع 2 · أحكام التجويد</span>
-                            <span class="text-[10px] font-bold text-slate-600 bg-white border border-slate-200 px-2.5 py-0.5 rounded-full">قريباً</span>
-                        </div>
-                        <h5 class="font-black text-[#14263d] text-xs sm:text-sm">أحكام الميم الساكنة وأقسام المدود</h5>
-                        <p class="text-[11px] text-slate-500 leading-relaxed">مقرر الاختبار الشهري الثاني لمسار التجويد ومخارج الحروف.</p>
-                    </div>
-
-                    <!-- Month 2 Box 3: Tafsir -->
-                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col items-center justify-center gap-2 text-center">
-                        <div class="flex items-center justify-center gap-2 flex-wrap">
-                            <span class="text-[10px] font-bold text-slate-600 bg-slate-200/80 px-2.5 py-0.5 rounded-full">المربع 3 · التفسير والتدبر</span>
-                            <span class="text-[10px] font-bold text-slate-600 bg-white border border-slate-200 px-2.5 py-0.5 rounded-full">قريباً</span>
-                        </div>
-                        <h5 class="font-black text-[#14263d] text-xs sm:text-sm">سورة الإنسان ومفاهيم الإحسان</h5>
-                        <p class="text-[11px] text-slate-500 leading-relaxed">مقرر تدبر وتفسير آيات المرحلة الثانية للمسابقة العامة.</p>
-                    </div>
-
-                    <!-- Month 2 Box 4: Hadith -->
-                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col items-center justify-center gap-2 text-center">
-                        <div class="flex items-center justify-center gap-2 flex-wrap">
-                            <span class="text-[10px] font-bold text-slate-600 bg-slate-200/80 px-2.5 py-0.5 rounded-full">المربع 4 · الحديث الشريف</span>
-                            <span class="text-[10px] font-bold text-slate-600 bg-white border border-slate-200 px-2.5 py-0.5 rounded-full">قريباً</span>
-                        </div>
-                        <h5 class="font-black text-[#14263d] text-xs sm:text-sm">أحاديث الإيمان والأخلاق النبوية</h5>
-                        <p class="text-[11px] text-slate-500 leading-relaxed">مقرر حفظ واستيعاب الأحاديث الشريفة للدورة الثانية.</p>
                     </div>
                 </div>
             </div>
