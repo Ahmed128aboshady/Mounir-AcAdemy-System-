@@ -1311,6 +1311,8 @@
                         <tr class="bg-slate-50 text-slate-600 font-extrabold border-b border-slate-200">
                             <th class="p-3">المعلم</th>
                             <th class="p-3">الطلاب المسندين</th>
+                            <th class="p-3">الطلاب الحاليين (النشطين)</th>
+                            <th class="p-3">الطلاب الجدد</th>
                             <th class="p-3">الحصص المؤجلة</th>
                             <th class="p-3">مرات التأخير</th>
                             <th class="p-3">طلاب متوقفون</th>
@@ -4654,7 +4656,7 @@
 
                     const [tRows, enrRows, stRows, attRows, transferNotifs, lateNotifs] = await Promise.all([
                         fetchAllPerfRows('teachers', 'id, name, specialty, late_count, cancellation_count'),
-                        fetchAllPerfRows('enrollments', 'id, student_id, teacher_id, course_name, remaining_credits, status'),
+                        fetchAllPerfRows('enrollments', 'id, student_id, teacher_id, course_name, remaining_credits, status, created_at'),
                         fetchAllPerfRows('students', 'id, status, created_at'),
                         fetchAllPerfRows('attendance', 'student_id, course_name, status, joined_at'),
                         fetchAllPerfRows('notifications', 'id, type, student_id, created_at', q => q.like('type', 'teacher:%:student_removed')).catch(() => []),
@@ -4747,13 +4749,35 @@
                         const finalLate = (perfFrom || perfTo) ? combinedLate : Math.max(combinedLate, Number(t.late_count) || 0);
                         const finalCancel = (perfFrom || perfTo) ? 0 : (Number(t.cancellation_count) || 0);
 
-                        // 1. Paused / Stopped students under this teacher
+                        // 1. Active vs Paused students + New students under this teacher
                         let pausedDropouts = 0;
+                        let activeStudentsCount = 0;
+                        let newStudentsCount = 0;
+                        const thirtyDaysAgoStr = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+                        const firstEnrDateByStudent = {};
+                        assigned.forEach(e => {
+                            const sk = String(e.student_id);
+                            const ed = e.created_at ? MonirAttendance.date(e.created_at) : '';
+                            if (ed && (!firstEnrDateByStudent[sk] || ed < firstEnrDateByStudent[sk])) {
+                                firstEnrDateByStudent[sk] = ed;
+                            }
+                        });
                         uniqueStudentIds.forEach(sidKey => {
                             const st = stMap[sidKey];
                             const rawSt = String(st?.status || '').toLowerCase().trim();
                             const isPaused = ['inactive', 'موقوف', 'غير نشط', 'frozen', 'paused', 'stopped', 'expired'].includes(rawSt);
-                            if (!isPaused) return;
+                            const createdD = firstEnrDateByStudent[sidKey] || (st?.created_at ? MonirAttendance.date(st.created_at) : '');
+                            if (perfFrom || perfTo) {
+                                if (createdD && (!perfFrom || createdD >= perfFrom) && (!perfTo || createdD <= perfTo)) {
+                                    newStudentsCount++;
+                                }
+                            } else if (createdD && createdD >= thirtyDaysAgoStr) {
+                                newStudentsCount++;
+                            }
+                            if (!isPaused) {
+                                activeStudentsCount++;
+                                return;
+                            }
                             if (perfFrom || perfTo) {
                                 const lastD = lastAttByStudent[sidKey] || (st?.created_at ? MonirAttendance.date(st.created_at) : '');
                                 if (!lastD) return;
@@ -4777,6 +4801,8 @@
                             name: t.name || 'معلم',
                             specialty: t.specialty || 'معلم القرآن الكريم',
                             total_assigned_students: totalAssigned,
+                            active_students_count: activeStudentsCount,
+                            new_students_count: newStudentsCount,
                             cancellations_count: finalCancel,
                             postponed_lectures_count: postponedCount,
                             late_starts_count: finalLate,
@@ -4824,6 +4850,12 @@
                             <span class="text-slate-500 text-[10px]">${t.specialty}</span>
                         </td>
                         <td class="p-3 font-bold text-slate-800">${t.total_assigned_students} طالب</td>
+                        <td class="p-3 font-bold text-emerald-700">
+                            <span class="bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg">${t.active_students_count !== undefined ? t.active_students_count : t.total_assigned_students} نشط</span>
+                        </td>
+                        <td class="p-3 font-bold text-sky-700">
+                            <span class="bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-lg">${t.new_students_count || 0} جديد</span>
+                        </td>
                         <td class="p-3 text-slate-700">${t.cancellations_count + t.postponed_lectures_count} حصة</td>
                         <td class="p-3 font-bold ${t.late_starts_count > 0 ? 'text-amber-700' : 'text-slate-700'}">${t.late_starts_count} مرة</td>
                         <td class="p-3 font-bold text-red-600">
@@ -15566,6 +15598,8 @@ function exportDailyTeachersScheduleExcel() {
                     <td>${escX(t.name)}</td>
                     <td>${escX(t.specialty || 'معلم القرآن الكريم')}</td>
                     <td style="text-align:center;">${t.total_assigned_students || 0}</td>
+                    <td style="text-align:center;">${t.active_students_count !== undefined ? t.active_students_count : (t.total_assigned_students || 0)}</td>
+                    <td style="text-align:center;">${t.new_students_count || 0}</td>
                     <td style="text-align:center;">${t.postponed_lectures_count || 0}</td>
                     <td style="text-align:center;">${t.late_starts_count || 0}</td>
                     <td style="text-align:center;">${t.paused_dropouts_count || 0}</td>
@@ -15623,14 +15657,16 @@ function exportDailyTeachersScheduleExcel() {
                 </head>
                 <body>
                     <table>
-                        <tr><td colspan="11" style="background:#0F172A;color:#FFF;font-size:15px;font-weight:bold;text-align:center;padding:12px;">أكاديمية منير - تقرير أداء والتزام المعلمين ومعدلات التسرب</td></tr>
-                        <tr><td colspan="11" style="background:#F1F5F9;font-weight:bold;text-align:center;padding:8px;">${escX(periodLabel)} | تاريخ التصدير: ${todayStr}</td></tr>
+                        <tr><td colspan="13" style="background:#0F172A;color:#FFF;font-size:15px;font-weight:bold;text-align:center;padding:12px;">أكاديمية منير - تقرير أداء والتزام المعلمين ومعدلات التسرب</td></tr>
+                        <tr><td colspan="13" style="background:#F1F5F9;font-weight:bold;text-align:center;padding:8px;">${escX(periodLabel)} | تاريخ التصدير: ${todayStr}</td></tr>
                         <thead>
                             <tr>
                                 <th>م</th>
                                 <th>اسم المعلم</th>
                                 <th>التخصص</th>
                                 <th>الطلاب المسندين</th>
+                                <th>الطلاب الحاليين (النشطين)</th>
+                                <th>الطلاب الجدد</th>
                                 <th>الحصص المؤجلة</th>
                                 <th>مرات التأخير</th>
                                 <th>طلاب متوقفون</th>
