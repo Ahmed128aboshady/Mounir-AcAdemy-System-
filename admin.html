@@ -4656,7 +4656,7 @@
 
                     const [tRows, enrRows, stRows, attRows, transferNotifs, lateNotifs] = await Promise.all([
                         fetchAllPerfRows('teachers', 'id, name, specialty, late_count, cancellation_count'),
-                        fetchAllPerfRows('enrollments', 'id, student_id, teacher_id, course_name, remaining_credits, status, created_at'),
+                        fetchAllPerfRows('enrollments', 'id, student_id, teacher_id, course_name, remaining_credits, status'),
                         fetchAllPerfRows('students', 'id, status, created_at'),
                         fetchAllPerfRows('attendance', 'student_id, course_name, status, joined_at'),
                         fetchAllPerfRows('notifications', 'id, type, student_id, created_at', q => q.like('type', 'teacher:%:student_removed')).catch(() => []),
