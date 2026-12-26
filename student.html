@@ -1699,7 +1699,7 @@
     </script>
 
     <script src="js/api_mock.js?v=20261129_classroom"></script>
-    <script src="js/student.js?v=20261224_renew_nov_videos"></script>
+    <script src="js/student.js?v=20261226_quran_comp_popup"></script>
     <script src="js/student_ledger.js?v=20261129_estimate"></script>
 
     <!-- Confirm Classroom Entry Modal (توثيق دخول القاعة الذكية) -->
@@ -1757,6 +1757,54 @@
                 </button>
                 <button type="button" onclick="closeConfirmClassroomEntryModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold py-2.5 px-4 rounded-xl transition cursor-pointer text-xs sm:text-sm">
                     إلغاء
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Monthly Quran Competition Popup (Dec 2026 / Jan 1 2027) -->
+    <div id="quranCompDec2026Modal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs">
+        <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200 max-h-[calc(100dvh-2rem)] overflow-y-auto">
+            <div class="relative h-48 bg-[#0b2535] overflow-hidden">
+                <img src="assets/quran_comp_dec2026.jpg" class="w-full h-full object-cover object-center" alt="مسابقة نجوم القرآن الشهرية">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-transparent to-transparent"></div>
+                <button type="button" onclick="closeQuranCompDec2026Modal()" aria-label="إغلاق" class="absolute top-3 left-3 w-8 h-8 rounded-full bg-slate-900/75 hover:bg-slate-900 text-white font-bold flex items-center justify-center text-sm cursor-pointer transition">✕</button>
+                <div class="absolute bottom-3 right-4 left-4 text-white text-right">
+                    <span class="inline-block bg-amber-400 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded-full mb-1">مسابقة شهر ديسمبر 2026</span>
+                    <h2 class="text-lg font-black leading-tight">مسابقة نجوم القرآن الشهرية</h2>
+                </div>
+            </div>
+            <div class="p-4 space-y-3 text-right">
+                <p class="text-xs text-slate-600 leading-relaxed font-semibold">
+                    تتكون المسابقة من <strong class="text-slate-900">سؤالين في محفوظ الطالب</strong> من سورة الناس حتى آخر سورة حفظها، وتُعقد يوم <strong class="text-emerald-800">الجمعة 1 يناير 2027</strong> في موعدين:
+                </p>
+                <div class="grid grid-cols-2 gap-2 text-center">
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-2.5">
+                        <div class="text-[10px] font-bold text-emerald-700">الموعد الأول</div>
+                        <div class="text-xs font-black text-emerald-950 mt-0.5">1:00 م – 3:00 م</div>
+                    </div>
+                    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-2.5">
+                        <div class="text-[10px] font-bold text-amber-800">الموعد البديل</div>
+                        <div class="text-xs font-black text-amber-950 mt-0.5">3:20 م – 5:00 م</div>
+                    </div>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
+                    <div class="flex items-center justify-between text-[11px] gap-2">
+                        <span class="font-bold text-slate-500">الرابط المخصص لفئتك:</span>
+                        <span id="quranCompCohortBadge" class="bg-emerald-100 text-emerald-900 font-black px-2.5 py-0.5 rounded-full">—</span>
+                    </div>
+                    <a id="quranCompCohortLink" href="https://meet.google.com/che-nnub-mxf" target="_blank" rel="noopener noreferrer" class="block w-full bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs text-center py-2.5 rounded-xl shadow-sm transition">
+                        دخول رابط المسابقة المخصص لفئتك
+                    </a>
+                    <div id="quranCompPlatformHint" class="text-[10px] text-slate-500 text-center">
+                        يتم تحديد الرابط تلقائياً حسب عمر ونوع الطالب
+                    </div>
+                </div>
+                <p class="text-[11px] text-center text-slate-500 font-bold">
+                    نسأل الله لأبنائنا وبناتنا التوفيق والسداد، وأن يبارك في حفظهم ويزيدهم إتقاناً وثباتاً
+                </p>
+                <button type="button" onclick="closeQuranCompDec2026Modal()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs py-2.5 rounded-xl cursor-pointer transition">
+                    حسناً، فهمت
                 </button>
             </div>
         </div>

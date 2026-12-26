@@ -9862,3 +9862,88 @@ function renderGradebookTranscript() {
         }
     }
 }
+
+
+// ==========================================
+// MONTHLY QURAN COMPETITION POPUP (DEC 2026 / JAN 1 2027)
+// ==========================================
+window.closeQuranCompDec2026Modal = function() {
+    const m = document.getElementById('quranCompDec2026Modal');
+    if (m) {
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+    }
+    try { sessionStorage.setItem('monir_quran_comp_dec2026_seen', '1'); } catch (e) {}
+};
+
+window.showQuranCompDec2026Modal = function(force = false) {
+    const m = document.getElementById('quranCompDec2026Modal');
+    if (!m) return;
+    if (!force) {
+        try {
+            if (sessionStorage.getItem('monir_quran_comp_dec2026_seen') === '1') return;
+        } catch (e) {}
+        // Auto-expire after Jan 1, 2027
+        if (Date.now() > new Date('2027-01-02T00:00:00+02:00').getTime()) return;
+    }
+
+    const s = (window.currentStudentData && window.currentStudentData.student) || window.curStudent || {};
+    const sName = window.currentStudentName || s.name || '';
+    const sExplicitGender = window.currentStudentGender || s.gender || s.student_gender || s.parent_name || '';
+    const sCode = window.currentStudentCode || s.student_code || s.code || s.id || (typeof currentStudentId !== 'undefined' ? currentStudentId : '');
+    const sGender = (typeof guessStudentGender === 'function')
+        ? guessStudentGender(sName, sExplicitGender, sCode)
+        : (sExplicitGender === 'f' || sExplicitGender === 'أنثى' ? 'f' : 'm');
+    const rawAge = (window.currentStudentAge !== undefined && window.currentStudentAge !== null)
+        ? parseInt(window.currentStudentAge, 10)
+        : (s.age ? parseInt(s.age, 10) : 8);
+    const studentAge = isNaN(rawAge) ? 8 : rawAge;
+
+    let label = 'الأولاد (6–9 سنوات)';
+    let url = 'https://meet.google.com/che-nnub-mxf';
+    let platform = 'Google Meet';
+
+    if (sGender === 'f') {
+        if (studentAge >= 10) {
+            label = 'البنات (10 سنوات فأكبر)';
+            url = 'https://meet.google.com/wwx-iqiq-afv';
+            platform = 'Google Meet';
+        } else {
+            label = 'البنات (6–9 سنوات)';
+            url = 'https://zoom.us/j/98264506630';
+            platform = 'Zoom';
+        }
+    } else {
+        if (studentAge >= 10) {
+            label = 'الأولاد (10 سنوات فأكبر)';
+            url = 'https://zoom.us/j/99924246069';
+            platform = 'Zoom';
+        } else {
+            label = 'الأولاد (6–9 سنوات)';
+            url = 'https://meet.google.com/che-nnub-mxf';
+            platform = 'Google Meet';
+        }
+    }
+
+    const badgeEl = document.getElementById('quranCompCohortBadge');
+    const linkEl = document.getElementById('quranCompCohortLink');
+    const hintEl = document.getElementById('quranCompPlatformHint');
+    if (badgeEl) badgeEl.textContent = label;
+    if (linkEl) linkEl.href = url;
+    if (hintEl) hintEl.textContent = `الرابط المخصص لفئتك عبر ${platform} (صالح للموعدين الأول والبديل)`;
+
+    m.classList.remove('hidden');
+    m.classList.add('flex');
+};
+
+(function initQuranCompDec2026AutoPopup() {
+    let tries = 0;
+    const timer = setInterval(() => {
+        tries++;
+        const hasData = !!(window.currentStudentData && window.currentStudentData.student && window.currentStudentData.student.name) || !!window.currentStudentName;
+        if (hasData || tries >= 20) {
+            clearInterval(timer);
+            setTimeout(() => window.showQuranCompDec2026Modal(false), 700);
+        }
+    }, 350);
+})();
