@@ -1417,14 +1417,26 @@
 
                 <!-- View 1: Leaderboard View (لوحة الشرف) -->
                 <div id="adminQuizViewLeaderboard" class="space-y-4">
-                    <!-- Filter by Track as Dropdown Menu (دروب منيو تصفية المسار) -->
-                    <div class="flex items-center gap-2.5 text-xs bg-slate-50 p-2 rounded-xl border border-slate-200 w-full sm:w-auto">
+                    <!-- Filter by Track & Month Dropdowns -->
+                    <div class="flex flex-wrap items-center gap-2.5 text-xs bg-slate-50 p-2 rounded-xl border border-slate-200 w-full">
                         <span class="text-slate-600 font-black whitespace-nowrap">تصفية المسار:</span>
                         <select id="selectAdminLeaderboardTrack" onchange="filterLeaderboardByTrack(this.value)" class="bg-white border border-slate-300 text-slate-900 font-extrabold text-xs rounded-lg px-3 py-1.5 outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer shadow-xs">
                             <option value="all">الكل (جميع المسارات المجمعة)</option>
+                            <option value="quran">مسار حفظ القرآن الكريم</option>
                             <option value="tajweed">مسار أحكام التجويد ومخارج الحروف</option>
                             <option value="tafsir">مسار التفسير وتدبر القرآن</option>
                             <option value="hadith">مسار الحديث الشريف والسنة</option>
+                        </select>
+                        <span class="text-slate-600 font-black whitespace-nowrap mr-1">تصفية الشهر:</span>
+                        <select id="selectAdminLeaderboardMonth" onchange="filterLeaderboardByMonth(this.value)" class="bg-white border border-slate-300 text-slate-900 font-extrabold text-xs rounded-lg px-3 py-1.5 outline-none focus:ring-2 focus:ring-emerald-400 cursor-pointer shadow-xs">
+                            <option value="all">كل الشهور (التراكمي)</option>
+                            <option value="2026-09">سبتمبر 2026</option>
+                            <option value="2026-10">أكتوبر 2026</option>
+                            <option value="2026-11">نوفمبر 2026</option>
+                            <option value="2026-12">ديسمبر 2026</option>
+                            <option value="2027-01">يناير 2027</option>
+                            <option value="2027-02">فبراير 2027</option>
+                            <option value="2027-03">مارس 2027</option>
                         </select>
                     </div>
 
@@ -12761,6 +12773,7 @@
         let __allAdminQuizSubmissions = [];
         let __currentAdminQuizTab = 'leaderboard';
         let __currentLeaderboardTrack = 'all';
+        let __currentLeaderboardMonth = 'all';
 
         async function ensureOpenAndLoadGeneralLecturesAdmin() {
             const content = document.getElementById('generalLecturesAdminContent');
@@ -12855,6 +12868,13 @@
             renderAdminLeaderboard(trackKey);
         }
 
+        function filterLeaderboardByMonth(monthKey) {
+            __currentLeaderboardMonth = monthKey || 'all';
+            const sel = document.getElementById('selectAdminLeaderboardMonth');
+            if (sel && sel.value !== __currentLeaderboardMonth) sel.value = __currentLeaderboardMonth;
+            renderAdminLeaderboard(__currentLeaderboardTrack);
+        }
+
         function renderAdminLeaderboard(trackKey) {
             const container = document.getElementById('adminLeaderboardCardsContainer');
             if (!container) return;
@@ -12863,10 +12883,20 @@
             if (trackKey !== 'all') {
                 filtered = filtered.filter(s => {
                     if (s.track_name) return s.track_name === trackKey;
+                    if (trackKey === 'quran') return (s.quiz_title || '').includes('القرآن') || [1004, 1007, 1008].includes(Number(s.quiz_id));
                     if (trackKey === 'tajweed') return (s.quiz_title || '').includes('تجويد');
                     if (trackKey === 'tafsir') return (s.quiz_title || '').includes('تفسير');
                     if (trackKey === 'hadith') return (s.quiz_title || '').includes('حديث');
                     return false;
+                });
+            }
+            if (__currentLeaderboardMonth && __currentLeaderboardMonth !== 'all') {
+                filtered = filtered.filter(s => {
+                    const qid = Number(s.quiz_id);
+                    let mKey = String(s.submitted_at || '').slice(0, 7);
+                    if (qid === 1007) mKey = '2026-10';
+                    else if (qid === 1008) mKey = '2026-11';
+                    return mKey === __currentLeaderboardMonth;
                 });
             }
 
