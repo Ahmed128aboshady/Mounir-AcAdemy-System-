@@ -1028,7 +1028,7 @@
                                     try { payload = JSON.parse(sn.action_url || '{}'); } catch (pe) {}
                                     const subGid = String(payload?.group_id || sn.course_name || '').trim();
                                     const subDate = String(payload?.date || '').trim();
-                                    if (!subGid || subDate !== todaySubStr || seenSubGids.has(subGid)) continue;
+                                    if (!subGid || !subDate || subDate < todaySubStr || seenSubGids.has(subGid)) continue;
                                     seenSubGids.add(subGid);
                                     todaySubs.push({
                                         group_id: subGid,
@@ -1412,7 +1412,7 @@
                     ${g.is_substitute ? `
                         <div class="bg-amber-50 text-amber-950 px-3 sm:px-5 py-2 text-xs font-bold border-b border-amber-200">
                             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                <span class="font-black">حصة بديلة اليوم</span>
+                                <span class="font-black">${g.substitute_date && g.substitute_date > todayDateStr ? `حصة بديلة قادمة (${escapeTeacherText(g.substitute_date)})` : 'حصة بديلة اليوم'}</span>
                                 <span class="text-[11px] text-slate-900">المعلم الأصلي: <strong>${escapeTeacherText(g.original_teacher_name || '—')}</strong></span>
                             </div>
                         </div>

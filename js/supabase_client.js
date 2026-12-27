@@ -1118,12 +1118,14 @@
                     1003: { title: 'اختبار محققي التجويد — أحكام النون الساكنة والتنوين', track_name: 'tajweed', total_points: 40 },
                     1004: { title: 'اختبار حفظ القرآن الكريم الشهري', track_name: 'quran', total_points: 20 },
                     1005: { title: 'اختبار التفسير «من يدلّني؟» — من 10 إلى 16 سنة', track_name: 'tafsir', total_points: 40 },
-                    1006: { title: 'اختبار الحديث «من يدلني؟» — من 10 إلى 16 سنة', track_name: 'hadith', total_points: 40 }
+                    1006: { title: 'اختبار الحديث «من يدلني؟» — من 10 إلى 16 سنة', track_name: 'hadith', total_points: 40 },
+                    1007: { title: 'اختبار حفظ القرآن الكريم — أكتوبر', track_name: 'quran', total_points: 20 },
+                    1008: { title: 'اختبار حفظ القرآن الكريم — نوفمبر', track_name: 'quran', total_points: 20 }
                 };
 
                 const [{ data, error }, { data: quizzesData }] = await Promise.all([
                     client.from('quiz_submissions').select('*').order('submitted_at', { ascending: false }).limit(2000),
-                    client.from('quizzes').select('id, title').limit(500).catch(() => ({ data: [] }))
+                    Promise.resolve(client.from('quizzes').select('id, title').limit(500)).catch(() => ({ data: [] }))
                 ]);
                 if (error) return { data: [], error };
                 const subs = data || [];

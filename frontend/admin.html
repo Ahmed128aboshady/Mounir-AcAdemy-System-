@@ -1313,6 +1313,7 @@
                             <th class="p-3">الطلاب المسندين</th>
                             <th class="p-3">الطلاب الحاليين (النشطين)</th>
                             <th class="p-3">الطلاب الجدد</th>
+                            <th class="p-3">رصد الإشراف</th>
                             <th class="p-3">الحصص المؤجلة</th>
                             <th class="p-3">مرات التأخير</th>
                             <th class="p-3">طلاب متوقفون</th>
@@ -4729,6 +4730,7 @@
                         let postponedCount = 0;
                         let attLateCount = 0;
                         let presentCount = 0;
+                        let supervisionRecordedCount = 0;
 
                         const seenScopes = new Set();
                         assigned.forEach(e => {
@@ -4738,6 +4740,7 @@
                             const recs = attByScope.get(sc) || [];
                             recs.forEach(r => {
                                 const cn = String(r.course_name || '');
+                                if (cn.includes('[إشراف') || cn.includes('[مشرف')) supervisionRecordedCount++;
                                 if (cn.includes('[تأجيل')) postponedCount++;
                                 else if (r.status === 'late') { attLateCount++; presentCount++; }
                                 else if (r.status === 'present' || r.status === 'attended') presentCount++;
@@ -4803,6 +4806,7 @@
                             total_assigned_students: totalAssigned,
                             active_students_count: activeStudentsCount,
                             new_students_count: newStudentsCount,
+                            supervision_recorded_count: supervisionRecordedCount,
                             cancellations_count: finalCancel,
                             postponed_lectures_count: postponedCount,
                             late_starts_count: finalLate,
@@ -4855,6 +4859,9 @@
                         </td>
                         <td class="p-3 font-bold text-sky-700">
                             <span class="bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-lg">${t.new_students_count || 0} جديد</span>
+                        </td>
+                        <td class="p-3 font-bold text-purple-700">
+                            <span class="bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-lg">${t.supervision_recorded_count || 0} رصد</span>
                         </td>
                         <td class="p-3 text-slate-700">${t.cancellations_count + t.postponed_lectures_count} حصة</td>
                         <td class="p-3 font-bold ${t.late_starts_count > 0 ? 'text-amber-700' : 'text-slate-700'}">${t.late_starts_count} مرة</td>
@@ -15600,6 +15607,7 @@ function exportDailyTeachersScheduleExcel() {
                     <td style="text-align:center;">${t.total_assigned_students || 0}</td>
                     <td style="text-align:center;">${t.active_students_count !== undefined ? t.active_students_count : (t.total_assigned_students || 0)}</td>
                     <td style="text-align:center;">${t.new_students_count || 0}</td>
+                    <td style="text-align:center;">${t.supervision_recorded_count || 0}</td>
                     <td style="text-align:center;">${t.postponed_lectures_count || 0}</td>
                     <td style="text-align:center;">${t.late_starts_count || 0}</td>
                     <td style="text-align:center;">${t.paused_dropouts_count || 0}</td>
@@ -15657,8 +15665,8 @@ function exportDailyTeachersScheduleExcel() {
                 </head>
                 <body>
                     <table>
-                        <tr><td colspan="13" style="background:#0F172A;color:#FFF;font-size:15px;font-weight:bold;text-align:center;padding:12px;">أكاديمية منير - تقرير أداء والتزام المعلمين ومعدلات التسرب</td></tr>
-                        <tr><td colspan="13" style="background:#F1F5F9;font-weight:bold;text-align:center;padding:8px;">${escX(periodLabel)} | تاريخ التصدير: ${todayStr}</td></tr>
+                        <tr><td colspan="14" style="background:#0F172A;color:#FFF;font-size:15px;font-weight:bold;text-align:center;padding:12px;">أكاديمية منير - تقرير أداء والتزام المعلمين ومعدلات التسرب</td></tr>
+                        <tr><td colspan="14" style="background:#F1F5F9;font-weight:bold;text-align:center;padding:8px;">${escX(periodLabel)} | تاريخ التصدير: ${todayStr}</td></tr>
                         <thead>
                             <tr>
                                 <th>م</th>
@@ -15667,6 +15675,7 @@ function exportDailyTeachersScheduleExcel() {
                                 <th>الطلاب المسندين</th>
                                 <th>الطلاب الحاليين (النشطين)</th>
                                 <th>الطلاب الجدد</th>
+                                <th>رصد الإشراف</th>
                                 <th>الحصص المؤجلة</th>
                                 <th>مرات التأخير</th>
                                 <th>طلاب متوقفون</th>
