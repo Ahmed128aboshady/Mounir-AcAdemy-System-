@@ -3727,50 +3727,63 @@ async function loadSupportTickets() {
             combined = await response.json();
         }
 
-        // Sort newest first
-        combined.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+        // Sort chronologically (oldest -> newest) for continuous chat thread
+        combined.sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0));
 
         const badge = document.getElementById('ticketCountBadge');
         if (badge) badge.innerText = combined.length;
 
         list.innerHTML = '';
-        
+
         if (combined.length === 0) {
-            list.innerHTML = '<p class="text-center py-6 text-slate-400 font-medium">لم تقم بإرسال أي تذاكر دعم سابقة.</p>';
+            list.innerHTML = '<p class="text-center py-6 text-slate-400 font-medium">لا توجد رسائل سابقة بعد. ابدأ محادثة متواصلة مع فريق الإشراف.</p>';
             return;
         }
-        
+
+        const chatWrap = document.createElement('div');
+        chatWrap.className = 'bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-3 max-h-[380px] overflow-y-auto';
+
         combined.forEach(t => {
-            const div = document.createElement('div');
             const isReplied = (t.status === 'replied' || t.status === 'closed' || Boolean(t.admin_reply));
-            div.className = 'bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2';
-            
-            let replyBlock = '';
+            const dateStr = t.created_at ? t.created_at.slice(0, 16).replace('T', ' ') : 'اليوم';
+            const replyDateStr = t.updated_at ? t.updated_at.slice(0, 16).replace('T', ' ') : '';
+
+            // Student / Parent outgoing bubble (right-aligned in RTL)
+            const msgBubble = document.createElement('div');
+            msgBubble.className = 'flex flex-col items-start';
+            msgBubble.innerHTML = `
+                <div class="max-w-[88%] bg-white border border-slate-200 rounded-2xl rounded-tr-sm p-3 shadow-xs space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="bg-slate-100 text-slate-700 font-bold px-2 py-0.5 rounded text-[10px]">${t.category || 'عام'}</span>
+                        <span class="text-[10px] text-slate-400 font-mono">${dateStr}</span>
+                    </div>
+                    ${t.subject ? `<div class="font-extrabold text-xs text-slate-900">${t.subject}</div>` : ''}
+                    <p class="text-slate-700 text-xs leading-relaxed whitespace-pre-line">${t.message || ''}</p>
+                    ${!isReplied ? `<span class="inline-block text-[10px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 font-bold">قيد المراجعة والرد</span>` : ''}
+                </div>
+            `;
+            chatWrap.appendChild(msgBubble);
+
+            // Supervisor reply bubble (left-aligned in RTL)
             if (isReplied) {
-                replyBlock = `
-                    <div class="bg-blue-50 border border-blue-200 rounded-lg p-2.5 text-[11px] text-blue-950 mt-2">
-                        <strong class="block text-blue-900 font-bold mb-0.5">رد إدارة الأكاديمية:</strong>
-                        <p>${t.admin_reply || 'تمت متابعة طلبك من فريق الإشراف.'}</p>
+                const replyBubble = document.createElement('div');
+                replyBubble.className = 'flex flex-col items-end';
+                replyBubble.innerHTML = `
+                    <div class="max-w-[88%] bg-blue-50 border border-blue-200 rounded-2xl rounded-tl-sm p-3 shadow-xs space-y-1">
+                        <div class="flex items-center justify-between gap-3">
+                            <strong class="text-blue-900 font-extrabold text-[11px]">رد إدارة الأكاديمية</strong>
+                            ${replyDateStr ? `<span class="text-[10px] text-blue-600/70 font-mono">${replyDateStr}</span>` : ''}
+                        </div>
+                        <p class="text-blue-950 text-xs leading-relaxed whitespace-pre-line">${t.admin_reply || 'تمت متابعة طلبك من فريق الإشراف.'}</p>
                     </div>
                 `;
-            } else {
-                replyBlock = `<span class="text-[10px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 font-bold">قيد المراجعة والرد</span>`;
+                chatWrap.appendChild(replyBubble);
             }
-            
-            const dateStr = (t.created_at || '').substring(0, 10) || 'اليوم';
-            div.innerHTML = `
-                <div class="flex justify-between items-start gap-2">
-                    <div>
-                        <span class="bg-slate-200 text-slate-700 font-bold px-2 py-0.5 rounded text-[10px]">${t.category || 'عام'}</span>
-                        <h5 class="font-extrabold text-xs text-slate-900 mt-1">${t.subject}</h5>
-                    </div>
-                    <span class="text-[10px] text-slate-400 font-mono">${dateStr}</span>
-                </div>
-                <p class="text-slate-600 text-[11px] leading-relaxed">${t.message}</p>
-                ${replyBlock}
-            `;
-            list.appendChild(div);
         });
+
+        list.appendChild(chatWrap);
+        // Auto-scroll to latest message
+        chatWrap.scrollTop = chatWrap.scrollHeight;
     } catch (err) {
         console.error("Error loading tickets:", err);
         list.textContent = 'تعذّر تحميل تذاكر الدعم. حاول فتح القائمة مرة أخرى.';
