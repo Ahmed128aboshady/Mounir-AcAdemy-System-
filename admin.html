@@ -1752,7 +1752,8 @@
                             <select id="bsFilterStatus" onchange="applyBulkFilters()" class="w-full bg-white border border-slate-200 rounded-xl px-2 py-2 outline-none focus:border-[#41519C]">
                                 <option value="">الكل</option>
                                 <option value="active">نشط</option>
-                                <option value="inactive">غير نشط</option>
+                                <option value="frozen">تجميد</option>
+                                <option value="inactive">موقوف</option>
                             </select>
                         </div>
                         <div>
@@ -1804,6 +1805,7 @@
                     <button onclick="openBulkAction('schedule')" class="bg-purple-500 hover:bg-purple-400 text-white font-bold text-xs px-2.5 py-1.5 rounded-xl transition"> تعديل الوقت</button>
                     <button onclick="openBulkAction('duration')" class="bg-teal-500 hover:bg-teal-400 text-white font-bold text-xs px-2.5 py-1.5 rounded-xl transition">️ مدة الحلقة</button>
                     <button onclick="openBulkAction('status_active')" class="bg-green-600 hover:bg-green-500 text-white font-bold text-xs px-2.5 py-1.5 rounded-xl transition"> تفعيل</button>
+                    <button onclick="openBulkAction('status_frozen')" class="bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs px-2.5 py-1.5 rounded-xl transition"> تجميد</button>
                     <button onclick="openBulkAction('status_inactive')" class="bg-red-600 hover:bg-red-500 text-white font-bold text-xs px-2.5 py-1.5 rounded-xl transition"> إيقاف</button>
                     <button onclick="clearBulkSelection()" class="bg-slate-600 hover:bg-slate-500 text-white font-bold text-xs px-2.5 py-1.5 rounded-xl transition">إلغاء</button>
                 </div>
@@ -9259,7 +9261,9 @@
 
                             let status = 'active';
                             const rawSt = String(s.status || s.account_status || (enr && enr.status) || '').toLowerCase().trim();
-                            if (['inactive', 'غير نشط', 'موقوف', 'frozen', 'paused', 'stopped', 'expired'].includes(rawSt)) {
+                            if (['frozen', 'مجمد', 'تجميد'].includes(rawSt)) {
+                                status = 'frozen';
+                            } else if (['inactive', 'غير نشط', 'موقوف', 'paused', 'stopped', 'expired'].includes(rawSt)) {
                                 status = 'inactive';
                             }
                             const hasQuran = true;
@@ -10136,6 +10140,14 @@
                     <p class="text-[11px] text-emerald-600 mt-1">سيتمكن الطلاب من الدخول للمنصة بعد التفعيل</p>
                 </div>`;
 
+            } else if (action === 'status_frozen') {
+                title = ' تجميد الحسابات جماعياً';
+                bodyHTML = `<div class="bg-sky-50 border border-sky-200 rounded-xl p-4 text-center">
+                    <div class="text-3xl mb-2"></div>
+                    <p class="font-black text-sky-900">سيتم تجميد <strong>${count}</strong> حساب طالب</p>
+                    <p class="text-[11px] text-sky-700 mt-1">سيتم حفظ رصيد الطالب وتجميد حالته مؤقتاً حتى إعادة التفعيل</p>
+                </div>`;
+
             } else if (action === 'status_inactive') {
                 title = ' إيقاف الحسابات جماعياً';
                 bodyHTML = `<div class="bg-red-50 border border-red-200 rounded-xl p-4 text-center">
@@ -10274,6 +10286,10 @@
             } else if (action === 'status_active') {
                 updatePayload.status = 'active';
                 successMsg = `تم تفعيل ${ids.length} حساب `;
+
+            } else if (action === 'status_frozen') {
+                updatePayload.status = 'frozen';
+                successMsg = `تم تجميد ${ids.length} حساب `;
 
             } else if (action === 'status_inactive') {
                 updatePayload.status = 'inactive';
