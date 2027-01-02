@@ -2248,25 +2248,11 @@ async function loadSelectedCourseLectures() {
             document.getElementById('absentCount').innerText = absent;
             document.getElementById('statAttendanceRate').textContent = formatAttendanceRate(present, absent);
 
-            // Trigger 3rd Absence Warning Banner if absent_count >= 3
-            const curAbsCount = (currentCourseInfo.absent_count !== undefined) ? Number(currentCourseInfo.absent_count) : 0;
+            // Absence warning banner disabled for parents/students per supervision request (kept for Supervision only)
             const absBanner = document.getElementById('absenceWarningBanner');
             if (absBanner) {
-                if (curAbsCount >= 3) {
-                    absBanner.classList.remove('hidden');
-                    absBanner.classList.add('flex');
-                    const titleEl = document.getElementById('absenceWarningTitle');
-                    if (titleEl) {
-                        titleEl.innerText = `تنبيه هام لولي الأمر: تسجيل ${curAbsCount} حصص غياب لطالبكم`;
-                    }
-                    const subEl = document.getElementById('absenceWarningSubtitle');
-                    if (subEl) {
-                        subEl.innerText = `تم تسجيل ${curAbsCount} حصص غياب. يُرجى مراجعة إدارة الأكاديمية فوراً لتسوية الموقف وترتيب تعويض الحصص لضمان عدم إيقاف الاشتراك.`;
-                    }
-                } else {
-                    absBanner.classList.add('hidden');
-                    absBanner.classList.remove('flex');
-                }
+                absBanner.classList.add('hidden');
+                absBanner.classList.remove('flex');
             }
             document.getElementById('renewalCountBadge').innerText = currentCourseInfo.renewal_count > 0 
                 ? currentCourseInfo.renewal_count + ' مرة' 

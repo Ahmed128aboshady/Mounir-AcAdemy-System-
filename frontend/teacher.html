@@ -1834,10 +1834,11 @@
 
                 const client = window.MonirDB.getClient();
                 const titleStr = `الملخص الأسبوعي لحضور الطلاب (${weekStartStr} إلى ${weekEndStr})`;
+                const actionUrlStr = `teacher_id=${currentTeacherId}&week=${weekEndStr}`;
 
                 // Avoid duplicate notification in DB
                 const { data: existingNotifs } = await client.from('notifications')
-                    .select('id').eq('teacher_id', Number(currentTeacherId)).eq('title', titleStr).limit(1);
+                    .select('id').eq('action_url', actionUrlStr).eq('type', 'teacher_weekly_summary').limit(1);
                 if (existingNotifs && existingNotifs.length > 0) {
                     localStorage.setItem(localGuardKey, 'sent');
                     return;
@@ -1905,12 +1906,13 @@
                     + `\nيرجى مراجعة الملخص وإرسال أي ملاحظات أو تعديلات عبر نظام الرسائل داخل المنصة.`;
 
                 const { error: insErr } = await client.from('notifications').insert([{
-                    teacher_id: Number(currentTeacherId),
+                    student_id: null,
+                    course_name: weekEndStr,
                     title: titleStr,
                     message: messageBody,
-                    type: 'info',
-                    is_read: false,
-                    created_at: new Date().toISOString()
+                    type: 'teacher_weekly_summary',
+                    action_url: actionUrlStr,
+                    is_read: 0
                 }]);
 
                 if (!insErr) {
